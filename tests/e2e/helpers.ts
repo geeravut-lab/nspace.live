@@ -79,7 +79,7 @@ export type SeedOffer = { type: "sale" | "rent" | "leasehold" | "rent_to_own" | 
 /** สร้างประกาศตรงผ่าน service role (ใช้เตรียมข้อมูลทดสอบค้นหา/หน้าทรัพย์ ไม่ผ่านหน้าจอ) */
 export async function seedListing(o: {
   ownerId: string; title: string; status?: string; type?: string; source?: string; province?: string; district?: string;
-  offers?: SeedOffer[]; beds?: number; area?: number; lat?: number; lng?: number; images?: number; description?: string;
+  offers?: SeedOffer[]; beds?: number; area?: number; lat?: number; lng?: number; images?: number; description?: string; extra?: Record<string, unknown>;
 }) {
   const sb = adminClient();
   const slug = `qa-${Math.random().toString(36).slice(2, 8)}-${Date.now().toString(36)}`.slice(0, 40);
@@ -89,6 +89,7 @@ export async function seedListing(o: {
     province: o.province ?? "nonthaburi", district: o.district ?? "เมือง", lat: o.lat ?? 13.86, lng: o.lng ?? 100.51,
     usable_area_sqm: o.area ?? 150, bedrooms: o.beds ?? 3, bathrooms: 2,
     published_at: o.status === "draft" || o.status === "pending_review" ? null : new Date().toISOString(), last_confirmed_at: new Date().toISOString(),
+    ...(o.extra ?? {}),
   };
   const ins = await sb.from("listings").insert(row).select("id, slug");
   if (ins.error || ins.data?.length !== 1) throw ins.error ?? new Error("seed listing failed");

@@ -1,3 +1,4 @@
+import type { MatchBadge } from "@/lib/fengshui/badge";
 import type { ListingStatus, MediaKind, OfferType, PriceUnit, PropertyType, SourceType } from "./constants";
 
 export type ListingRow = {
@@ -13,6 +14,7 @@ export type ListingRow = {
   year_built: number | null; year_renovated: number | null; furnished: "unfurnished" | "partly" | "fully" | null;
   tenure: "freehold" | "leasehold" | "condo_unit" | "other" | null; foreign_quota: boolean | null;
   amenities: string[]; attributes: Record<string, unknown>;
+  land_shape: string | null; fs_flags: string[]; fs_flags_remedied: string[]; facing_source: string | null;
   min_sale_thb: number | null; min_rent_thb: number | null;
   created_at: string; updated_at: string;
 };
@@ -45,4 +47,5 @@ export type CardData = {
   cover: string | null; imageCount: number;
   offers: { offer_type: OfferType; price_thb: number; price_unit: PriceUnit; negotiable: boolean }[];
   published_at: string | null; updated_at: string; legal_flags?: string[];
+  match?: MatchBadge;
 };

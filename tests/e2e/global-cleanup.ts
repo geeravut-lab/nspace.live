@@ -25,4 +25,5 @@ export default async function cleanup() {
   }
   // ตั้งค่าที่ทดสอบอาจเปลี่ยนค้างไว้ → คืนค่าเริ่มต้น
   await sb.from("platform_settings").update({ flags: {}, legal: {}, brand: {} }).eq("id", 1);
+  await sb.from("feng_shui_provider").update({ provider: "builtin", mode: "off", endpoint: null, key_enc: null, daily_quota_per_user: 20, cache_hours: 168 }).eq("id", 1);
 }

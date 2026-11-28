@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Bath, BedDouble, MapPin, Ruler } from "lucide-react";
+import { Bath, BedDouble, Compass, MapPin, Ruler } from "lucide-react";
+import { gradeKey } from "@/lib/fengshui/badge";
 import type { Dict } from "@/lib/i18n/dict";
 import type { CardData } from "@/lib/listings/types";
 import type { Mode } from "@/lib/listings/constants";
@@ -39,6 +40,12 @@ export function ListingCard({
               <span className="rounded-full bg-gold-light px-2.5 py-1 text-[11px] font-semibold text-navy">{lbl(t, "status_", c.status)}</span>
             )}
           </div>
+          {c.match && (
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-semibold text-gold-light backdrop-blur" data-testid="match-pill" data-score={c.match.score} data-personal={c.match.personal ? "1" : "0"}
+              title={`${c.match.personal ? t.match_badge_personal : t.match_badge} · ${t[gradeKey(c.match.grade)]}`}>
+              <Compass aria-hidden className="size-3.5" />{c.match.personal ? t.match_badge_personal : t.match_badge} {c.match.score}
+            </span>
+          )}
           {c.imageCount > 1 && <span className="absolute bottom-3 left-3 rounded-full bg-navy/80 px-2 py-0.5 text-[11px] text-on-navy">{c.imageCount} {t.d_photos}</span>}
         </div>
         <div className="p-4">

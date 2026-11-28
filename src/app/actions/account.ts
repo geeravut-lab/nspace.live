@@ -13,6 +13,7 @@ import { parseRoleChoice, isSelfRole } from "@/lib/auth/roles";
 import { isEmail, passwordProblem } from "@/lib/auth/password";
 import { CONSENT_PURPOSES, PRIVACY_VERSION, TERMS_VERSION, type ConsentPurpose } from "@/lib/legal/versions";
 import { LANG_COOKIE } from "@/lib/i18n/server";
+import { deleteBuyerProfile, loadBuyerProfile } from "@/lib/fengshui/profile";
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; code: string };
 
@@ -185,6 +186,8 @@ export async function setConsentAction(purpose: string, granted: boolean): Promi
     if (!(CONSENT_PURPOSES as readonly string[]).includes(purpose) || purpose === "terms" || purpose === "privacy") return { ok: false, code: "err_unknown" };
     const r = await (await supabaseServer()).rpc("record_consent", { p_purpose: purpose as ConsentPurpose, p_version: TERMS_VERSION, p_granted: Boolean(granted) });
     if (r.error) throw r.error;
+    // ถอนความยินยอมฮวงจุ้ย = ลบโปรไฟล์ที่เข้ารหัสไว้จริง (PDPA)
+    if (purpose === "feng_shui_profile" && !granted) await deleteBuyerProfile(user.id);
     await audit({ by: user.id, action: "auth.consent", entity: "consents", entityId: user.id, detail: { purpose, granted: Boolean(granted) } });
     revalidatePath("/account/privacy");
     return { ok: true };
@@ -208,6 +211,7 @@ export async function exportMyDataAction(): Promise<ActionResult<{ json: string;
       account: { id: user.id, email: user.email ?? null, createdAt: user.created_at, signInMethods: authMethods(user) },
       profile: profile.data,
       consents: consents.data,
+      fengShuiProfile: await loadBuyerProfile(user.id),
     };
     await audit({ by: user.id, action: "auth.data_export", entity: "auth", entityId: user.id });
     return { ok: true, json: JSON.stringify(data, null, 2), filename: `nspace-my-data-${new Date().toISOString().slice(0, 10)}.json` };

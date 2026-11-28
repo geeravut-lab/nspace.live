@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Crosshair, ImagePlus, Link2, Star, Trash2, ArrowLeft, ArrowRight } from "lucide-react";
-import { errorText, type Dict } from "@/lib/i18n/dict";
+import { errorText, type Dict, type Lang } from "@/lib/i18n/dict";
+import { FengShuiFields } from "./FengShuiFields";
 import { lbl } from "@/lib/listings/labels";
 import { PROVINCES, provinceByKey } from "@/lib/geo/provinces";
 import {
@@ -24,7 +25,7 @@ const STEPS = ["step_type", "step_location", "step_details", "step_offers", "ste
 const MEDIA_BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/listing-media/`;
 
 type Props = {
-  t: Dict; listingId: string; slug: string; status: ListingStatus; actor: "owner" | "staff"; reviewNote: string | null; legalFlags: string[];
+  t: Dict; lang: Lang; listingId: string; slug: string; status: ListingStatus; actor: "owner" | "staff"; reviewNote: string | null; legalFlags: string[];
   initialForm: Form; initialOffers: OffersForm; initialMedia: MediaRow[]; legal: LegalConfig; shortStayEnabled: boolean;
 };
 
@@ -126,6 +127,7 @@ export function ListingEditor(p: Props) {
   }, []);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { dirtyForm.current = true; setForm((f) => ({ ...f, [k]: v })); schedule(); };
+  const setFs = (patch: Partial<Pick<Form, "facing_deg" | "facing_source" | "land_shape" | "fs_flags" | "fs_flags_remedied">>) => { dirtyForm.current = true; setForm((f) => ({ ...f, ...patch })); schedule(); };
   const setOffer = (type: OfferType, patch: Partial<OfferForm>) => { dirtyOffers.current = true; setOffers((o) => ({ ...o, [type]: { ...o[type], ...patch } })); schedule(); };
 
   const goto = async (n: number) => {
@@ -374,6 +376,9 @@ export function ListingEditor(p: Props) {
                 </Field>
               )}
             </div>
+            <FengShuiFields t={t} lang={p.lang} showShape={form.property_type === "land" || hasField(form.property_type, "land_area_sqw")}
+              value={{ facing_deg: form.facing_deg, facing_source: form.facing_source, land_shape: form.land_shape, fs_flags: form.fs_flags, fs_flags_remedied: form.fs_flags_remedied }}
+              onChange={setFs} />
             <div>
               <p className="text-sm font-medium">{t.f_amenities}</p>
               <div className="mt-2 flex flex-wrap gap-2">

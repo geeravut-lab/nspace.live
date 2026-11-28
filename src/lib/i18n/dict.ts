@@ -3,6 +3,7 @@
 // ห้าม import React ในไฟล์นี้
 
 import { thListings, enListings } from "./dict-listings";
+import { thP34, enP34 } from "./dict-p34";
 
 export const LANGS = ["th", "en"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -266,7 +267,7 @@ export const th = {
   consentGivenOn: "ยอมรับเมื่อ",
   consentVersion: "เวอร์ชัน",
   consentMarketingLabel: "รับข่าวสารและข้อเสนอจาก NSpace",
-  consentFengShuiLabel: "ใช้วันเวลาเกิดเพื่อวิเคราะห์ฮวงจุ้ย (เปิดใช้ในเฟส 3)",
+  consentFengShuiLabel: "ใช้วันเกิดและข้อมูลครอบครัวเพื่อวิเคราะห์ฮวงจุ้ย (เก็บแบบเข้ารหัส ลบได้ทุกเมื่อ)",
   consentLineLabel: "รับแจ้งเตือนทาง LINE (เปิดใช้ในเฟส 5)",
   consentRequired: "จำเป็นต่อการใช้งาน",
   exportTitle: "ดาวน์โหลดข้อมูลของฉัน",
@@ -320,6 +321,7 @@ export const th = {
   err_email_invalid: "รูปแบบอีเมลไม่ถูกต้อง",
 
   ...thListings,
+  ...thP34,
 } as const;
 
 export type DictKey = keyof typeof th;
@@ -583,7 +585,7 @@ export const en = {
   consentGivenOn: "Accepted on",
   consentVersion: "Version",
   consentMarketingLabel: "Receive news and offers from NSpace",
-  consentFengShuiLabel: "Use birth date/time for feng shui analysis (available in Phase 3)",
+  consentFengShuiLabel: "Use birth date and household data for feng shui matching (encrypted, deletable any time)",
   consentLineLabel: "Receive LINE notifications (available in Phase 5)",
   consentRequired: "Required to use the service",
   exportTitle: "Download my data",
@@ -637,6 +639,7 @@ export const en = {
   err_email_invalid: "Invalid email address",
 
   ...enListings,
+  ...enP34,
 } as const satisfies Dict;
 
 export const DICTS: Record<Lang, Dict> = { th, en };

@@ -10,6 +10,7 @@ import { lbl } from "@/lib/listings/labels";
 import { PROVINCES, provinceByKey } from "@/lib/geo/provinces";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { MapViewLazy } from "@/components/listings/MapLazy";
+import { fengShuiOn } from "@/lib/fengshui/match";
 import { PageHeader } from "@/components/PageHeader";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +22,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const raw = await searchParams;
   const sp = parseSearchParams(raw);
   const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
-  const { items, total, pageSize } = await searchListings(sp, lang);
+  const matchOn = await fengShuiOn();
+  const { items, total, pageSize } = await searchListings(sp, lang, user?.id ?? null);
 
   let favs = new Set<string>();
   if (user && items.length) {
@@ -29,7 +31,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     favs = new Set((data ?? []).map((f) => f.listing_id));
   }
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const hasFilters = Boolean(sp.mode || sp.type || sp.source || sp.province || sp.q || sp.min != null || sp.max != null || sp.beds != null);
+  const hasFilters = Boolean(sp.mode || sp.type || sp.source || sp.province || sp.q || sp.min != null || sp.max != null || sp.beds != null || sp.minMatch != null);
   const here = searchHref(sp);
   const pins = items.filter((i) => i.lat != null && i.lng != null).map((i) => ({ id: i.id, lat: i.lat!, lng: i.lng!, label: i.title, href: `/p/${i.slug}` }));
   const center = provinceByKey(sp.province) ?? undefined;
@@ -64,8 +66,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <label className="text-sm font-medium">{t.s_min_price}<input name="min" inputMode="numeric" defaultValue={sp.min ?? ""} className={sel} data-testid="f-min" /></label>
             <label className="text-sm font-medium">{t.s_max_price}<input name="max" inputMode="numeric" defaultValue={sp.max ?? ""} className={sel} data-testid="f-max" /></label>
             <label className="text-sm font-medium">{t.s_beds}<input name="beds" inputMode="numeric" defaultValue={sp.beds ?? ""} className={sel} data-testid="f-beds" /></label>
+            {matchOn && <label className="text-sm font-medium">{t.min_match}<input name="minmatch" inputMode="numeric" defaultValue={sp.minMatch ?? ""} className={sel} data-testid="f-minmatch" /></label>}
             <label className="text-sm font-medium">{t.s_sort}
-              <select name="sort" defaultValue={sp.sort} className={sel} data-testid="f-sort"><option value="new">{t.s_sort_new}</option><option value="price_asc">{t.s_sort_price_asc}</option><option value="price_desc">{t.s_sort_price_desc}</option></select>
+              <select name="sort" defaultValue={sp.sort} className={sel} data-testid="f-sort"><option value="new">{t.s_sort_new}</option><option value="price_asc">{t.s_sort_price_asc}</option><option value="price_desc">{t.s_sort_price_desc}</option>{matchOn && <option value="match">{t.sort_match}</option>}</select>
             </label>
           </div>
           <input type="hidden" name="view" value={sp.view} />

@@ -40,7 +40,7 @@ export function CompareTable({ t }: { t: Dict }) {
     [t.cmp_row_beds, (c) => c.bedrooms ?? "—"],
     [t.cmp_row_baths, (c) => c.bathrooms ?? "—"],
     [t.cmp_row_psqm, (c) => { const o = c.offers.find((x) => x.offer_type === "sale"); const a = sqm(c); return o && a ? formatThb(o.price_thb / a, lang) : "—"; }],
-    [t.cmp_feng, () => "—"],
+    [t.cmp_feng, (c) => (c.match ? <span data-testid="cmp-match"><b>{c.match.score}</b> · {c.match.grade}</span> : "—")],
   ];
   return (
     <div data-testid="cmp-table">

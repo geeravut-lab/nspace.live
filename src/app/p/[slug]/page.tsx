@@ -18,6 +18,8 @@ import { RecordView } from "@/components/listings/RecordView";
 import { CompareButton, FavoriteButton, ShareButton } from "@/components/listings/ListingActions";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { MapViewLazy } from "@/components/listings/MapLazy";
+import { FengShuiPanel } from "@/components/listings/FengShuiPanel";
+import { attachMatch, matchReport } from "@/lib/fengshui/match";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nspace.live";
 
@@ -52,10 +54,12 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const images = imageUrls(d.media);
   const embeds = d.media.filter((m) => (m.kind === "video" || m.kind === "tour360") && m.url).map((m) => ({ id: m.id, kind: m.kind as "video" | "tour360", url: m.url! }));
   const place = [l.subdistrict, l.district, provinceName(l.province, lang)].filter(Boolean).join(", ");
-  const [similar, fav] = await Promise.all([
+  const [similarRaw, fav, report] = await Promise.all([
     getSimilar(l, lang),
     user ? (await supabaseServer()).from("favorites").select("listing_id").eq("listing_id", l.id).maybeSingle().then((r) => Boolean(r.data)) : Promise.resolve(false),
+    matchReport(l.id, user?.id ?? null),
   ]);
+  const similar = await attachMatch(similarRaw, user?.id ?? null);
 
   const mainOffer = pickDisplayOffer(d.offers);
   const drop = mainOffer ? priceDrop(d.history, mainOffer.offer_type, mainOffer.price_thb) : null;
@@ -133,6 +137,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               <ul className="mt-5 flex flex-wrap gap-2">{l.amenities.map((a) => (<li key={a} className="rounded-full bg-primary-soft px-3 py-1.5 text-sm text-primary">{lbl(t, "amenity_", a)}</li>))}</ul>
             </section>
           )}
+
+          {report?.hasData && <FengShuiPanel t={t} lang={lang} slug={l.slug} result={report.result} personal={report.personal} signedIn={Boolean(user)} />}
 
           <EmbedTabs items={embeds} t={t} />
 

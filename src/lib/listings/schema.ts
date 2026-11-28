@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { AMENITIES, FURNISHED, MAX_IMAGES, MIN_IMAGES_TO_SUBMIT, OFFER_TYPES, PROPERTY_TYPES, SOURCE_TYPES, TENURES, hasField, type PropertyType } from "./constants";
 import { checkOffer, type LegalConfig, type OfferInput, DEFAULT_LEGAL } from "./legal";
+import { FLAG_BY_ID, LAND_SHAPES } from "@/lib/fengshui/data";
 import { isProvinceKey, THAILAND_BOUNDS } from "@/lib/geo/provinces";
 
 const text = (max: number) =>
@@ -41,6 +42,10 @@ export const listingPatchSchema = z
     tenure: z.enum(TENURES).nullable(),
     foreign_quota: z.boolean().nullable(),
     amenities: z.array(z.enum(AMENITIES)).max(40),
+    land_shape: z.enum(LAND_SHAPES).nullable(),
+    fs_flags: z.array(z.string().refine((id) => FLAG_BY_ID.has(id))).max(100),
+    fs_flags_remedied: z.array(z.string().refine((id) => FLAG_BY_ID.has(id))).max(100),
+    facing_source: z.enum(["door", "balcony", "road", "user", "compass"]).nullable(),
     // ส่วนตัว (เก็บใน listing_private)
     address_line: text(200).refine(noMarkup),
     house_number: text(40).refine(noMarkup),
