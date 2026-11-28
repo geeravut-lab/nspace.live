@@ -17,9 +17,11 @@ export async function getSurroundings(listingId: string, lat: number | null, lng
   if (stale && Date.now() - (inflight.get(listingId) ?? 0) > RETRY_MS) {
     inflight.set(listingId, Date.now());
     after(async () => {
-      const fresh = await fetchSurroundings(lat, lng, 25_000);
-      if (!fresh) return;
-      await admin.from("listing_surroundings").upsert({ listing_id: listingId, data: fresh, source: "osm", fetched_at: new Date().toISOString() }, { onConflict: "listing_id" });
+      const got = await fetchSurroundings(lat, lng, 25_000);
+      if (!got || got.failed.length === 5) return;
+      // เก็บแคชเฉพาะเมื่อดึงครบทุกประเภท (ครบ = ใช้ 30 วัน; ไม่ครบ = เก็บ แต่ให้ลองใหม่เร็ว ๆ โดยตั้งเวลาให้เก่าลง)
+      const old = got.failed.length ? new Date(Date.now() - TTL_MS + RETRY_MS * 3).toISOString() : new Date().toISOString();
+      await admin.from("listing_surroundings").upsert({ listing_id: listingId, data: got.surroundings, source: "osm", fetched_at: old }, { onConflict: "listing_id" });
     });
   }
   return (data?.data as Surroundings | undefined) ?? null;

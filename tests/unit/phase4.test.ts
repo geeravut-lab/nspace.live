@@ -152,7 +152,7 @@ describe("scam detection", () => {
   });
 });
 
-import { classify, haversineM, overpassQuery, summarize } from "@/lib/living/osm";
+import { CLASSES, classQuery, classify, haversineM, summarize } from "@/lib/living/osm";
 describe("osm surroundings", () => {
   it("distance and classification", () => {
     expect(Math.round(haversineM({ lat: 13.75, lng: 100.5 }, { lat: 13.76, lng: 100.5 }))).toBe(1112);
@@ -179,10 +179,15 @@ describe("osm surroundings", () => {
     expect(s.hospital_m).toBeNull();
     expect(s.park_m).toBeNull();
   });
-  it("query is bounded and contains the coordinates", () => {
-    const q = overpassQuery(13.75, 100.5);
-    expect(q).toContain("13.75000,100.50000");
-    expect(q).toContain("out center tags 400");
-    expect(q).toContain("timeout:20");
+  it("per-class queries use exact tags, bounded radius and limits", () => {
+    for (const c of CLASSES) {
+      const q = classQuery(c, 13.75, 100.5);
+      expect(q).toContain("13.75000,100.50000");
+      expect(q).toContain("out center tags 40");
+      expect(q).toContain("timeout:12");
+      expect(q).not.toMatch(/~/); // ไม่ใช้ regex (ช้าบน Overpass สาธารณะ)
+    }
+    expect(classQuery("transit", 13.75, 100.5)).toContain("railway=station");
+    expect(classQuery("hospital", 13.75, 100.5)).toContain("around:3500");
   });
 });

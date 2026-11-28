@@ -37,46 +37,51 @@ export function summarize(center: { lat: number; lng: number }, els: OsmElement[
   return { transit_m: best.transit, school_m: best.school, hospital_m: best.hospital, market_m: best.market, park_m: best.park, counts };
 }
 
-export function overpassQuery(lat: number, lng: number): string {
-  const a = (r: number) => `(around:${r},${lat.toFixed(5)},${lng.toFixed(5)})`;
-  return `[out:json][timeout:20];(
-nwr${a(2000)}[railway~"^(station|subway_entrance|halt|tram_stop)$"];
-nwr${a(2000)}[public_transport=station];
-nwr${a(800)}[highway=bus_stop];
-nwr${a(2000)}[amenity~"^(school|kindergarten|university|college)$"];
-nwr${a(3500)}[amenity~"^(hospital|clinic)$"];
-nwr${a(1500)}[shop~"^(supermarket|convenience|mall|department_store)$"];
-nwr${a(1500)}[amenity=marketplace];
-nwr${a(2000)}[leisure~"^(park|garden)$"];
-);out center tags 400;`;
+/** คำค้นแยกตามประเภท: ใช้แท็กตรงตัว (ไม่ใช้ regex) + รัศมีพอเหมาะ + จำกัดจำนวน — เร็วและเบากว่าคำค้นรวมมากบนเซิร์ฟเวอร์ Overpass สาธารณะ */
+const CLASS_TAGS: Record<Cls, { tags: string[]; radius: number }> = {
+  transit: { tags: ["railway=station", "railway=subway_entrance", "public_transport=station", "highway=bus_stop"], radius: 1500 },
+  school: { tags: ["amenity=school", "amenity=kindergarten", "amenity=university"], radius: 2000 },
+  hospital: { tags: ["amenity=hospital", "amenity=clinic"], radius: 3500 },
+  market: { tags: ["shop=supermarket", "shop=convenience", "shop=mall", "amenity=marketplace"], radius: 1500 },
+  park: { tags: ["leisure=park", "leisure=garden"], radius: 2000 },
+};
+export const CLASSES = Object.keys(CLASS_TAGS) as Cls[];
+
+export function classQuery(cls: Cls, lat: number, lng: number): string {
+  const { tags, radius } = CLASS_TAGS[cls];
+  const around = `(around:${radius},${lat.toFixed(5)},${lng.toFixed(5)})`;
+  const parts = tags.map((t) => { const [k, v] = t.split("="); return `nwr${around}[${k}=${v}];`; }).join("");
+  return `[out:json][timeout:12];(${parts});out center tags 40;`;
 }
 
-export const OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+export const OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 
-/** ดึงและสรุป — ลองทีละเซิร์ฟเวอร์; ล้มเหลว/หมดเวลา = null (ผู้เรียกแสดง "ยังไม่มีข้อมูล" ไม่ให้หน้าล่ม) */
-export async function fetchSurroundings(lat: number, lng: number, timeoutMs = 15_000): Promise<Surroundings | null> {
-  const deadline = Date.now() + timeoutMs;
+async function runQuery(query: string, deadline: number): Promise<OsmElement[] | null> {
   for (const url of OVERPASS_URLS) {
     const left = deadline - Date.now();
     if (left < 1500) break;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), left);
     try {
       const res = await fetch(url, {
-        method: "POST", body: `data=${encodeURIComponent(overpassQuery(lat, lng))}`, signal: ctrl.signal, cache: "no-store",
+        method: "POST", body: `data=${encodeURIComponent(query)}`, cache: "no-store", signal: AbortSignal.timeout(Math.min(left, 10_000)),
         headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "NSpace.live/1.0 (+https://nspace.live)", Accept: "*/*" },
       });
-      if (!res.ok) {
-        console.error("[osm] overpass status", res.status, new URL(url).host);
-        continue;
-      }
+      if (!res.ok) { console.error("[osm] overpass status", res.status, new URL(url).host); continue; }
       const json = (await res.json()) as { elements?: OsmElement[] };
-      if (Array.isArray(json.elements)) return summarize({ lat, lng }, json.elements);
+      if (Array.isArray(json.elements)) return json.elements;
     } catch (e) {
       console.error("[osm] overpass failed:", (e as Error)?.message, new URL(url).host);
-    } finally {
-      clearTimeout(timer);
     }
   }
   return null;
+}
+
+/** ดึงทีละประเภท (ขนานกัน) แล้วรวม — ประเภทที่ดึงไม่ได้ = ไม่มีข้อมูลของประเภทนั้น (ไม่เดา); ล้มทุกประเภท = null */
+export async function fetchSurroundings(lat: number, lng: number, timeoutMs = 25_000): Promise<{ surroundings: Surroundings; failed: Cls[] } | null> {
+  const deadline = Date.now() + timeoutMs;
+  const results = await Promise.all(CLASSES.map(async (c) => ({ c, els: await runQuery(classQuery(c, lat, lng), deadline) })));
+  const ok = results.filter((r) => r.els != null);
+  if (!ok.length) return null;
+  const s = summarize({ lat, lng }, ok.flatMap((r) => r.els as OsmElement[]));
+  const failed = results.filter((r) => r.els == null).map((r) => r.c);
+  return { surroundings: s, failed }; // ประเภทที่ไม่มีองค์ประกอบ = null (ไม่พบในรัศมี/ดึงไม่ได้ → "ไม่มีข้อมูล")
 }
