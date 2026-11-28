@@ -153,6 +153,16 @@ test("verification: upload → staff reviews (logged) → badges; private docs s
     await expect(page.getByTestId("badge-fresh")).toBeVisible();
     await expect(page.getByTestId("badge-none")).toHaveCount(0);
 
+    // ลบบัญชีผู้ที่ยื่นเอกสารไว้ต้องทำได้ (PDPA) — บันทึกการเปิดดูเอกสารลบตามคำขอ แต่ลบตรง ๆ ไม่ได้
+    const logRow = (await sb.from("doc_access_log").select("id").eq("verification_id", row.id).limit(1)).data![0];
+    expect((await sb.from("doc_access_log").delete().eq("id", logRow.id).select("id")).error).toBeTruthy();
+    expect((await sb.from("doc_access_log").update({ action: "view" }).eq("id", logRow.id).select("id")).error).toBeTruthy();
+    const gone = await createTempUser({ admin: false, roles: ["customer"] });
+    const gv = await sb.from("verifications").insert({ user_id: gone.id, subject: "identity" }).select("id");
+    await sb.from("doc_access_log").insert({ verification_id: gv.data![0].id, actor_id: gone.id, action: "upload", doc_path: "x/y.png" });
+    await gone.cleanup();
+    expect((await sb.from("verifications").select("id").eq("user_id", gone.id)).data ?? []).toEqual([]);
+
     // ห้ามตรวจเอกสารของตัวเอง
     await signIn(page, staff.email, staff.password);
     await page.goto("/verify");
@@ -160,6 +170,7 @@ test("verification: upload → staff reviews (logged) → badges; private docs s
     await page.getByTestId("vf-file").setInputFiles({ name: "agent.png", mimeType: "image/png", buffer: await png() });
     await expect(page.getByTestId("vf-doc-count")).toHaveText("1");
     await page.getByTestId("vf-submit").click();
+    await expect(page.getByTestId("verification")).toHaveAttribute("data-status", "pending");
     await page.goto("/admin/trust");
     await page.getByTestId("q-verify").click();
     await expect(page.getByTestId("q-error")).toBeVisible();
@@ -278,13 +289,14 @@ test("buyer chats, books a viewing, reviews after completion, makes an offer; ow
     await page.getByTestId("ct-offer-amount").fill("3600000");
     await page.getByTestId("ct-offer-submit").click();
     await expect(page.getByTestId("ct-ok")).toBeVisible();
+    await page.getByTestId("ct-offer-amount").fill("3500000");
     await page.getByTestId("ct-offer-submit").click();
     await expect(page.getByTestId("ct-error")).toBeVisible(); // มีข้อเสนอค้างอยู่แล้ว
     await ownerPage.goto("/owner/leads");
     await expect(ownerPage.getByTestId("col-offer").getByTestId("lead")).toHaveCount(1);
     await ownerPage.getByTestId("offer-counter-input").fill("3800000");
     await ownerPage.getByTestId("offer-counter").click();
-    await expect(ownerPage.getByTestId("lead-offer")).toContainText("เสนอกลับ");
+    await expect(ownerPage.getByTestId("lead-offer")).toContainText("เจ้าของเสนอกลับ");
     await page.goto("/offers");
     await expect(page.getByTestId("of-counter")).toContainText("3,800,000");
     await page.getByTestId("of-accept-counter").click();
