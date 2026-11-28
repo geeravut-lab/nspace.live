@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { getUser, isAdminUser } from "@/lib/auth/server";
 import { authMethods } from "@/lib/auth/profile-methods";
 import { audit } from "@/lib/audit/server";
+import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadSettings } from "@/lib/settings/server";
@@ -19,6 +20,15 @@ async function needUser() {
   const user = await getUser();
   if (!user) throw new Error("err_not_signed_in");
   return user;
+}
+
+/** ออกจากระบบทุกเครื่องยกเว้นเครื่องนี้ — ระบุ "เครื่องนี้" จาก JWT ของ session ปัจจุบันตรง ๆ (ไม่สร้าง session ใหม่) */
+async function revokeOtherSessions(sb: Awaited<ReturnType<typeof supabaseServer>>) {
+  const { data } = await sb.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return;
+  const r = await supabaseAdmin().auth.admin.signOut(token, "others");
+  if (r.error) console.error("[account] revoke others failed:", r.error.message);
 }
 
 function fail(e: unknown): { ok: false; code: string } {
@@ -109,16 +119,22 @@ export async function changePasswordAction(fd: FormData): Promise<ActionResult> 
     const confirm = String(fd.get("confirm") ?? "");
     const problem = passwordProblem({ current, next, confirm, requireCurrent: true });
     if (problem) return { ok: false, code: problem };
-    const sb = await supabaseServer();
-    const proof = await sb.auth.signInWithPassword({ email: user.email, password: current });
+    // พิสูจน์รหัสปัจจุบันด้วย client "ใช้ครั้งเดียว" (ไม่แตะ cookie ของเครื่องนี้) แล้วเพิกถอน session ชั่วคราวนั้นทันที
+    // — ถ้าทำผ่าน client ของผู้ใช้ จะเกิด session ใหม่ แล้ว signOut('others') อาจเพิกถอน session ใหม่แทน session เดิม → ผู้ใช้หลุดจากเครื่องนี้
+    const proofClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const proof = await proofClient.auth.signInWithPassword({ email: user.email, password: current });
     if (proof.error) return { ok: false, code: "err_password_current_wrong" };
+    await proofClient.auth.signOut({ scope: "local" });
+    const sb = await supabaseServer();
     const up = await sb.auth.updateUser({ password: next });
     if (up.error) {
       if (/weak|short|at least/i.test(up.error.message)) return { ok: false, code: "err_weak_password" };
       if (/different|same/i.test(up.error.message)) return { ok: false, code: "err_password_same" };
       throw up.error;
     }
-    await sb.auth.signOut({ scope: "others" });
+    await revokeOtherSessions(sb);
     await audit({ by: user.id, action: "auth.password_change", entity: "auth", entityId: user.id });
     return { ok: true };
   } catch (e) {
@@ -155,7 +171,7 @@ export async function resetPasswordAction(fd: FormData): Promise<ActionResult> {
       if (/weak|short|at least/i.test(up.error.message)) return { ok: false, code: "err_weak_password" };
       throw up.error;
     }
-    await sb.auth.signOut({ scope: "others" });
+    await revokeOtherSessions(sb);
     await audit({ by: user.id, action: "auth.password_reset", entity: "auth", entityId: user.id });
     return { ok: true };
   } catch (e) {

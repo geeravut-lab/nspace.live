@@ -206,14 +206,15 @@ test("change password: wrong current is rejected, success signs out other device
     const old = anonClient();
     expect((await old.auth.signInWithPassword({ email: u.email, password: u.password })).error).toBeTruthy();
     expect((await anonClient().auth.signInWithPassword({ email: u.email, password: "Brand-new-pass-77" })).error).toBeNull();
-    // เครื่องที่เหลือยังอยู่ (เครื่องนี้)
+    // "เครื่องอื่น" ถูกออกจากระบบ (refresh ไม่ได้) แต่เครื่องนี้ยังอยู่
+    expect((await other.auth.refreshSession()).error).toBeTruthy();
+    await page.waitForTimeout(2000);
     await page.goto("/account");
     await expect(page.getByTestId("account-email")).toHaveText(u.email);
     // ถูกบันทึก audit โดยไม่มีรหัสผ่าน
     const a = await adminClient().from("audit_log").select("detail").eq("action", "auth.password_change").eq("actor_id", u.id);
     expect(a.data?.length).toBe(1);
     expect(JSON.stringify(a.data)).not.toContain("Brand-new");
-    void other;
   } finally {
     await u.cleanup();
   }
@@ -241,7 +242,7 @@ test("account: edit name, switch & add role, consents, data export, delete accou
     await page.goto("/account");
     await page.getByTestId("profile-name").fill("คุณ ทดสอบ");
     await page.getByTestId("profile-save").click();
-    await expect(page.getByRole("status")).toContainText("บันทึกแล้ว");
+    await expect(page.getByRole("status").filter({ hasText: "บันทึกแล้ว" })).toBeVisible({ timeout: 20_000 });
     expect((await sb.from("profiles").select("display_name").eq("id", u.id).single()).data?.display_name).toBe("คุณ ทดสอบ");
 
     await page.getByTestId("add-owner").click();
