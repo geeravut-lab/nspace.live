@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CalculatorsPage({ searchParams }: { searchParams: Promise<{ price?: string }> }) {
-  const [{ t, lang }, rates, sp] = await Promise.all([getT(), loadRates(), searchParams]);
+  const [{ t, lang }, rates, sp] = await Promise.all([getT(), loadRates(true), searchParams]);
   const price = Number(sp.price);
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 md:px-8 md:py-10">
