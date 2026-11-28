@@ -45,6 +45,8 @@
 | แผนสร้างระบบทั้งหมดทุกเฟส (รออนุมัติ) + ฟีเจอร์เสริม + UX/UI + กฎหมายไทย | [NSPACE-PLAN.md](./NSPACE-PLAN.md)                     |
 | ฐานความรู้ฮวงจุ้ยสำหรับเครื่องวิเคราะห์อสังหาฯ (ทุกประเภททรัพย์)          | [FENG-SHUI-KNOWLEDGE.md](./FENG-SHUI-KNOWLEDGE.md)     |
 | กฎการทำงานของโครงการ                                                    | [/CLAUDE.md](../CLAUDE.md)                             |
+| ไฟล์ไอเดียเริ่มต้น (ตลาด + AI Feng Shui Matching) และโลโก้ต้นฉบับ        | [Initial Idea/](./Initial%20Idea/)                     |
+| โลโก้ favicon ไอคอน PWA + ตัวอย่างธีมสี (brand preview)                  | [design/](./design/)                                   |
 | SSO Aivora (LINE) กับ Supabase                                         | [SSO-Aivora-Supabase.md](./SSO-Aivora-Supabase.md)     |
 
 ## บริบทของ stack ที่โค้ดตัวอย่างอ้างถึง

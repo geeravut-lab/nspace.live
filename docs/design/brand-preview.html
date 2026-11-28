@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSpace Brand Preview</title>
+<link rel="icon" href="brand/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0F2A3F;  --navy-deep: #0B1F2F;
+    --primary: #0F5C4A; --primary-hover: #1E7A61; --primary-soft: #E3EEE9;
+    --gold: #D4AF61; --gold-light: #F3DE9C; --gold-deep: #A8843F; --gold-ink: #8A6A2F;
+    --bg: #FAF7F0; --surface: #FFFFFF; --ink: #13202B; --muted: #5B6670; --line: #E7E1D3;
+    --gold-grad: linear-gradient(135deg, #F3DE9C 0%, #D4AF61 45%, #A8843F 100%);
+    --display: "Cormorant Garamond", "Noto Serif Thai", serif;
+    --body: "Inter", "IBM Plex Sans Thai", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); line-height: 1.65; }
+  .hero { background: radial-gradient(1200px 500px at 70% -10%, #17405f 0%, var(--navy) 55%, var(--navy-deep) 100%); color: var(--bg); padding: 48px 24px 56px; text-align: center; }
+  .hero img { height: 150px; }
+  .hero h1 { font-family: var(--display); font-weight: 600; font-size: 44px; line-height: 1.2; margin: 18px 0 6px; }
+  .hero h1 em { font-style: normal; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { color: #C9D3DB; margin: 0 auto 22px; max-width: 560px; }
+  .search { display: flex; gap: 8px; max-width: 620px; margin: 0 auto; background: var(--surface); border-radius: 999px; padding: 6px; }
+  .search input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; padding: 10px 16px; border-radius: 999px; min-width: 0; }
+  .btn { border: 0; border-radius: 999px; padding: 10px 22px; font: 600 15px var(--body); min-height: 44px; cursor: pointer; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-gold { background: var(--gold-grad); color: var(--navy); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 120px; }
+  h2 { font-family: var(--display); font-size: 30px; font-weight: 600; margin: 32px 0 14px; }
+  h2::after { content: ""; display: block; width: 56px; height: 2px; background: var(--gold-grad); margin-top: 8px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .sw { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); font-size: 13px; }
+  .sw div { height: 64px; }
+  .sw span { display: block; padding: 8px 10px; }
+  .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .hero h1 { font-size: 34px; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px -18px rgba(15,42,63,.35); }
+  .card .img { height: 220px; background: linear-gradient(160deg,#6e8f74,#a9b99b 40%,#d9d3c0); position: relative; }
+  .badge { position: absolute; left: 14px; top: 14px; background: rgba(15,42,63,.85); color: var(--gold-light); font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(212,175,97,.6); }
+  .badge + .badge { top: 46px; }
+  .card .body { padding: 18px 20px 20px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .title { font-weight: 600; font-size: 18px; }
+  .price { font-family: var(--display); font-size: 32px; font-weight: 700; color: var(--navy); }
+  .meta { color: var(--muted); font-size: 14px; }
+  .ring { --v: 92; width: 92px; height: 92px; border-radius: 50%; background: conic-gradient(var(--primary) calc(var(--v) * 1%), var(--primary-soft) 0); display: grid; place-items: center; flex: none; }
+  .ring div { width: 74px; height: 74px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.05; }
+  .ring b { font-size: 26px; color: var(--navy); }
+  .ring small { font-size: 7.5px; letter-spacing: .04em; color: var(--muted); }
+  .bar { margin-top: 12px; font-size: 14px; }
+  .bar i { display: block; height: 5px; border-radius: 9px; background: var(--primary-soft); margin-top: 4px; }
+  .bar i::before { content: ""; display: block; height: 100%; width: var(--w); border-radius: 9px; background: var(--primary); }
+  .ai { background: var(--primary-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 14px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .phone { width: 360px; max-width: 100%; margin: 0 auto; border-radius: 28px; border: 8px solid var(--navy); background: var(--bg); overflow: hidden; position: relative; height: 470px; }
+  .phone header { background: var(--navy); padding: 12px 16px; display: flex; align-items: center; gap: 8px; }
+  .phone header img { height: 30px; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 64px; background: var(--surface); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px -10px rgba(0,0,0,.25); padding: 6px 14px 10px; }
+  .sheet .handle { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 6px auto 4px; }
+  .arrow { text-align: center; color: var(--primary); font-size: 13px; }
+  .sheet a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; min-height: 40px; color: var(--ink); text-decoration: none; font-size: 15px; }
+  .sheet a.on { background: var(--primary); color: #fff; }
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5,1fr); padding: 6px; gap: 4px; }
+  .bottom a { display: grid; place-items: center; font-size: 11px; color: var(--muted); text-decoration: none; border-radius: 14px; line-height: 1.2; }
+  .bottom a .ic { font-size: 18px; }
+  .bottom a.on { background: var(--primary); color: #fff; }
+  .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: r .8s linear infinite; display: inline-block; vertical-align: -3px; margin-right: 8px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  .icons { display: flex; gap: 18px; align-items: end; flex-wrap: wrap; }
+  .icons figure { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .type .d { font-family: var(--display); font-size: 40px; line-height: 1.2; }
+  footer { background: var(--navy); color: #C9D3DB; text-align: center; padding: 28px; }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <img src="brand/logo-full-transparent.png" alt="NSpace.live">
+    <h1>ค้นหาบ้านที่ใช่ <em>และสอดคล้องกับดวงของคุณ</em></h1>
+    <p>Personalized Property Matching — ซื้อ เช่า และลงทุน พร้อมคะแนนฮวงจุ้ยเฉพาะบุคคล</p>
+    <div class="search"><input placeholder="ทำเล โครงการ หรือ “บ้านเดี่ยว นนทบุรี ไม่เกิน 5 ล้าน”"><button class="btn btn-gold">ค้นหา</button></div>
+  </section>
+
+  <div class="wrap">
+    <h2>สีของระบบ (Navy · Emerald · Champagne Gold)</h2>
+    <div class="swatches">
+      <div class="sw"><div style="background:var(--navy)"></div><span><b>brand-navy</b><br>#0F2A3F · จากโลโก้</span></div>
+      <div class="sw"><div style="background:var(--primary)"></div><span><b>primary (เขียว)</b><br>#0F5C4A · ปุ่ม/เมนูที่เปิด</span></div>
+      <div class="sw"><div style="background:var(--gold-grad)"></div><span><b>gold gradient</b><br>#F3DE9C → #A8843F</span></div>
+      <div class="sw"><div style="background:var(--gold-ink)"></div><span><b>gold-ink</b><br>#8A6A2F · ตัวอักษรทอง</span></div>
+      <div class="sw"><div style="background:var(--primary-soft)"></div><span><b>primary-soft</b><br>#E3EEE9</span></div>
+      <div class="sw"><div style="background:var(--bg)"></div><span><b>bg ivory</b><br>#FAF7F0</span></div>
+      <div class="sw"><div style="background:var(--ink)"></div><span><b>ink</b><br>#13202B</span></div>
+      <div class="sw"><div style="background:var(--muted)"></div><span><b>muted</b><br>#5B6670</span></div>
+    </div>
+
+    <h2>ตัวอย่าง: การ์ดทรัพย์ + Match Score</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="img"><span class="badge">✓ ตรวจโฉนดแล้ว 20 พ.ย. 69</span><span class="badge">✓ เจ้าของยืนยันตัวตน</span></div>
+        <div class="body">
+          <div class="row">
+            <div><div class="title">บ้านเดี่ยว 2 ชั้น นนทบุรี</div><div class="price">฿4,290,000</div><div class="meta">56 ตร.ว. · 3 ห้องนอน · หันหน้าทิศตะวันออกเฉียงใต้</div></div>
+            <div class="ring" style="--v:92"><div><span><b>92</b><br><small>MATCH SCORE</small></span></div></div>
+          </div>
+          <div class="bar"><div class="row"><span>ความสอดคล้องของทิศบ้าน</span><b>96</b></div><i style="--w:96%"></i></div>
+          <div class="bar"><div class="row"><span>ธาตุประจำตัวกับบ้าน</span><b>90</b></div><i style="--w:90%"></i></div>
+          <div class="bar"><div class="row"><span>ชัยภูมิและตำแหน่งที่ตั้ง</span><b>88</b></div><i style="--w:88%"></i></div>
+          <div class="bar"><div class="row"><span>การจัดวางพื้นที่ภายใน</span><b>94</b></div><i style="--w:94%"></i></div>
+          <div class="ai"><b>AI Analysis</b><br>ทิศหน้าบ้านเป็นทิศเซิงชี่ของคุณ (กัว 1) ประตูรับพลังดี แนะนำห้องนอนใหญ่ฝั่งทิศใต้</div>
+          <div class="note">คะแนนเป็นดัชนีตามหลักความเชื่อ แยกจากคะแนนข้อเท็จจริง (Practical Living Score)</div>
+          <p style="margin:14px 0 0"><button class="btn btn-primary"><span class="spin"></span>กำลังนัดชม…</button> <button class="btn" style="background:var(--primary-soft);color:var(--primary)">♡ บันทึก</button></p>
+        </div>
+      </div>
+      <div>
+        <div class="phone">
+          <header><img src="brand/logo-full-transparent.png" alt=""></header>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="arrow">▲ ยังมีเมนูด้านบน</div>
+            <a>🧭 ฮวงจุ้ยของฉัน</a>
+            <a class="on">📅 นัดชมของฉัน</a>
+            <a>🔔 การแจ้งเตือน</a>
+            <a>📲 ติดตั้งแอป</a>
+            <div class="arrow">▼ ยังมีเมนูด้านล่าง</div>
+          </div>
+          <nav class="bottom">
+            <a><span class="ic">⌂</span>หน้าแรก</a>
+            <a><span class="ic">⌕</span>ค้นหา</a>
+            <a><span class="ic">♡</span>ที่บันทึก</a>
+            <a><span class="ic">✉</span>ข้อความ</a>
+            <a class="on"><span class="ic">☰</span>เพิ่มเติม</a>
+          </nav>
+        </div>
+        <p class="note" style="text-align:center">Bottom bar: เมนูที่เปิดอยู่พื้นเขียว · แผ่น “เพิ่มเติม” เลื่อนไปเมนูปัจจุบัน + ลูกศรบอกว่ามีเมนูซ่อนอยู่</p>
+      </div>
+    </div>
+
+    <h2>ไอคอนแอป / Favicon</h2>
+    <div class="icons">
+      <figure><img src="brand/icon-512.png" width="128" alt=""><figcaption>icon 512</figcaption></figure>
+      <figure><img src="brand/icon-maskable-512.png" width="128" style="border-radius:50%" alt=""><figcaption>maskable (Android)</figcaption></figure>
+      <figure><img src="brand/apple-touch-icon.png" width="90" style="border-radius:20px" alt=""><figcaption>iPhone 180</figcaption></figure>
+      <figure><img src="brand/favicon-32.png" width="32" alt=""><figcaption>tab 32</figcaption></figure>
+      <figure><img src="brand/favicon-16.png" width="16" alt=""><figcaption>tab 16</figcaption></figure>
+      <figure style="background:#fff;padding:10px;border-radius:12px;border:1px solid var(--line)"><img src="brand/logo-full-onlight.png" height="90" alt=""><figcaption>โลโก้บนพื้นสว่าง</figcaption></figure>
+    </div>
+
+    <h2>ตัวอักษร</h2>
+    <div class="type">
+      <div class="d">Live · Space · Invest — บ้านที่ใช่สำหรับคุณ</div>
+      <p>เนื้อหา: Inter + IBM Plex Sans Thai — คอนโดใกล้ BTS อารีย์ 2 ห้องนอน เลี้ยงสัตว์ได้ ราคา 25,000 บาท/เดือน</p>
+    </div>
+  </div>
+  <footer>© NSpace.live — Live · Space · Invest</footer>
+</body>
+</html>
