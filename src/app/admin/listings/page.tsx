@@ -34,9 +34,11 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
   const { data: licenses } = raw.length
     ? await admin.from("listing_offers").select("listing_id, license_status, license_kind, license_no").eq("offer_type", "rent_short").in("listing_id", raw.map((r) => r.id))
     : { data: [] };
+  const { data: scr } = raw.length ? await admin.from("listing_ai").select("listing_id, screening").in("listing_id", raw.map((r) => r.id)) : { data: [] };
+  const screens = new Map((scr ?? []).map((x) => [x.listing_id as string, x.screening as AdminRow["screening"]]));
   const lic = new Map((licenses ?? []).map((l) => [l.listing_id, l]));
   const rows: AdminRow[] = raw.map((r) => ({
-    card: toCard(r, lang), owner: owners.get(r.owner_id) ?? "", deletedAt: r.deleted_at, submittedAt: r.submitted_at, id: r.id,
+    screening: screens.get(r.id) ?? null, card: toCard(r, lang), owner: owners.get(r.owner_id) ?? "", deletedAt: r.deleted_at, submittedAt: r.submitted_at, id: r.id,
     license: lic.get(r.id) ? { status: lic.get(r.id)!.license_status, kind: lic.get(r.id)!.license_kind, no: lic.get(r.id)!.license_no } : null,
   }));
   const tabs = ["pending_review", "published", "rejected", "draft", "archived", "all", "trash"];

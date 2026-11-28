@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit/server";
 import { notifyUser } from "@/lib/notify/server";
 import { runLineDelivery } from "@/lib/line/server";
+import { runTakraSync } from "@/lib/takra/server";
 import { analyze } from "@/lib/fengshui/engine";
 import { hasFengShuiData, listingToInput } from "@/lib/fengshui/match-input";
 import { loadBuyerProfile } from "@/lib/fengshui/profile";
@@ -120,9 +121,13 @@ async function cleanupOld(c: Ctx): Promise<number> {
   return (a.data?.length ?? 0) + (b.data?.length ?? 0) + (d.data?.length ?? 0);
 }
 
+async function takraSync(c: Ctx): Promise<number> {
+  return runTakraSync(process.env.NEXT_PUBLIC_SITE_URL ?? "https://nspace.live", num(c.rules, "takra_sync", "limit") || 15);
+}
+
 const STEPS: Record<(typeof RULE_ORDER)[number], (c: Ctx) => Promise<number>> = {
   listing_freshness: listingFreshness, viewing_reminder: viewingReminder, new_listing_match: newListingMatch, price_drop: priceDrop,
-  lead_stale: leadStaleRule, queue_expire: queueExpire, cleanup_old: cleanupOld,
+  lead_stale: leadStaleRule, takra_sync: takraSync, queue_expire: queueExpire, cleanup_old: cleanupOld,
 };
 
 export type TickSummary = { rules: Record<string, number>; line?: Awaited<ReturnType<typeof runLineDelivery>>; stoppedEarlyAt?: string };

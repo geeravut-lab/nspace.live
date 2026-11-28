@@ -1,0 +1,24 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
+import { errorText, type Dict } from "@/lib/i18n/dict";
+import { aiNaturalSearchAction } from "@/app/actions/ai";
+
+/** ค้นหาภาษาธรรมชาติ: โมเดลตีความเป็นฟิลเตอร์ → พาไปหน้าค้นหาปกติ (ผู้ใช้เห็นและแก้ฟิลเตอร์ได้เอง) */
+export function NlSearch({ t, signedIn }: { t: Dict; signedIn: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  if (!signedIn) return null;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; start(async () => { const r = await aiNaturalSearchAction(text); if (!r.ok) return setError(errorText(r.code, t)); setError(null); router.push(r.query ? `/search?${r.query}` : "/search"); }); }} className="mb-4 flex gap-2" data-testid="nl-search">
+      <label className="sr-only" htmlFor="nl-q">{t.nl_label}</label>
+      <input id="nl-q" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder={t.nl_placeholder} className="field" data-testid="nl-q" />
+      <button type="submit" className="btn btn-outline shrink-0" disabled={pending || !text.trim()} data-testid="nl-go">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <Sparkles aria-hidden className="size-4" />}{t.nl_go}</button>
+      {error && <p role="note" className="self-center text-xs text-danger" data-testid="nl-error">{error}</p>}
+    </form>
+  );
+}

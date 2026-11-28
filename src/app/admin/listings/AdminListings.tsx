@@ -8,9 +8,10 @@ import type { CardData } from "@/lib/listings/types";
 import { lbl, units } from "@/lib/listings/labels";
 import { pickDisplayOffer, priceLabel } from "@/lib/listings/format";
 import { provinceName } from "@/lib/geo/provinces";
+import { rescreenListingAction } from "@/app/actions/ai";
 import { deleteListingAction, purgeListingAction, restoreListingAction, transitionListingAction, verifyLicenseAction } from "@/app/actions/listings";
 
-export type AdminRow = { id: string; card: CardData; owner: string; deletedAt: string | null; submittedAt: string | null; license: { status: string; kind: string | null; no: string | null } | null };
+export type AdminRow = { id: string; card: CardData; owner: string; deletedAt: string | null; submittedAt: string | null; license: { status: string; kind: string | null; no: string | null } | null; screening: { text: { risk: string; findings: { code: string; note: string }[] } | null; vision: { risk: string; findings: { code: string; note: string }[] } | null; code: { code: string; note: string }[]; at: string } | null };
 
 export function AdminListings({ t, lang, rows }: { t: Dict; lang: "th" | "en"; rows: AdminRow[] }) {
   const router = useRouter();
@@ -48,6 +49,19 @@ export function AdminListings({ t, lang, rows }: { t: Dict; lang: "th" | "en"; r
                   <p className="text-sm text-muted">{[c.district, provinceName(c.province, lang)].filter(Boolean).join(", ")}{offer ? ` · ${priceLabel(offer, lang, units(t))}` : ""}</p>
                   <p className="text-xs text-muted">{t.adm_owner}: {r.owner}{r.submittedAt ? ` · ${t.adm_submitted} ${new Date(r.submittedAt).toLocaleString(lang === "th" ? "th-TH" : "en-GB")}` : ""} · {c.imageCount} {t.d_photos}</p>
                   {(c.legal_flags?.length ?? 0) > 0 && <p className="mt-1 text-xs text-warning">⚠ {c.legal_flags!.map((f) => (t as Record<string, string>)[f]?.slice(0, 60)).join(" · ")}</p>}
+                  {c.status === "pending_review" && (
+                    <div className="mt-2 rounded-xl border border-line p-2 text-xs" data-testid="adm-screening">
+                      <b>{t.scr_title}</b> <span className="text-muted">({t.scr_note})</span>
+                      {r.screening ? (
+                        <ul className="mt-1 space-y-0.5">
+                          {[["scr_code", r.screening.code.length ? (r.screening.code.length > 2 ? "high" : "medium") : "low", r.screening.code], ["scr_text", r.screening.text?.risk ?? null, r.screening.text?.findings ?? []], ["scr_vision", r.screening.vision?.risk ?? null, r.screening.vision?.findings ?? []]].map(([k, risk, f]) => (
+                            <li key={String(k)}>{(t as Record<string, string>)[k as string]}: {risk ? <b data-testid={`scr-${String(k)}`}>{(t as Record<string, string>)[`scr_risk_${risk}`]}</b> : "—"}{(f as { code: string }[]).length ? ` · ${(f as { code: string }[]).map((x) => x.code).join(", ")}` : ""}</li>
+                          ))}
+                        </ul>
+                      ) : <p className="mt-1 text-muted">{t.scr_none}</p>}
+                      <button type="button" disabled={off} className="mt-1 font-semibold text-primary underline" data-testid="adm-rescreen" onClick={() => run(r.id, () => rescreenListingAction(r.id))}>{t.scr_rescreen}</button>
+                    </div>
+                  )}
                   {r.license && (
                     <p className="mt-2 rounded-xl bg-surface-2 p-2 text-xs" data-testid="adm-license">
                       <b>{t.adm_license_check}:</b> {r.license.kind === "hotel_license" ? t.f_license_hotel : t.f_license_notify} · <span data-testid="adm-license-no">{r.license.no}</span> · {lbl(t, "license_", r.license.status)}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Crosshair, ImagePlus, Link2, Star, Trash2, ArrowLeft, ArrowRight } from "lucide-react";
 import { errorText, type Dict, type Lang } from "@/lib/i18n/dict";
 import { FengShuiFields } from "./FengShuiFields";
+import { AiTextTools, FsSuggestions, type Suggestion } from "./AiTools";
 import { lbl } from "@/lib/listings/labels";
 import { PROVINCES, provinceByKey } from "@/lib/geo/provinces";
 import {
@@ -26,7 +27,7 @@ const MEDIA_BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/pu
 
 type Props = {
   t: Dict; lang: Lang; listingId: string; slug: string; status: ListingStatus; actor: "owner" | "staff"; reviewNote: string | null; legalFlags: string[];
-  initialForm: Form; initialOffers: OffersForm; initialMedia: MediaRow[]; legal: LegalConfig; shortStayEnabled: boolean;
+  initialForm: Form; initialOffers: OffersForm; initialMedia: MediaRow[]; legal: LegalConfig; shortStayEnabled: boolean; aiEnabled: boolean; suggestions: Suggestion[];
 };
 
 /** ย่อรูปในเบราว์เซอร์ก่อนส่ง (ด้านยาวสุด 2000px, JPEG) ให้อยู่ใต้เพดานคำขอ ~4 MB และอัปโหลดเร็วบนเน็ตมือถือ */
@@ -395,6 +396,7 @@ export function ListingEditor(p: Props) {
             <FengShuiFields t={t} lang={p.lang} showShape={form.property_type === "land" || hasField(form.property_type, "land_area_sqw")}
               value={{ facing_deg: form.facing_deg, facing_source: form.facing_source, land_shape: form.land_shape, fs_flags: form.fs_flags, fs_flags_remedied: form.fs_flags_remedied }}
               onChange={setFs} />
+            {p.aiEnabled && <FsSuggestions t={t} lang={p.lang} listingId={p.listingId} suggestions={p.suggestions} hasFloorplan={media.some((m) => m.kind === "floorplan")} />}
             <div>
               <p className="text-sm font-medium">{t.f_amenities}</p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -525,6 +527,7 @@ export function ListingEditor(p: Props) {
         {step === 5 && (
           <section className="space-y-4" data-testid="step-text">
             <p className="text-sm text-muted">{t.wiz_text_hint}</p>
+            {p.aiEnabled && <AiTextTools t={t} listingId={p.listingId} th={form.description_th} en={form.description_en} onFill={(k, v) => set(k, v)} />}
             <Field label={t.f_title_th}><input value={form.title_th} onChange={(e) => set("title_th", e.target.value)} maxLength={140} className="field mt-1" data-testid="f-title_th" /></Field>
             <Field label={t.f_desc_th}><textarea value={form.description_th} onChange={(e) => set("description_th", e.target.value)} rows={7} maxLength={6000} className="field mt-1 min-h-40" data-testid="f-description_th" /></Field>
             <Field label={t.f_title_en}><input value={form.title_en} onChange={(e) => set("title_en", e.target.value)} maxLength={140} className="field mt-1" data-testid="f-title_en" /></Field>

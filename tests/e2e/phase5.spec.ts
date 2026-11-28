@@ -262,7 +262,7 @@ test("automation: rules are validated, ticks are idempotent and each rule does i
     await page.context().clearCookies();
     await signIn(page, admin.email, admin.password);
     await page.goto("/admin/rules");
-    await expect(page.getByTestId("rule")).toHaveCount(7);
+    await expect(page.getByTestId("rule")).toHaveCount(8);
     const lead = page.locator('[data-testid="rule"][data-key="lead_stale"]');
     await lead.getByTestId("rule-param-days").fill("abc");
     await lead.getByTestId("rule-save").click();

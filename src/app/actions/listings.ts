@@ -7,6 +7,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getLang } from "@/lib/i18n/server";
 import { attachMatch } from "@/lib/fengshui/match";
+import { screenAfterSubmit } from "@/lib/ai/after";
+import { enqueueTakraSync } from "@/lib/takra/server";
 import {
   getCardsByIds, isStaffUser, listingPermission, loadLegal, loadListingForActor, MEDIA_BUCKET, UUID_RE,
 } from "@/lib/listings/server";
@@ -338,6 +340,8 @@ export async function transitionListingAction(id: string, to: string, note?: str
     if (error) throw error;
     if (data?.length !== 1) return { ok: false, code: "err_listing_transition" }; // สถานะเปลี่ยนไปแล้วระหว่างนั้น
     await audit({ by: user.id, role: actor === "staff" ? "admin" : "owner", action: "listing.status", entity: "listings", entityId: id, detail: { from: listing.status, to: target } });
+    if (target === "pending_review") await screenAfterSubmit(id);
+    await enqueueTakraSync(id);
     touch();
     revalidatePath(`/p/${listing.slug}`);
     revalidatePath("/admin/listings");

@@ -11,6 +11,8 @@ import { PROVINCES, provinceByKey } from "@/lib/geo/provinces";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { MapViewLazy } from "@/components/listings/MapLazy";
 import { fengShuiOn } from "@/lib/fengshui/match";
+import { NlSearch } from "./NlSearch";
+import { featureEnabled } from "@/lib/flags/server";
 import { PageHeader } from "@/components/PageHeader";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,6 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const sp = parseSearchParams(raw);
   const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
   const matchOn = await fengShuiOn();
+  const aiOn = await featureEnabled("ai_chat");
   const { items, total, pageSize } = await searchListings(sp, lang, user?.id ?? null);
 
   let favs = new Set<string>();
@@ -41,6 +44,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
       <PageHeader title={t.s_title} />
 
+      {aiOn && <NlSearch t={t} signedIn={Boolean(user)} />}
       <form action="/search" className="card mb-6 p-4 md:p-5" data-testid="search-form">
         <div className="flex gap-2">
           <input name="q" defaultValue={sp.q} placeholder={t.s_q} aria-label={t.s_q} className="field" data-testid="search-q" />

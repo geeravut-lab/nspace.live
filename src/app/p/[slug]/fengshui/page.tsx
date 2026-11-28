@@ -9,6 +9,7 @@ import { listingToInput } from "@/lib/fengshui/match-input";
 import { matchReport } from "@/lib/fengshui/match";
 import { externalReport } from "@/lib/fengshui/provider";
 import { gradeKey } from "@/lib/fengshui/badge";
+import { FLAG_BY_ID } from "@/lib/fengshui/data";
 import { AspectBars } from "@/components/listings/FengShuiPanel";
 import { BackLink } from "@/components/BackLink";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -110,6 +111,20 @@ export default async function ReportPage({ params }: { params: Promise<{ slug: s
           {r.strengths.length > 0 && <section className="card mt-5 p-5"><h2 className="font-semibold text-primary">{t.match_strengths}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{r.strengths.map((s) => <li key={s.id}>{tx(s)}</li>)}</ul></section>}
           {r.warnings.length > 0 && <section className="card mt-5 p-5"><h2 className="font-semibold text-warning">{t.match_warnings}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{r.warnings.map((s) => <li key={s.id}>{tx(s)}</li>)}</ul></section>}
           {r.remedies.length > 0 && <section className="card mt-5 p-5"><h2 className="font-semibold">{t.match_remedies}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{r.remedies.map((s) => <li key={s.id}>{tx(s)}</li>)}</ul></section>}
+
+          {r.warnings.some((w) => FLAG_BY_ID.has(w.id)) && (
+            <section className="card mt-5 p-5" data-testid="fs-renovation">
+              <h2 className="font-semibold">{t.ren_title}</h2>
+              <p className="mt-1 text-xs text-muted">{t.ren_desc}</p>
+              {(["first", "then"] as const).map((grp) => {
+                const items = r.warnings.map((w) => FLAG_BY_ID.get(w.id)).filter((f): f is NonNullable<typeof f> => Boolean(f)).filter((f) => (grp === "first" ? f.w >= 4 : f.w < 4)).sort((a, b) => b.w - a.w);
+                return items.length ? (
+                  <div key={grp} className="mt-3"><p className="text-sm font-medium">{grp === "first" ? t.ren_do_first : t.ren_then}</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">{items.map((f) => <li key={f.id} data-testid="ren-item">{lang === "en" ? f.en : f.th} — <span className="text-muted">{f.fix ?? t.ren_no_fix}</span></li>)}</ul></div>
+                ) : null;
+              })}
+            </section>
+          )}
 
           {household.length > 0 && (
             <section className="card mt-5 p-5" data-testid="fs-household">

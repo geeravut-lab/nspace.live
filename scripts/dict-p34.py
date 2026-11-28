@@ -304,6 +304,62 @@ many([
  ("rm_check","ตรวจจำนวนที่ตรง","Check matches"),("rm_matching","ผู้ซื้อที่ตรง","Matching buyers"),("rm_send","ส่งข้อเสนอ","Send suggestions"),("rm_sent","ส่งแล้ว","Sent"),("rm_no_listings","คุณยังไม่มีประกาศที่เผยแพร่","You have no published listings yet"),
  ("err_reverse_limit","ส่งครบโควตาของวันนี้แล้ว","Today's sending limit has been reached"),
 ])
+
+# ───────────── เฟส 6: AI ─────────────
+many([
+ ("navAdminAi","AI และโมเดล","AI & models"),("navAdminPrompts","คำสั่งของ AI","AI prompts"),("navAssistant","ผู้ช่วย AI","AI assistant"),("navAuspicious","ฤกษ์โอน/เข้าอยู่","Auspicious dates"),("navAdminAvatar","อวตาร AI / TAKRA","AI avatar / TAKRA"),
+ ("adm_ai_title","AI และโมเดล","AI & models"),("adm_ai_desc","เลือกผู้ให้บริการและโมเดลต่อ \"ชนิดงาน\" พร้อม fallback อัตโนมัติ — key เก็บแบบเข้ารหัสและไม่แสดงกลับ ทุกการเรียกผ่านโควตาต่อผู้ใช้ต่อวัน","Pick the provider and model per task kind with automatic fallback — keys are stored encrypted and never shown back; every call passes a per-user daily quota."),
+ ("adm_ai_providers","ผู้ให้บริการ","Providers"),("adm_ai_key_env","ตั้งค่าไว้ที่เซิร์ฟเวอร์ (env)","Set on the server (env)"),("adm_ai_list_models","ดึงรายการรุ่นจากผู้ให้บริการ","List models from the provider"),
+ ("adm_ai_limit","โควตา AI ต่อผู้ใช้ต่อวัน","AI calls per user per day"),("adm_ai_routes","เส้นทางต่อชนิดงาน","Routes per task kind"),("adm_ai_effect","มีผลภายใน 1 นาที","Takes effect within a minute"),
+ ("adm_ai_primary","หลัก","Primary"),("adm_ai_fallback","สำรอง","Fallback"),("adm_ai_none","ไม่มี","None"),("adm_ai_model","รุ่น (ว่าง = ค่าเริ่มต้น)","Model (blank = default)"),("adm_ai_test","ทดสอบ","Test"),("adm_ai_test_ok","ทดสอบผ่าน","Test passed"),("adm_ai_events","เหตุการณ์ล่าสุด (fallback/error)","Latest events (fallback/error)"),
+ ("err_ai_provider_no_key","ผู้ให้บริการที่ยังไม่มี key เลือกเป็นหลัก/สำรองไม่ได้","A provider without a key cannot be primary or fallback"),("err_ai_model","ชื่อรุ่นไม่ถูกต้อง","Invalid model id"),("err_ai_task_locked","งานนี้ล็อกไว้ ไม่ให้เพิ่มคำสั่ง","This task is locked against prompt additions"),
+ ("err_prompt_rejected","คำสั่งไม่ผ่านการตรวจความปลอดภัย","The prompt addition failed the safety checks"),("err_prompt_review_unavailable","ตรวจความปลอดภัยด้วย AI ไม่ได้ในตอนนี้ จึงยังไม่บันทึก (ตั้ง key ก่อน)","The AI safety review is unavailable, so nothing was saved (set a key first)"),
+ ("adm_prompts_title","คำสั่งของ AI","AI prompts"),("adm_prompts_desc","คำสั่งหลักอยู่ในโค้ด (แก้ด้วย deploy) — แอดมินเพิ่มข้อความต่อท้ายได้เฉพาะงานที่ไม่ล็อก และต้องผ่านด่านตรวจในโค้ดกับ AI reviewer ก่อนบันทึก","Core prompts live in code; admins can only append text to unlocked tasks, after passing the code screen and an AI reviewer."),
+ ("adm_prompts_locked","ล็อกไว้","Locked"),("adm_prompts_system","คำสั่งหลักที่ส่งจริง","System prompt actually sent"),("adm_prompts_extra","คำสั่งเพิ่ม (ปรับน้ำเสียง/การเน้นเท่านั้น ≤ 1,500 ตัวอักษร)","Extra instructions (tone/emphasis only, ≤ 1,500 chars)"),("adm_prompts_history","ประวัติ","History"),
+])
+
+many([
+ ("as_title","ผู้ช่วย AI","AI assistant"),("as_desc","ถามหาทรัพย์ เปรียบเทียบ หรือให้ช่วยอธิบายคะแนนฮวงจุ้ย — ตอบจากข้อมูลประกาศจริงเท่านั้น","Ask for properties, compare them or have a feng shui score explained — answers come from real listing data only."),
+ ("as_empty","ลองถามเช่น","Try asking"),("as_idea1","บ้านเดี่ยว นนทบุรี งบไม่เกิน 5 ล้าน 3 ห้องนอน","A house in Nonthaburi under 5M THB with 3 bedrooms"),("as_idea2","เช่าคอนโดใกล้รถไฟฟ้า ไม่เกิน 20,000 บาท","Condo to rent near the metro under 20,000 THB"),("as_idea3","ช่วยอธิบายคะแนนฮวงจุ้ยของทรัพย์ที่ฉันเปิดอยู่","Explain the feng shui score of the property I am viewing"),
+ ("as_placeholder","พิมพ์คำถามของคุณ…","Type your question…"),("as_thinking","กำลังหาข้อมูล…","Looking it up…"),("as_disclaimer","ผู้ช่วยตอบจากข้อมูลในระบบ อาจผิดพลาดได้ — ตรวจโฉนดและเอกสารด้วยตนเองก่อนตัดสินใจเสมอ","The assistant answers from data in the system and can be wrong — always check the title deed and documents yourself."),
+ ("err_ai_unavailable","ผู้ช่วย AI ยังไม่เปิดใช้ (แอดมินยังไม่ได้ตั้งค่า)","The AI assistant is not enabled yet (admin setup pending)"),("err_ai_quota","ใช้ AI ครบโควตาของวันนี้แล้ว","You have used today's AI quota"),("err_ai_failed","AI ตอบไม่สำเร็จ ลองใหม่อีกครั้ง","The AI request failed — please try again"),("err_ai_unsafe","คำตอบจาก AI ไม่ผ่านการตรวจความปลอดภัย จึงไม่แสดง","The AI answer failed the safety check and was not shown"),
+ ("err_floorplan_missing","ยังไม่มีรูปผังห้อง — อัปโหลดผังห้องก่อน","No floor plan image yet — upload one first"),("err_map_data_missing","ยังไม่มีข้อมูลสถานที่รอบทรัพย์ (ต้องเผยแพร่และมีพิกัดก่อน)","No surroundings data yet (publish with coordinates first)"),
+ ("aa_title","บทวิเคราะห์โดย AI","AI analysis"),("aa_run","ให้ AI วิเคราะห์ทรัพย์นี้","Analyse this property with AI"),("aa_note","เรียบเรียงจากข้อเท็จจริงที่ระบบคำนวณ ไม่ใช่คำแนะนำการลงทุนหรือกฎหมาย","Composed from facts computed by the system — not investment or legal advice."),
+ ("nl_label","ค้นหาด้วยประโยค","Search in plain words"),("nl_placeholder","เช่น บ้านเดี่ยวนนทบุรี ไม่เกิน 5 ล้าน 3 ห้องนอน","e.g. a house in Nonthaburi under 5M with 3 bedrooms"),("nl_go","ให้ AI ค้นหา","Ask AI"),
+ ("aw_write_th","ให้ AI เขียนคำบรรยาย (ไทย)","AI: write description (Thai)"),("aw_write_en","ให้ AI เขียนคำบรรยาย (อังกฤษ)","AI: write description (English)"),("aw_th_en","แปลไทย → อังกฤษ","Translate Thai → English"),("aw_en_th","แปลอังกฤษ → ไทย","Translate English → Thai"),("aw_note","ผลลัพธ์ใส่ในช่องให้คุณแก้ก่อนบันทึก — ตรวจความถูกต้องเสมอ","The result is placed in the field for you to edit before saving — always check it."),
+ ("fsg_title","ข้อเสนอแนะฮวงจุ้ยจากผังห้องและแผนที่","Feng shui suggestions from floor plan & map"),("fsg_desc","ระบบอ่านผังห้อง/ตำแหน่งแล้วเสนอ flag ให้ — สถานะ \"รอยืนยัน\" จนกว่าคุณกดยอมรับ และไม่ใช้คำนวณคะแนนก่อนยืนยัน","The system reads the plan/location and proposes flags — they stay pending until you accept and are not scored before that."),
+ ("fsg_floorplan","วิเคราะห์ผังห้องด้วย AI","Analyse floor plan with AI"),("fsg_map","ดึงข้อเสนอแนะจากแผนที่","Suggest from the map"),("fsg_need_floorplan","อัปโหลดรูป \"ผังห้อง\" ในขั้นรูปภาพก่อนจึงจะวิเคราะห์ได้","Upload a floor plan image in the photos step first"),("fsg_done","เสร็จแล้ว","Done"),
+ ("fsg_pending","รอยืนยัน","Pending"),("fsg_accept","ยอมรับ","Accept"),("fsg_reject","ไม่ใช่","Reject"),("fsg_src_floorplan","จากผังห้อง","from floor plan"),("fsg_src_map","จากแผนที่","from map"),
+ ("scr_title","ผลคัดกรองอัตโนมัติ","Automatic screening"),("scr_risk","ความเสี่ยง","Risk"),("scr_risk_low","ต่ำ","low"),("scr_risk_medium","ปานกลาง","medium"),("scr_risk_high","สูง","high"),("scr_rescreen","คัดกรองซ้ำ","Re-screen"),("scr_none","ยังไม่มีผลคัดกรอง","No screening yet"),("scr_note","เป็นข้อมูลประกอบ ทีมงานเป็นผู้ตัดสิน","Supporting information only — staff decide"),
+ ("scr_code","กฎในระบบ","Built-in rules"),("scr_text","AI ข้อความ","AI text"),("scr_vision","AI รูปภาพ","AI photos"),
+])
+
+many([
+ ("au_title","ฤกษ์โอนกรรมสิทธิ์/เข้าอยู่","Auspicious dates"),("au_desc","เลือกวันตามตำราจีน (เทพประจำวัน + การชงกับปีเกิด) — เป็นความเชื่อ ใช้ประกอบการตัดสินใจเท่านั้น","Dates chosen by Chinese almanac rules (day officer + clash with birth year) — a belief, for reference only."),
+ ("au_purpose","จุดประสงค์","Purpose"),("au_transfer","โอนกรรมสิทธิ์/ทำสัญญา","Title transfer / signing"),("au_move_in","เข้าอยู่/ย้ายเข้า","Moving in"),("au_from","เริ่มจากวันที่","Start date"),("au_days","กี่วัน","Days"),("au_go","ค้นหาฤกษ์","Find dates"),
+ ("au_using_profile","ใช้ปีเกิดของคุณและครอบครัวในการตรวจการชง","Using your and your household's birth years to check clashes"),("au_no_profile","ยังไม่ได้ใช้ปีเกิด — ตั้งโปรไฟล์ที่หน้าฮวงจุ้ยเพื่อตรวจการชง","Birth years not used — set up your profile on the feng shui page to check clashes"),
+ ("au_best","วันที่เหมาะ","Best dates"),("au_none","ไม่มีวันที่เหมาะในช่วงนี้ ลองขยายช่วงวัน","No suitable dates in this range — widen it"),
+ ("au_r_clash_birth","ชงกับปีเกิด","clashes with a birth year"),("au_r_clash_year","ชงกับปีนี้ (歲破)","clashes with the year"),("au_r_avoid_officer","เทพวันไม่ดี","unfavourable officer"),("au_r_move_in_jian","วัน 建 ไม่นิยมเข้าอยู่","jian day not favoured for moving in"),
+ ("au_boundary","ใกล้ขอบเดือนจีน ผลอาจคลาดเคลื่อน","near a month boundary — may be off"),("au_note","ไม่รวมวันหยุดราชการไทย ตรวจวันทำการของสำนักงานที่ดินก่อนนัดหมาย","Thai public holidays are not included — check Land Office working days."),
+ ("ren_title","แผนปรับปรุงเบื้องต้น (Feng Shui Renovation)","Feng shui renovation plan"),("ren_desc","เรียงตามน้ำหนักของข้อควรระวัง — เป็นแนวทางตามตำรา ให้ผู้เชี่ยวชาญ/วิศวกรตรวจก่อนทำจริง","Ordered by weight of each caution — guidance from the texts; have a professional or engineer check before building."),
+ ("ren_do_first","ควรทำก่อน","Do first"),("ren_then","ทำต่อ","Then"),("ren_none","ไม่มีข้อควรระวังที่ต้องแก้","No cautions to fix"),("ren_no_fix","ยังไม่มีวิธีแก้มาตรฐาน — ปรึกษาผู้เชี่ยวชาญ","No standard remedy — consult an expert"),
+])
+
+many([
+ ("lv_title","ไลฟ์พาชมทรัพย์","Live property tours"),("lv_desc","ห้องไลฟ์ AI อวตาร และตารางไลฟ์ของเจ้าของ/ทีมงาน","The AI avatar room and the live schedule from owners and staff."),
+ ("lv_fallback_title","ห้องไลฟ์ยังไม่เปิด","The live room is not open yet"),("lv_fallback_desc","ระหว่างนี้ถามผู้ช่วย AI ได้ — ตอบจากข้อมูลประกาศจริง","Meanwhile ask the AI assistant — it answers from real listing data."),("lv_open_assistant","คุยกับผู้ช่วย AI","Chat with the AI assistant"),
+ ("lv_schedule","ตารางไลฟ์","Live schedule"),("lv_none","ยังไม่มีตารางไลฟ์","No scheduled sessions"),("lv_join","เข้าร่วม","Join"),
+ ("lv_p_inapp","ในแอป","In-app"),("lv_p_tiktok","TikTok","TikTok"),("lv_p_line","LINE","LINE"),("lv_p_facebook","Facebook","Facebook"),
+ ("lv_owner_title","จัดตารางไลฟ์พาชม","Schedule a live tour"),("lv_owner_desc","เลือกทรัพย์ที่เผยแพร่แล้ว ตั้งเวลา ผู้ที่บันทึกทรัพย์ไว้จะได้รับแจ้งเตือน","Pick a published property and a time — people who saved it get notified."),
+ ("lv_session_title","ชื่อรายการไลฟ์","Session title"),("lv_platform","ช่องทาง","Platform"),("lv_url","ลิงก์ไลฟ์ (https)","Live link (https)"),("lv_schedule_btn","ตั้งตารางไลฟ์","Schedule"),
+ ("navOwnerLive","จัดตารางไลฟ์","Schedule live"),("nt_live_scheduled","มีไลฟ์พาชมทรัพย์ที่คุณบันทึกไว้","A live tour of a property you saved"),
+ ("adm_av_title","อวตาร AI / TAKRA","AI avatar / TAKRA"),("adm_av_desc","ฝังห้องไลฟ์อวตาร, ซิงก์ข้อมูลทรัพย์ให้ TAKRA และโหมดสำรองเป็นผู้ช่วย AI ในแอป","Embed the avatar room, sync property data to TAKRA, and fall back to the in-app AI assistant."),
+ ("adm_av_unverified","ยังไม่ได้ยืนยันกับเอกสาร API ของ TAKRA (ยังไม่มีเอกสารสาธารณะ) — รูปแบบ payload เป็นแบบทั่วไป ต้องปรับตามเอกสารจริงก่อนใช้โหมด API","Not yet verified against TAKRA's API docs (none are public) — the payload is generic and must be adjusted to the real docs before using API mode."),
+ ("adm_av_embed","ฝังห้องไลฟ์ (iframe)","Embed live room (iframe)"),("adm_av_api","ซิงก์ผ่าน API","Sync via API"),("adm_av_embed_url","URL ห้องไลฟ์ที่จะฝัง (https เฉพาะโดเมนที่อนุญาต)","Live room URL to embed (https, allowed hosts only)"),("adm_av_hosts","โดเมนที่อนุญาต","Allowed hosts"),
+ ("adm_av_api_base","ปลายทาง API ซิงก์ทรัพย์ (https)","Property sync API endpoint (https)"),("adm_av_fallback","โหมดสำรอง: แสดงผู้ช่วย AI เมื่อห้องไลฟ์ยังไม่พร้อม","Fallback: show the AI assistant while the room is unavailable"),
+ ("err_embed_invalid","URL ต้องเป็น https โดเมนสาธารณะ ไม่ใช่ IP/localhost/พอร์ต","URL must be https on a public domain — no IP, localhost or port"),("err_embed_host","โดเมนนี้ไม่อยู่ในรายการที่อนุญาต","This host is not on the allow-list"),
+ ("rule_takra_sync","ซิงก์ทรัพย์ไป TAKRA","Sync properties to TAKRA"),("rp_limit","จำนวนต่อรอบ","Per run"),
+])
 def ts_str(s): return json.dumps(s, ensure_ascii=False)
 def emit(name, idx):
     lines = [f"export const {name} = {{"]

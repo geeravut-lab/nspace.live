@@ -20,6 +20,8 @@ import { ListingCard } from "@/components/listings/ListingCard";
 import { MapViewLazy } from "@/components/listings/MapLazy";
 import { FengShuiPanel } from "@/components/listings/FengShuiPanel";
 import { attachMatch, matchReport } from "@/lib/fengshui/match";
+import { AiAnalysis } from "@/components/listings/AiAnalysis";
+import { featureEnabled } from "@/lib/flags/server";
 import { ContactPanel } from "@/components/listings/ContactPanel";
 import { TrustBadgesView } from "@/components/listings/TrustBadges";
 import { LivingPanel } from "@/components/listings/LivingPanel";
@@ -74,6 +76,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     (await supabaseServer()).from("listing_reviews").select("rating, comment, created_at").eq("listing_id", l.id).eq("status", "published").order("created_at", { ascending: false }).limit(20),
   ]);
   const reviews = reviewsRes.data ?? [];
+  const { data: liveRows } = await (await supabaseServer()).from("live_sessions").select("id, title, starts_at, platform, url").eq("listing_id", l.id).in("status", ["scheduled", "live"]).order("starts_at").limit(3);
   const avgRating = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
   const livingBase: LivingInput = {
     surroundings, floodRisk: (l.flood_risk as LivingInput["floodRisk"]) ?? null, noise: (l.noise_level as LivingInput["noise"]) ?? null, condition: (l.building_condition as LivingInput["condition"]) ?? null,
@@ -81,6 +84,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const living = livingScore(livingBase);
   const salePrice = d.offers.find((o) => o.offer_type === "sale")?.price_thb ?? null;
   const similar = await attachMatch(similarRaw, user?.id ?? null);
+  const aiOn = isLive && (await featureEnabled("ai_chat"));
 
   const mainOffer = pickDisplayOffer(d.offers);
   const drop = mainOffer ? priceDrop(d.history, mainOffer.offer_type, mainOffer.price_thb) : null;
@@ -163,6 +167,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
           {report?.hasData && <FengShuiPanel t={t} lang={lang} slug={l.slug} result={report.result} personal={report.personal} signedIn={Boolean(user)} />}
 
+          {aiOn && <AiAnalysis t={t} slug={l.slug} signedIn={Boolean(user)} />}
+
           {isLive && (
             <LivingPanel t={t} result={living} s={surroundings}>
               {salePrice != null && <LivingBurden t={t} base={livingBase} price={Number(salePrice)} rate={rates.default_interest_pct} />}
@@ -189,6 +195,13 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               </table>
             </section>
           )}
+          {(liveRows ?? []).length > 0 && (
+            <section aria-labelledby="lv-h" data-testid="listing-live">
+              <h2 id="lv-h" className="gold-rule font-display text-2xl font-semibold">{t.lv_schedule}</h2>
+              <ul className="mt-5 space-y-2">{(liveRows ?? []).map((x) => <li key={x.id} className="card p-3 text-sm"><b>{x.title}</b> · {new Date(x.starts_at).toLocaleString(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}{x.url && <> · <a href={x.url} target="_blank" rel="noopener noreferrer" className="text-primary underline">{t.lv_join}</a></>}</li>)}</ul>
+            </section>
+          )}
+
           <section aria-labelledby="rv-h" data-testid="reviews">
             <h2 id="rv-h" className="gold-rule font-display text-2xl font-semibold">{t.rv_title}</h2>
             {reviews.length === 0 ? <p className="mt-5 text-sm text-muted" data-testid="rv-none">{t.rv_none}</p> : (
