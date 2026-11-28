@@ -3,7 +3,7 @@
 import { useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Monitor, Moon, Sun } from "lucide-react";
-import type { Dict } from "@/lib/i18n/dict";
+import { UI_LANGS, type Dict, type UiLang } from "@/lib/i18n/dict";
 import { setLangAction } from "@/app/actions/prefs";
 
 type Theme = "light" | "dark" | "system";
@@ -31,13 +31,13 @@ export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 
-export function Preferences({ t, lang, compact }: { t: Dict; lang: "th" | "en"; compact?: boolean }) {
+export function Preferences({ t, lang, compact }: { t: Dict; lang: UiLang; compact?: boolean }) {
   const router = useRouter();
   const theme = useSyncExternalStore(subscribe, readTheme, () => "system" as Theme);
   const [pending, start] = useTransition();
   const chooseTheme = writeTheme;
 
-  function chooseLang(next: "th" | "en") {
+  function chooseLang(next: UiLang) {
     if (next === lang) return;
     start(async () => {
       await setLangAction(next);
@@ -49,7 +49,7 @@ export function Preferences({ t, lang, compact }: { t: Dict; lang: "th" | "en"; 
   return (
     <div className={compact ? "space-y-2" : "space-y-3 px-1"}>
       <div role="group" aria-label={t.langLabel} className="flex gap-1 rounded-xl bg-surface-2 p-1">
-        {(["th", "en"] as const).map((l) => (
+        {UI_LANGS.map((l) => (
           <button
             key={l}
             type="button"
@@ -58,7 +58,7 @@ export function Preferences({ t, lang, compact }: { t: Dict; lang: "th" | "en"; 
             onClick={() => chooseLang(l)}
             className={`${seg} ${lang === l ? "bg-primary text-on-primary" : "text-ink hover:bg-primary-soft"}`}
           >
-            {l === "th" ? "ไทย" : "English"}
+            {l === "th" ? "ไทย" : l === "zh" ? "中文" : "English"}
           </button>
         ))}
       </div>

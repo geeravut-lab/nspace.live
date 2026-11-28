@@ -25,6 +25,10 @@ import { featureEnabled } from "@/lib/flags/server";
 import { ContactPanel } from "@/components/listings/ContactPanel";
 import { TrustBadgesView } from "@/components/listings/TrustBadges";
 import { LivingPanel } from "@/components/listings/LivingPanel";
+import { AvmPanel } from "@/components/listings/AvmPanel";
+import { AvatarPanel } from "@/components/listings/AvatarPanel";
+import { loadTakra } from "@/lib/takra/server";
+import { estimate, type Comp } from "@/lib/avm";
 import { LivingBurden } from "@/components/listings/LivingBurden";
 import { badgesForListing } from "@/lib/trust/server";
 import { getSurroundings } from "@/lib/living/server";
@@ -57,7 +61,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const d = await getListingBySlug(slug);
   if (!d) notFound();
-  const { t, lang } = await getT();
+  const { t, lang, ui } = await getT();
   const user = await getUser();
   const l = d.listing;
   const isLive = ["published", "reserved", "sold", "rented"].includes(l.status) && !l.deleted_at;
@@ -83,8 +87,19 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   };
   const living = livingScore(livingBase);
   const salePrice = d.offers.find((o) => o.offer_type === "sale")?.price_thb ?? null;
+  // ประมาณราคาตลาดเบื้องต้น: เทียบทรัพย์ประเภท/จังหวัดเดียวกันที่ประกาศขาย (ต้องมีอย่างน้อย 3 รายการ)
+  let avm: ReturnType<typeof estimate> = null;
+  if (isLive && salePrice && l.province) {
+    const { data: cr } = await (await supabaseServer()).from("listings").select("id, district, usable_area_sqm, land_area_sqw, listing_offers!inner(price_thb, offer_type, active)").eq("property_type", l.property_type).eq("province", l.province).eq("off_market", false).in("status", ["published", "reserved"]).is("deleted_at", null).eq("listing_offers.offer_type", "sale").eq("listing_offers.active", true).limit(300);
+    const comps: Comp[] = ((cr ?? []) as unknown as { id: string; district: string | null; usable_area_sqm: number | null; land_area_sqw: number | null; listing_offers: { price_thb: number }[] }[]).map((c) => ({ id: c.id, district: c.district, areaSqm: c.usable_area_sqm == null ? null : Number(c.usable_area_sqm), areaSqw: c.land_area_sqw == null ? null : Number(c.land_area_sqw), priceThb: Number(c.listing_offers[0]?.price_thb ?? 0) }));
+    avm = estimate({ id: l.id, type: l.property_type, district: l.district, areaSqm: l.usable_area_sqm == null ? null : Number(l.usable_area_sqm), areaSqw: l.land_area_sqw == null ? null : Number(l.land_area_sqw), priceThb: Number(salePrice) }, comps);
+  }
   const similar = await attachMatch(similarRaw, user?.id ?? null);
   const aiOn = isLive && (await featureEnabled("ai_chat"));
+  // อวตาร AI/TAKRA: ฝังห้องเมื่อตั้งโหมด embed; ห้องไม่พร้อม/ปิด → โหมดสำรอง (ผู้ช่วย AI) ตามที่แอดมินติ๊กไว้
+  const [avatarOn, takra] = isLive ? await Promise.all([featureEnabled("avatar_live"), loadTakra()]) : [false, null];
+  const avatarEmbed = avatarOn && takra?.mode === "embed" ? takra.embedUrl : null;
+  const avatarFallback = avatarOn && !avatarEmbed && Boolean(takra?.fallbackAssistant) && aiOn;
 
   const mainOffer = pickDisplayOffer(d.offers);
   const drop = mainOffer ? priceDrop(d.history, mainOffer.offer_type, mainOffer.price_thb) : null;
@@ -168,6 +183,10 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           {report?.hasData && <FengShuiPanel t={t} lang={lang} slug={l.slug} result={report.result} personal={report.personal} signedIn={Boolean(user)} />}
 
           {aiOn && <AiAnalysis t={t} slug={l.slug} signedIn={Boolean(user)} />}
+
+          {(avatarEmbed || avatarFallback) && <AvatarPanel t={t} ui={ui} title={title} embedUrl={avatarEmbed} assistant={aiOn} signedIn={Boolean(user)} slug={l.slug} />}
+
+          {avm && <AvmPanel t={t} lang={lang} r={avm} />}
 
           {isLive && (
             <LivingPanel t={t} result={living} s={surroundings}>

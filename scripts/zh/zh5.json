@@ -1,0 +1,19 @@
+{
+ "vc_start": "语音输入",
+ "vc_stop": "停止聆听",
+ "vc_starting": "正在打开麦克风…",
+ "vc_listening": "正在聆听… 请说话",
+ "vc_denied": "麦克风被禁止——请在浏览器设置中允许",
+ "vc_nospeech": "没有听到声音，请再试一次",
+ "vc_nomic": "未找到麦克风",
+ "vc_network": "语音识别服务暂时不可用",
+ "vc_note": "语音由您的浏览器转换为文字（部分浏览器会把音频发送给其服务商处理）。NSpace 不会录音。",
+ "av_title": "AI 虚拟形象导览",
+ "av_desc": "可以用语音或文字与 AI 虚拟形象交流——其回答可能与本房源不完全一致，请务必以本页详情为准。",
+ "av_start": "开始与虚拟形象交谈",
+ "av_fallback_title": "虚拟形象房间尚未就绪——请改问 AI 助手",
+ "av_ask_placeholder": "询问关于此房产的问题，例如适合家庭居住吗？",
+ "av_ask_send": "询问 AI 助手",
+ "av_ask_login": "登录后即可询问 AI 助手",
+ "av_ask_label": "向 AI 助手提问"
+}

@@ -1,3 +1,4 @@
+import { collectHealth } from "@/lib/ops/health.server";
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit/server";
@@ -151,9 +152,22 @@ async function rentReminder(c: Ctx): Promise<number> {
   return n;
 }
 
+/** เฝ้าระวังระบบ: มีเรื่องผิดปกติ (warn/crit) → แจ้งแอดมินทุกคนวันละครั้งต่อประเด็น */
+async function healthWatch(c: Ctx): Promise<number> {
+  const th = { queueMax: num(c.rules, "health_watch", "queue_max") || 200, slipHours: num(c.rules, "health_watch", "slip_hours") || 48 };
+  const { metrics } = await collectHealth(th);
+  const issues = metrics.filter((m) => m.level !== "ok" && ["cron", "queue", "line_halted", "slips", "ai_errors", "incident_overdue", "incident_due_soon", "db_latency"].includes(m.code));
+  if (!issues.length) return 0;
+  const { data: admins } = await supabaseAdmin().from("admins").select("user_id");
+  const day = new Date(c.now + 7 * 3600_000).toISOString().slice(0, 10);
+  let n = 0;
+  for (const a of admins ?? []) for (const i of issues) if (await notifyUser(a.user_id, { kind: "health_alert", href: "/admin/status", dedupeKey: `hw:${i.code}:${i.level}:${day}`, data: { code: i.code, level: i.level, value: i.value }, urgent: i.level === "crit" })) n++;
+  return n;
+}
+
 const STEPS: Record<(typeof RULE_ORDER)[number], (c: Ctx) => Promise<number>> = {
   listing_freshness: listingFreshness, viewing_reminder: viewingReminder, new_listing_match: newListingMatch, price_drop: priceDrop,
-  lead_stale: leadStaleRule, takra_sync: takraSync, boost_expire: boostExpire, rent_reminder: rentReminder, queue_expire: queueExpire, cleanup_old: cleanupOld,
+  lead_stale: leadStaleRule, takra_sync: takraSync, boost_expire: boostExpire, rent_reminder: rentReminder, health_watch: healthWatch, queue_expire: queueExpire, cleanup_old: cleanupOld,
 };
 
 export type TickSummary = { rules: Record<string, number>; line?: Awaited<ReturnType<typeof runLineDelivery>>; stoppedEarlyAt?: string };

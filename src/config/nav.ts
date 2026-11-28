@@ -74,6 +74,8 @@ export const NAV: readonly NavItem[] = [
   { key: "admin-pricing", href: "/admin/pricing", label: "navAdminPricing", icon: "calculator", section: "admin", adminOnly: true },
   { key: "admin-experts", href: "/admin/experts", label: "navAdminExperts", icon: "users", section: "admin", adminOnly: true },
   { key: "admin-partners", href: "/admin/partners", label: "navAdminPartners", icon: "users", section: "admin", adminOnly: true },
+  { key: "admin-status", href: "/admin/status", label: "navAdminStatus", icon: "shield", section: "admin", adminOnly: true },
+  { key: "admin-incidents", href: "/admin/incidents", label: "navAdminIncidents", icon: "shield", section: "admin", adminOnly: true },
   { key: "admin-flags", href: "/admin/flags", label: "navAdminFlags", icon: "toggle", section: "admin", adminOnly: true },
 ];
 

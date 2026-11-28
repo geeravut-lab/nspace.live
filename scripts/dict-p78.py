@@ -187,6 +187,55 @@ many([
  ("emb_flags","สภาพแวดล้อม/การจัดวาง","Surroundings & layout"),("emb_go","วิเคราะห์","Analyse"),
 ])
 
+# ───────────── เฟส 9-C: สถานะระบบ · เหตุละเมิดข้อมูล · ประเมินราคา ─────────────
+many([
+ ("navAdminStatus","สถานะระบบ","System status"),("navAdminIncidents","เหตุละเมิดข้อมูล (PDPA)","Data incidents (PDPA)"),
+ ("st_desc","ตัวเลขสุขภาพของระบบ — กฎอัตโนมัติ 'เฝ้าระวังระบบ' แจ้งแอดมินเมื่อมีเรื่องผิดปกติ และ /api/health ใช้กับ uptime monitor ภายนอก","System health numbers — the 'health watch' rule alerts admins, and /api/health serves external uptime monitors."),
+ ("st_lv_ok","ปกติ","All good"),("st_lv_warn","มีเรื่องที่ควรดู","Needs attention"),("st_lv_crit","วิกฤต","Critical"),
+ ("st_cron","งานตามเวลา: นาทีนับจากรอบล่าสุด (-1 = ไม่เคยรัน)","Scheduled job: minutes since last run (-1 = never)"),("st_queue","ข้อความ LINE ที่ค้างคิว","LINE messages queued"),("st_line_halted","LINE หยุดส่ง (1 = หยุด)","LINE halted (1 = halted)"),
+ ("st_slips","สลิปรอตรวจเกินกำหนด","Slips waiting past the limit"),("st_ai_errors","AI error ใน 24 ชม.","AI errors in 24h"),("st_incident_overdue","เหตุละเมิดข้อมูลเกิน 72 ชม. ที่ยังไม่แจ้ง สคส.","Data incidents past 72h without PDPC notice"),
+ ("st_incident_due_soon","เหตุละเมิดข้อมูลใกล้ครบ 72 ชม.","Data incidents close to 72h"),("st_db_latency","ความหน่วงฐานข้อมูล (มิลลิวินาที)","Database latency (ms)"),("st_verif_pending","คำขอยืนยันรอตรวจ","Verifications pending"),("st_reports_open","รายงานประกาศที่ยังไม่ปิด","Open listing reports"),
+ ("st_note","ตัวเลขบางตัวต้องมองคู่กับ /admin/rules (เกณฑ์ปรับได้) และ docs/LAUNCH-CHECKLIST.md","Some numbers should be read with /admin/rules (adjustable thresholds) and docs/LAUNCH-CHECKLIST.md"),
+ ("nt_health_alert","ระบบมีเรื่องที่ควรตรวจ — เปิดหน้าสถานะระบบ","The system needs attention — open System status"),
+ ("rule_health_watch","เฝ้าระวังระบบ","Health watch"),("rp_queue_max","ข้อความค้างคิวสูงสุด","Max queued messages"),("rp_slip_hours","สลิปรอตรวจเกิน (ชม.)","Slips waiting over (hours)"),
+ ("inc9_desc","ทะเบียนเหตุละเมิดข้อมูลส่วนบุคคล: นับถอยหลัง 72 ชม. สำหรับแจ้งสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) และเจ้าของข้อมูลเมื่อมีความเสี่ยงสูง","Personal-data breach register: a 72-hour countdown to notify the PDPC and, when risk is high, the data subjects."),
+ ("inc9_new","บันทึกเหตุใหม่","Log a new incident"),("inc9_no_pii","ห้ามใส่ข้อมูลส่วนบุคคลในรายละเอียด — ใส่เฉพาะลักษณะเหตุ ขอบเขต และจำนวนโดยประมาณ","Do not enter personal data — only the nature, scope and estimated number affected."),
+ ("inc9_title","หัวข้อเหตุ","Title"),("inc9_severity","ระดับ","Severity"),("inc9_affected","จำนวนผู้ได้รับผลกระทบโดยประมาณ","Estimated people affected"),("inc9_summary","สรุปเหตุ/สิ่งที่ทำแล้ว","Summary / actions taken"),("inc9_create","บันทึกเหตุ","Log incident"),
+ ("inc9_sev_low","ต่ำ","Low"),("inc9_sev_medium","กลาง","Medium"),("inc9_sev_high","สูง","High"),("inc9_sev_critical","วิกฤต","Critical"),
+ ("inc9_st_open","เปิดอยู่","Open"),("inc9_st_contained","ควบคุมได้แล้ว","Contained"),("inc9_st_closed","ปิดแล้ว","Closed"),
+ ("inc9_done","แจ้ง สคส. แล้ว/ปิดเหตุ","PDPC notified / closed"),("inc9_left","เหลือ","left"),("inc9_overdue","เกินกำหนด","overdue by"),("inc9_hours","ชม.","h"),
+ ("inc9_pdpc_done","แจ้ง สคส. แล้ว","PDPC notified"),("inc9_subj_done","แจ้งเจ้าของข้อมูลแล้ว","subjects notified"),
+ ("inc9_contain","ควบคุมเหตุได้แล้ว","Mark contained"),("inc9_mark_pdpc","บันทึกว่าแจ้ง สคส. แล้ว","Mark PDPC notified"),("inc9_mark_subj","บันทึกว่าแจ้งเจ้าของข้อมูลแล้ว","Mark subjects notified"),("inc9_close","ปิดเหตุ","Close incident"),
+ ("err_incident_invalid","ข้อมูลเหตุไม่ถูกต้อง","Invalid incident data"),("err_incident_closed","เหตุนี้ปิดไปแล้ว","This incident is closed"),
+ ("avm_title","ประมาณราคาตลาดเบื้องต้น","Indicative market price"),("avm_basis","จากทรัพย์ประเภทเดียวกันที่ประกาศขาย {n} รายการใน{scope} (ต่อ {unit})","Based on {n} comparable listings for sale in the same {scope} (per {unit})"),
+ ("avm_scope_district","เขต/อำเภอเดียวกัน","district"),("avm_scope_province","จังหวัดเดียวกัน","province"),
+ ("avm_pos_below","ราคาประกาศต่ำกว่าช่วงที่ประมาณ","Asking price is below the indicated range"),("avm_pos_within","ราคาประกาศอยู่ในช่วงที่ประมาณ","Asking price is within the indicated range"),("avm_pos_above","ราคาประกาศสูงกว่าช่วงที่ประมาณ","Asking price is above the indicated range"),
+ ("avm_conf_low","ความเชื่อมั่นต่ำ (ตัวอย่างน้อย)","low confidence (few comparables)"),("avm_conf_medium","ความเชื่อมั่นปานกลาง","medium confidence"),("avm_conf_high","ความเชื่อมั่นสูง","high confidence"),
+ ("avm_disclaimer","ประมาณจากราคาประกาศในระบบ ไม่ใช่ราคาซื้อขายจริง และไม่ใช่การประเมินโดยผู้ประเมินที่ได้รับอนุญาต — ใช้ประกอบการตัดสินใจเท่านั้น","Estimated from asking prices on the platform — not transaction prices and not a licensed valuation. For guidance only."),
+])
+
+
+# ───────────── เฟส 9: พูดแทนพิมพ์ + อวตารบนหน้าทรัพย์ ─────────────
+many([
+ ("vc_start","พูดแทนการพิมพ์","Speak instead of typing"),
+ ("vc_stop","หยุดฟัง","Stop listening"),
+ ("vc_starting","กำลังเปิดไมโครโฟน…","Opening microphone…"),
+ ("vc_listening","กำลังฟัง… พูดได้เลย","Listening… go ahead"),
+ ("vc_denied","ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน — เปิดสิทธิ์ในการตั้งค่าเบราว์เซอร์","Microphone blocked — allow it in your browser settings"),
+ ("vc_nospeech","ไม่ได้ยินเสียง ลองพูดอีกครั้ง","Didn't hear anything — try again"),
+ ("vc_nomic","ไม่พบไมโครโฟน","No microphone found"),
+ ("vc_network","บริการแปลงเสียงเป็นข้อความใช้งานไม่ได้ในขณะนี้","Speech recognition is unavailable right now"),
+ ("vc_note","การพูดถูกแปลงเป็นข้อความโดยเบราว์เซอร์ของคุณ (เบราว์เซอร์บางตัวส่งเสียงให้ผู้ให้บริการของตนประมวลผล) — NSpace ไม่บันทึกเสียง","Speech is turned into text by your browser (some browsers send the audio to their own provider). NSpace does not record audio."),
+ ("av_title","อวตาร AI ผู้ช่วยพาชม","AI avatar guide"),
+ ("av_desc","คุยกับอวตาร AI ด้วยเสียงหรือพิมพ์ได้ — ข้อมูลที่อวตารพูดอาจไม่ตรงกับประกาศ ตรวจรายละเอียดจากหน้านี้เสมอ","Talk to the AI avatar by voice or text. What it says may differ from this listing — always check the details on this page."),
+ ("av_start","เริ่มคุยกับอวตาร","Start talking to the avatar"),
+ ("av_fallback_title","ห้องอวตารยังไม่พร้อม — ถามผู้ช่วย AI แทน","The avatar room isn't ready — ask the AI assistant instead"),
+ ("av_ask_placeholder","ถามเกี่ยวกับทรัพย์นี้ เช่น เหมาะกับครอบครัวไหม","Ask about this property, e.g. is it good for a family?"),
+ ("av_ask_send","ถามผู้ช่วย AI","Ask the AI assistant"),
+ ("av_ask_login","เข้าสู่ระบบเพื่อถามผู้ช่วย AI","Sign in to ask the AI assistant"),
+ ("av_ask_label","คำถามถึงผู้ช่วย AI","Question for the AI assistant"),
+])
+
 def ts_str(s): return json.dumps(s, ensure_ascii=False)
 def emit(name, idx):
     lines = [f"export const {name} = {{"]

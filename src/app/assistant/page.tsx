@@ -12,15 +12,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.as_title };
 }
 
-export default async function AssistantPage() {
+export default async function AssistantPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
   if (!(await featureEnabled("ai_chat"))) notFound();
   const user = await getUser();
   if (!user) redirect("/login?next=/assistant");
-  const { t } = await getT();
+  const { t, ui } = await getT();
+  const q = (await searchParams).q;
+  const initial = (Array.isArray(q) ? q[0] : q ?? "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 600);
   return (
     <div className="mx-auto flex max-w-2xl flex-col px-4 py-6 md:px-8 md:py-10">
       <PageHeader title={t.as_title} desc={t.as_desc} />
-      <Assistant t={t} />
+      <Assistant t={t} ui={ui} initial={initial} />
     </div>
   );
 }

@@ -68,14 +68,14 @@ export const viewport: Viewport = {
 const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )ns_theme=(light|dark|system)/);var t=m?m[1]:'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [{ t, lang, brand }, viewer, flags] = await Promise.all([getT(), getViewer(), loadFlags()]);
+  const [{ t, lang, ui, brand }, viewer, flags] = await Promise.all([getT(), getViewer(), loadFlags()]);
   const profile = viewer.user ? await getProfile() : null;
   if (viewer.user) { const uid = viewer.user.id; after(async () => { await trackEvent("signup", uid); await trackEvent("active", uid); }); }
   const items = visibleNav({ isAdmin: viewer.isAdmin });
   const disabled = items.filter((i) => i.flag && !flags[i.flag]).map((i) => i.key);
   const logoUrl = brandImageUrl("logo", brand);
   return (
-    <html lang={lang} data-theme="light" suppressHydrationWarning>
+    <html lang={ui === "zh" ? "zh-Hans" : ui} data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
@@ -85,6 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           disabled={disabled}
           t={t}
           lang={lang}
+          ui={ui}
           logoUrl={logoUrl}
           markUrl={BUILTIN.mark}
           brandName={brand.shortName}

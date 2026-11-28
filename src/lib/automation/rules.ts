@@ -31,9 +31,10 @@ export const DEFAULT_PARAMS: Record<string, Record<string, number>> = {
   takra_sync: { limit: 15 },
   boost_expire: {},
   rent_reminder: { days_before: 3 },
+  health_watch: { queue_max: 200, slip_hours: 48 },
 };
 /** ชื่อกฎทั้งหมดตามลำดับรัน */
-export const RULE_ORDER = ["listing_freshness", "viewing_reminder", "new_listing_match", "price_drop", "lead_stale", "takra_sync", "boost_expire", "rent_reminder", "queue_expire", "cleanup_old"] as const;
+export const RULE_ORDER = ["listing_freshness", "viewing_reminder", "new_listing_match", "price_drop", "lead_stale", "takra_sync", "boost_expire", "rent_reminder", "health_watch", "queue_expire", "cleanup_old"] as const;
 
 /** เวลาไทย (server อยู่ UTC) */
 export const bangkokHour = (now: number) => new Date(now + 7 * 3600_000).getUTCHours();

@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
   const sp = parseSearchParams(raw);
-  const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
+  const [{ t, lang, ui }, user] = await Promise.all([getT(), getUser()]);
   const matchOn = await fengShuiOn();
   const aiOn = await featureEnabled("ai_chat");
   const { items, total, pageSize } = await searchListings(sp, lang, user?.id ?? null);
@@ -44,14 +44,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
       <PageHeader title={t.s_title} />
 
-      {aiOn && <NlSearch t={t} signedIn={Boolean(user)} />}
+      {aiOn && <NlSearch t={t} ui={ui} signedIn={Boolean(user)} />}
       <form action="/search" className="card mb-6 p-4 md:p-5" data-testid="search-form">
         <div className="flex gap-2">
           <input name="q" defaultValue={sp.q} placeholder={t.s_q} aria-label={t.s_q} className="field" data-testid="search-q" />
           <button className="btn btn-primary shrink-0" data-testid="search-submit">{t.searchButton}</button>
         </div>
         {/* มือถือ: พับ/กางตัวกรองด้วย checkbox (ไม่ต้องใช้ JavaScript); เดสก์ท็อป: แสดงเสมอ */}
-        <input type="checkbox" id="filters-toggle" defaultChecked={hasFilters} className="peer sr-only" data-testid="filters-toggle" />
+        <input type="checkbox" id="filters-toggle" aria-label={t.s_filters} defaultChecked={hasFilters} className="peer sr-only" data-testid="filters-toggle" />
         <label htmlFor="filters-toggle" className="mt-3 flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium text-primary md:hidden"><SlidersHorizontal aria-hidden className="size-4" />{t.s_filters}</label>
         <div className="hidden peer-checked:block md:block">
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

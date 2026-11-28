@@ -628,3 +628,19 @@ RPC `set_my_roles` / `add_my_role` / `switch_my_active_role` + column grant + tr
 
 ## 26. ข้อมูลเดโมสำหรับผู้ลงทุน (2026-12-03)
 ดู `docs/DEMO-DATA.md` — ผู้ใช้ 16 บัญชีทุกบทบาท, ประกาศ 25 รายการ (ครบ 13 รูปแบบข้อเสนอ), transactions ผ่านหน้าจอจริง 45 รายการ + ประวัติเติมอีกชุด; ลบด้วย `scripts/demo/purge.mjs` ก่อน go-live. หน้าแรกเปลี่ยนจาก "ตัวอย่างการ์ดทรัพย์" เป็นประกาศจริง (ซ่อนส่วนนี้อัตโนมัติเมื่อไม่มีประกาศ).
+
+## 27. บันทึกเฟส 9 (2026-11-28) — Security · Partner API · Ops/PDPA/AVM · ภาษาจีน · เสียง/อวตาร
+
+**9-A Security**: `security_audit()` (ฟังก์ชัน regression: ทุกตารางต้องมี RLS, anon เขียนไม่ได้, definer ต้องตั้ง search_path) · ยิงตรงด้วย anon/authenticated key (anon อ่านได้เฉพาะ 9 ตารางสาธารณะ, authenticated เขียนได้เฉพาะรายการโปรด) · CSP (ไม่มี eval, zod jitless) + HSTS + Permissions-Policy · `tests/e2e/security.spec.ts`
+
+**9-B Feng Shui as a Service**: `/api/v1/feng-shui/{analyze,match}` + `/usage` · API key `nsk_live_…` เก็บเฉพาะ SHA-256 (แสดงครั้งเดียว) · โควตารายเดือน + เพดานแข็ง + rate limit ต่อ key · คำขอไม่ผ่านการตรวจไม่คิดโควตา · ไม่เก็บเนื้อหาคำขอ · ใบแจ้งหนี้รายเดือน · ปลั๊กอิน widget white-label (`/embed/feng-shui`, session HMAC + ตรวจ Referer) · `/developers` · `/admin/partners`
+
+**9-C Ops/PDPA/AVM**: `/api/health` (สาธารณะ ไม่เผยตัวเลขภายใน) · `/admin/status` (DB latency, อายุ cron, คิวค้าง, ฯลฯ) · กฎ automation `health_watch` · `/admin/incidents` (บันทึกเหตุละเมิดข้อมูล + นาฬิกา 72 ชม. + เตือนล่วงหน้า) · AVM เบื้องต้น (`src/lib/avm.ts` เทียบทรัพย์ประเภท/เขต, ตัดค่าผิดปกติ, ≥3 รายการจึงแสดง, ระบุว่าไม่ใช่การประเมินราคาทางวิชาชีพ) · เอกสาร `docs/PDPA-OPERATIONS.md`, `docs/BACKUP-RESTORE.md`, `docs/LAUNCH-CHECKLIST.md` · สคริปต์ `scripts/backup/export.mjs`, `scripts/launch/preflight.mjs` · ผล a11y sweep 14 หน้า × (ไทย/จีน) × (มือถือ/เดสก์ท็อป) ผ่าน · ประสิทธิภาพ (build จริง): LCP ≈ 1 วินาที, CLS ≈ 0, JS ≈ 730 KB
+- **ข้อค้นพบสำคัญ**: โปรเจกต์ Supabase ปัจจุบัน **ไม่มีสำรองอัตโนมัติ/PITR** → ต้องตัดสินใจอัปเกรดแผนหรือใช้สคริปต์สำรองภายนอกก่อนเปิดตัว
+
+**9-D ภาษาจีน (zh-Hans)**: เลือกภาษา ไทย/English/中文 (cookie `ns_lang`; `<html lang="zh-Hans">`) · หมวด UI แปลแล้ว 1,480 key (ข้อความที่ยังไม่แปล = ตกไปใช้อังกฤษ ไม่แสดง key ดิบ) · **เนื้อหาประกาศยังเป็นไทย/อังกฤษ** (zh แสดงเนื้อหาอังกฤษ) · หน้าแอดมินส่วนใหญ่ยังไม่แปลจีน
+
+**ส่วนเพิ่มหลังเฟส 9 (คำขอเจ้าของ)**:
+- **พูดแทนพิมพ์** ทุกช่องถาม AI (ผู้ช่วย AI `/assistant`, ค้นหาภาษาธรรมชาติ `/search`, กล่องถามผู้ช่วยบนหน้าทรัพย์) — ใช้ Web Speech API ของเบราว์เซอร์ (ภาษาตาม UI: th-TH/en-US/zh-CN), ไม่เก็บเสียงที่เซิร์ฟเวอร์เรา, ไม่รองรับ (เช่น Firefox) = ไม่แสดงปุ่ม · Permissions-Policy เปิดไมค์ให้ตัวเองและโดเมน TAKRA ที่ allow-list
+- **อวตาร AI/TAKRA บนหน้าทรัพย์**: เดิมฝังเฉพาะ `/live` ทำให้หน้าทรัพย์ไม่มี → เพิ่มการ์ด "อวตาร AI ผู้ช่วยพาชม" บน `/p/[slug]` (โหมด embed: กด "เริ่มคุยกับอวตาร" จึงโหลด iframe + ขอไมค์; ห้องไม่พร้อม/โหมดปิด และติ๊ก "โหมดสำรอง" ไว้ = กล่องถามผู้ช่วย AI; ปิดโหมดสำรอง = ไม่แสดง)
+- ⚠️ TAKRA ยังไม่ได้ยืนยันกับเอกสาร API จริง: รูปแบบ payload โหมด API เป็นแบบทั่วไป และการส่งข้อมูลทรัพย์ให้อวตารโหมด embed ทำไม่ได้จนกว่าจะมีเอกสาร

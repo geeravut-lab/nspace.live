@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { errorText, type Dict } from "@/lib/i18n/dict";
+import { errorText, type Dict, type UiLang } from "@/lib/i18n/dict";
+import { VoiceButton } from "@/components/VoiceButton";
 import { askAssistantAction } from "@/app/actions/ai";
 
 type Msg = { role: "user" | "assistant"; text: string; refs?: { slug: string; title: string }[] };
 
-export function Assistant({ t }: { t: Dict }) {
+export function Assistant({ t, ui, initial = "" }: { t: Dict; ui: UiLang; initial?: string }) {
   const [pending, start] = useTransition();
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLLIElement>(null);
   const send = (e: React.FormEvent) => {
@@ -43,12 +44,14 @@ export function Assistant({ t }: { t: Dict }) {
         <li ref={end} aria-hidden className="h-0 list-none" />
       </ol>
       <form onSubmit={send} className="flex gap-2">
+        <VoiceButton t={t} lang={ui} value={text} onChange={setText} testId="as-voice" disabled={pending} />
         <label className="sr-only" htmlFor="as-input">{t.ct_message}</label>
         <textarea id="as-input" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={600} placeholder={t.as_placeholder} className="field min-h-12 flex-1 resize-none" data-testid="as-input" />
         <button type="submit" className="btn btn-primary self-end" disabled={pending || !text.trim()} data-testid="as-send">{pending && <span className="ns-spinner size-4" aria-hidden />}{t.ct_send}</button>
       </form>
       {error && <p role="note" className="text-sm text-danger" data-testid="as-error">{error}</p>}
       <p className="text-xs text-muted">{t.as_disclaimer}</p>
+      <p className="text-xs text-muted">{t.vc_note}</p>
     </div>
   );
 }

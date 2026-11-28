@@ -148,3 +148,6 @@
 @keyframes ns-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ns-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes ns-pulse-mark { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
+
+/* ภาษาจีน: ใช้ฟอนต์ CJK ของระบบ (ไม่ดาวน์โหลดเพิ่ม) */
+:lang(zh) body, :lang(zh) { font-family: "Inter Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", ui-sans-serif, system-ui, sans-serif; }

@@ -5,6 +5,7 @@
 import { thListings, enListings } from "./dict-listings";
 import { thP34, enP34 } from "./dict-p34";
 import { thP78, enP78 } from "./dict-p78";
+import { zhDict } from "./dict-zh";
 
 export const LANGS = ["th", "en"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -647,6 +648,15 @@ export const en = {
 
 export const DICTS: Record<Lang, Dict> = { th, en };
 
+/** ภาษาของ "หน้าจอ" (ปุ่ม/ข้อความ): เพิ่มจีนตัวย่อ — เนื้อหาประกาศ/โค้ดส่วนอื่นยังใช้ Lang (th|en) โดยจีนใช้อังกฤษเป็นเนื้อหา */
+export const UI_LANGS = ["th", "en", "zh"] as const;
+export type UiLang = (typeof UI_LANGS)[number];
+export function isUiLang(v: unknown): v is UiLang {
+  return typeof v === "string" && (UI_LANGS as readonly string[]).includes(v);
+}
+/** ภาษาเนื้อหา (ชื่อ/คำบรรยายประกาศ) ของภาษาหน้าจอ */
+export const contentLang = (u: UiLang): Lang => (u === "zh" ? "en" : u);
+
 export function isLang(v: unknown): v is Lang {
   return typeof v === "string" && (LANGS as readonly string[]).includes(v);
 }
@@ -659,4 +669,9 @@ export function errorText(code: string | null | undefined, t: Dict): string {
 
 export function fmt(s: string, vars: Record<string, string | number>): string {
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
+/** พจนานุกรมของหน้าจอ: จีน = อังกฤษเป็นฐาน แล้วทับด้วยคำแปลจีน (ข้อความที่ยังไม่มีคำแปล = อังกฤษ ไม่เคยว่าง) */
+export function dictFor(u: UiLang): Dict {
+  return u === "zh" ? ({ ...en, ...zhDict } as Dict) : DICTS[u];
 }

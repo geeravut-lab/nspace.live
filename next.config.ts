@@ -29,7 +29,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), accelerometer=(self), magnetometer=(self), gyroscope=(self)" },
+  { key: "Permissions-Policy", value: 'camera=(), microphone=(self "https://takra.ai" "https://www.takra.ai" "https://aivora-lc.netlify.app"), geolocation=(self), accelerometer=(self), magnetometer=(self), gyroscope=(self)' },
 ];
 
 const nextConfig: NextConfig = {

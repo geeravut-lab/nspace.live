@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, LogOut, Menu, X } from "lucide-react";
 import { activeKey, primaryItems, SECTION_LABEL, type NavItem, type NavSection } from "@/config/nav";
-import type { Dict } from "@/lib/i18n/dict";
+import type { Dict, UiLang } from "@/lib/i18n/dict";
 import { NavIcon } from "./NavIcon";
 import { Preferences } from "./Preferences";
 import { InstallMenuButton } from "./InstallPrompt";
@@ -15,6 +15,7 @@ export type ShellProps = {
   disabled: string[];
   t: Dict;
   lang: "th" | "en";
+  ui: UiLang;
   logoUrl: string;
   markUrl: string;
   brandName: string;
@@ -47,7 +48,7 @@ export function AppShell(p: ShellProps) {
           <NavList {...p} active={active} />
         </nav>
         <div className="space-y-2 border-t border-line p-3">
-          <Preferences t={p.t} lang={p.lang} compact />
+          <Preferences t={p.t} lang={p.ui} compact />
           <AuthLink t={p.t} signedIn={p.signedIn} />
         </div>
       </aside>
@@ -287,7 +288,7 @@ function MoreSheet(p: ShellProps & { active: string | null; onClose: () => void 
             <NavList {...p} onNavigate={onNavigate as unknown as () => void} activeRef={(el) => { activeEl.current = el; }} />
             <div className="mt-5 space-y-2 border-t border-line pt-4">
               <InstallMenuButton t={p.t} onNavigate={onNavigate} />
-              <Preferences t={p.t} lang={p.lang} />
+              <Preferences t={p.t} lang={p.ui} />
               <AuthLink t={p.t} signedIn={p.signedIn} onNavigate={onNavigate} />
             </div>
           </div>
