@@ -8,10 +8,11 @@ import { errorText, type Dict } from "@/lib/i18n/dict";
 import type { CardData } from "@/lib/listings/types";
 import { lbl, units } from "@/lib/listings/labels";
 import { pickDisplayOffer, priceLabel } from "@/lib/listings/format";
+import { BoostActions } from "./BoostActions";
 import { confirmAvailableAction, deleteListingAction, restoreListingAction, transitionListingAction } from "@/app/actions/listings";
 import { provinceName } from "@/lib/geo/provinces";
 
-export type OwnerItem = { card: CardData; deletedAt: string | null; reviewNote: string | null; lastConfirmedAt: string | null };
+export type OwnerItem = { card: CardData; deletedAt: string | null; reviewNote: string | null; lastConfirmedAt: string | null; offMarket: boolean };
 
 const TABS = ["all", "live", "draft", "pending", "trash"] as const;
 
@@ -58,7 +59,7 @@ export function OwnerList({ t, lang, items, tab, canList }: { t: Dict; lang: "th
         <p className="card p-8 text-center text-muted" data-testid="owner-empty">{tab === "trash" ? t.own_empty_trash : t.own_empty}</p>
       ) : (
         <ul className="space-y-3" data-testid="owner-list">
-          {visible.map(({ card: c, deletedAt, reviewNote, lastConfirmedAt }) => {
+          {visible.map(({ card: c, deletedAt, reviewNote, lastConfirmedAt, offMarket }) => {
             const offer = pickDisplayOffer(c.offers);
             const live = c.status === "published" || c.status === "reserved";
             const closed = c.status === "sold" || c.status === "rented";
@@ -98,6 +99,8 @@ export function OwnerList({ t, lang, items, tab, canList }: { t: Dict; lang: "th
                       )}
                       {(c.status === "reserved" || c.status === "rented") && <button type="button" disabled={busy} className={btn} data-testid="republish" onClick={() => run(c.id, () => transitionListingAction(c.id, "published"))}>{t.own_republish}</button>}
                       {(live || closed) && <button type="button" disabled={busy} className={btn} data-testid="archive" onClick={() => run(c.id, () => transitionListingAction(c.id, "archived"))}>{t.own_archive}</button>}
+                      {c.status === "published" && <BoostActions t={t} listingId={c.id} featured={Boolean(c.featured)} offMarket={offMarket} />}
+                      {c.status === "published" && <Link href={`/contracts/new?listing=${c.id}`} className={btn} data-testid="new-contract">{t.ct_new}</Link>}
                       {c.status !== "published" && c.status !== "reserved" && (
                         <button type="button" disabled={busy} className={`${btn} text-danger`} data-testid="delete" onClick={() => { if (confirm(t.own_confirm_delete)) run(c.id, () => deleteListingAction(c.id)); }}><Trash2 aria-hidden className="size-4" />{t.own_delete}</button>
                       )}

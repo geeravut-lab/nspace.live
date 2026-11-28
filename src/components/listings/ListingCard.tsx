@@ -35,6 +35,7 @@ export function ListingCard({
             <div className="grid h-full w-full place-items-center text-on-navy-muted text-sm">{lbl(t, "type_", c.property_type)}</div>
           )}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+            {c.featured && <span className="rounded-full bg-gold-light px-2.5 py-1 text-[11px] font-semibold text-navy" data-testid="featured-badge">{t.boost_badge}</span>}
             <span className="rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-medium text-gold-light backdrop-blur">{lbl(t, "source_", c.source_type)}</span>
             {(showStatus || sold) && c.status !== "published" && (
               <span className="rounded-full bg-gold-light px-2.5 py-1 text-[11px] font-semibold text-navy">{lbl(t, "status_", c.status)}</span>

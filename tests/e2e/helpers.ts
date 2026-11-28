@@ -29,6 +29,7 @@ export async function createTempUser(opts: { admin: boolean; roles?: string[] | 
     email,
     password,
     cleanup: async () => {
+      await purgeRevenue(data.user!.id);
       await purgeOwnerListings(data.user!.id);
       await sb.from("admins").delete().eq("user_id", data.user!.id);
       await sb.auth.admin.deleteUser(data.user!.id);
@@ -65,8 +66,16 @@ export function anonClient() {
 export const isLocal = () => /localhost|127\.0\.0\.1/.test(process.env.E2E_BASE_URL ?? "http://localhost:3100");
 
 /** ลบไฟล์รูปใน storage ของประกาศทั้งหมดของผู้ใช้ (แถวประกาศลบตามผู้ใช้ด้วย cascade แต่ไฟล์ไม่ลบเอง) */
+/** สัญญา/นัดซินแสเป็น on delete restrict (กันลบหลักฐานเงิน) — ทดสอบต้องล้างก่อนลบผู้ใช้/ประกาศ */
+export async function purgeRevenue(userId: string) {
+  const sb = adminClient();
+  await sb.from("contracts").delete().or(`owner_id.eq.${userId},tenant_id.eq.${userId}`);
+  await sb.from("consultations").delete().or(`expert_id.eq.${userId},client_id.eq.${userId}`);
+}
+
 export async function purgeOwnerListings(ownerId: string) {
   const sb = adminClient();
+  await purgeRevenue(ownerId);
   const { data } = await sb.from("listings").select("id").eq("owner_id", ownerId);
   for (const l of data ?? []) {
     const { data: files } = await sb.storage.from("listing-media").list(l.id);
@@ -74,7 +83,7 @@ export async function purgeOwnerListings(ownerId: string) {
   }
 }
 
-export type SeedOffer = { type: "sale" | "rent" | "leasehold" | "rent_to_own" | "down_transfer" | "rent_short"; price: number; extra?: Record<string, unknown> };
+export type SeedOffer = { type: "sale" | "rent" | "leasehold" | "rent_to_own" | "down_transfer" | "rent_short" | "coliving" | "space_hourly" | "parking" | "land_lease" | "sale_leaseback" | "best_offer" | "investor_wanted"; price: number; unit?: string; extra?: Record<string, unknown> };
 
 /** สร้างประกาศตรงผ่าน service role (ใช้เตรียมข้อมูลทดสอบค้นหา/หน้าทรัพย์ ไม่ผ่านหน้าจอ) */
 export async function seedListing(o: {
@@ -95,7 +104,7 @@ export async function seedListing(o: {
   if (ins.error || ins.data?.length !== 1) throw ins.error ?? new Error("seed listing failed");
   const id = ins.data[0].id as string;
   for (const of of o.offers ?? [{ type: "sale", price: 3_000_000 }]) {
-    const unit = of.type === "sale" || of.type === "leasehold" || of.type === "down_transfer" ? "total" : of.type === "rent_short" ? "week" : "month";
+    const unit = of.unit ?? (of.type === "sale" || of.type === "sale_leaseback" || of.type === "best_offer" || of.type === "investor_wanted" || of.type === "leasehold" || of.type === "down_transfer" ? "total" : of.type === "rent_short" ? "week" : of.type === "space_hourly" ? "hour" : of.type === "land_lease" ? "year" : "month");
     const r = await sb.from("listing_offers").insert({ listing_id: id, offer_type: of.type, price_thb: of.price, price_unit: unit, ...(of.extra ?? {}) }).select("id");
     if (r.error) throw r.error;
   }
@@ -109,6 +118,7 @@ export async function seedListing(o: {
 export async function deleteListings(ids: string[]) {
   if (!ids.length) return;
   const sb = adminClient();
+  await sb.from("contracts").delete().in("listing_id", ids);
   for (const id of ids) {
     const { data: files } = await sb.storage.from("listing-media").list(id);
     if (files?.length) await sb.storage.from("listing-media").remove(files.map((f) => `${id}/${f.name}`));

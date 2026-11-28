@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EXTRAS } from "@/lib/listings/offer-extras";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Crosshair, ImagePlus, Link2, Star, Trash2, ArrowLeft, ArrowRight } from "lucide-react";
@@ -461,6 +462,21 @@ export function ListingEditor(p: Props) {
                       {type === "leasehold" && num("lease_years", t.f_lease_years)}
                       {type === "rent_to_own" && <>{num("option_price", t.f_option_price)}{num("rent_credit", t.f_rent_credit)}{num("option_months", t.f_option_months)}{num("min_term_months", t.f_min_term_months)}</>}
                       {type === "down_transfer" && <>{num("down_paid", t.f_down_paid)}{num("remaining", t.f_remaining)}</>}
+                      {type === "space_hourly" && (
+                        <Field label={t.f_price_unit}>
+                          <select value={o.unit2} onChange={(e) => set2({ unit2: e.target.value as "hour" | "day" })} className="field mt-1" data-testid="o-space-unit"><option value="hour">{t.unit_hour}</option><option value="day">{t.unit_day}</option></select>
+                        </Field>
+                      )}
+                      {type === "land_lease" && num("lease_years", t.f_lease_years)}
+                      {(EXTRAS[type] ?? []).map((x) => x.kind === "bool" ? (
+                        <label key={x.key} className="flex items-start gap-2 text-sm md:col-span-2"><input type="checkbox" checked={o.x[x.key] === "1"} onChange={(e) => set2({ x: { ...o.x, [x.key]: e.target.checked ? "1" : "" } })} className="mt-0.5 size-5 shrink-0 accent-[var(--c-primary)]" data-testid={`o-${type}-${x.key}`} />{(t as Record<string, string>)[x.label]}</label>
+                      ) : x.kind === "select" ? (
+                        <Field key={x.key} label={(t as Record<string, string>)[x.label]}>
+                          <select value={o.x[x.key] ?? ""} onChange={(e) => set2({ x: { ...o.x, [x.key]: e.target.value } })} className="field mt-1" data-testid={`o-${type}-${x.key}`}><option value="">{t.wiz_none}</option>{(x.options ?? []).map((v) => <option key={v} value={v}>{(t as Record<string, string>)[`x_opt_${v}`] ?? v}</option>)}</select>
+                        </Field>
+                      ) : (
+                        <Field key={x.key} label={(t as Record<string, string>)[x.label]}><input type={x.kind === "date" ? "date" : undefined} inputMode={x.kind === "date" ? undefined : "decimal"} value={o.x[x.key] ?? ""} onChange={(e) => set2({ x: { ...o.x, [x.key]: e.target.value } })} className="field mt-1" data-testid={`o-${type}-${x.key}`} /></Field>
+                      ))}
                       <label className="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" checked={o.negotiable} onChange={(e) => set2({ negotiable: e.target.checked })} className="size-5 accent-[var(--c-primary)]" />{t.f_negotiable}</label>
                       {chk.errors.map((c) => <p key={c} role="alert" className="text-sm text-danger md:col-span-2" data-testid={`o-err-${c}`}>{errorText(c, t)}</p>)}
                       {chk.flags.map((c) => <p key={c} role="note" className="flex gap-2 rounded-xl bg-warning/10 p-3 text-xs md:col-span-2" data-testid={`o-flag-${c}`}><AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />{(t as Record<string, string>)[c]}</p>)}

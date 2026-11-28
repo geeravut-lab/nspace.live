@@ -34,6 +34,15 @@ export function OfferTabs({ offers, t, lang, hiddenNote }: { offers: Offer[]; t:
     rows.push([t.d_down_paid, money(d.down_paid_thb)]);
     if (d.remaining_thb != null) rows.push([t.d_remaining, money(d.remaining_thb)]);
   }
+  const T = t as Record<string, string>;
+  const yn = (v: unknown) => (v === true ? T.d_yes : null);
+  if (o.offer_type === "coliving") { rows.push([T.x_rooms_total, d.rooms_total != null ? String(d.rooms_total) : null]); rows.push([T.x_shared_facilities, yn(d.shared_facilities)]); }
+  if (o.offer_type === "space_hourly") { rows.push([T.x_min_hours, d.min_hours != null ? String(d.min_hours) : null]); rows.push([T.x_capacity, d.capacity != null ? String(d.capacity) : null]); rows.push([T.x_no_overnight, yn(d.no_overnight)]); }
+  if (o.offer_type === "parking") rows.push([T.x_condo_rule_checked, yn(d.condo_rule_checked)]);
+  if (o.offer_type === "land_lease") { if (o.lease_years) rows.push([t.f_lease_years, fmt(t.d_lease_years, { n: o.lease_years })]); rows.push([T.x_not_spk, yn(d.not_spk)]); }
+  if (o.offer_type === "sale_leaseback") { rows.push([T.x_leaseback_rent, money(d.leaseback_rent_thb)]); rows.push([T.x_leaseback_months, d.leaseback_months != null ? String(d.leaseback_months) : null]); }
+  if (o.offer_type === "best_offer") rows.push([T.x_closes_on, typeof d.closes_on === "string" ? d.closes_on : null]);
+  if (o.offer_type === "investor_wanted") { rows.push([T.x_annual_return, d.annual_return_pct != null ? `${d.annual_return_pct}%` : null]); rows.push([T.x_term_months, d.term_months != null ? String(d.term_months) : null]); rows.push([T.x_deal_kind, typeof d.deal_kind === "string" ? T[`x_opt_${d.deal_kind}`] ?? d.deal_kind : null]); rows.push([T.x_registered, yn(d.registered_at_land_office)]); }
   return (
     <section aria-label={t.d_offers} data-testid="offers">
       <div role="tablist" className="no-scrollbar flex gap-2 overflow-x-auto">

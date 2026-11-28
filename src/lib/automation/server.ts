@@ -125,9 +125,35 @@ async function takraSync(c: Ctx): Promise<number> {
   return runTakraSync(process.env.NEXT_PUBLIC_SITE_URL ?? "https://nspace.live", num(c.rules, "takra_sync", "limit") || 15);
 }
 
+/** Boost หมดอายุ → ล้าง boost_until (ไม่ให้ลอยขึ้นหน้าแรกต่อ) + แจ้งเจ้าของ */
+async function boostExpire(c: Ctx): Promise<number> {
+  const admin = supabaseAdmin();
+  const { data } = await admin.from("listings").update({ boost_until: null }).not("boost_until", "is", null).lt("boost_until", new Date(c.now).toISOString()).select("id, owner_id, slug");
+  let n = 0;
+  for (const l of data ?? []) { n++; await notifyUser(l.owner_id, { kind: "boost_ended", href: "/owner", dedupeKey: `be:${l.id}:${new Date(c.now).toISOString().slice(0, 10)}` }); }
+  return n;
+}
+
+/** เตือนค่าเช่าใกล้ครบกำหนด/เกินกำหนด (ผู้เช่า) และแจ้งเจ้าของเมื่อเกินกำหนด — วันละครั้งต่อใบแจ้งหนี้ */
+async function rentReminder(c: Ctx): Promise<number> {
+  const admin = supabaseAdmin();
+  const before = num(c.rules, "rent_reminder", "days_before") || 3;
+  const today = new Date(c.now + 7 * 3600_000).toISOString().slice(0, 10);
+  const horizon = new Date(c.now + 7 * 3600_000 + before * 86_400_000).toISOString().slice(0, 10);
+  const { data } = await admin.from("rent_invoices").select("id, due_date, contract_id, contracts!inner(tenant_id, owner_id, status)").eq("status", "issued").lte("due_date", horizon).limit(300);
+  let n = 0;
+  for (const i of (data ?? []) as unknown as { id: string; due_date: string; contract_id: string; contracts: { tenant_id: string; owner_id: string; status: string } }[]) {
+    if (i.contracts.status !== "signed") continue;
+    const overdue = i.due_date < today;
+    if (await notifyUser(i.contracts.tenant_id, { kind: overdue ? "invoice_overdue" : "invoice_due", href: `/contracts/${i.contract_id}`, dedupeKey: `rr:${i.id}:${today}`, category: "reminder" })) n++;
+    if (overdue) await notifyUser(i.contracts.owner_id, { kind: "invoice_overdue_owner", href: `/contracts/${i.contract_id}`, dedupeKey: `ro:${i.id}:${today}` });
+  }
+  return n;
+}
+
 const STEPS: Record<(typeof RULE_ORDER)[number], (c: Ctx) => Promise<number>> = {
   listing_freshness: listingFreshness, viewing_reminder: viewingReminder, new_listing_match: newListingMatch, price_drop: priceDrop,
-  lead_stale: leadStaleRule, takra_sync: takraSync, queue_expire: queueExpire, cleanup_old: cleanupOld,
+  lead_stale: leadStaleRule, takra_sync: takraSync, boost_expire: boostExpire, rent_reminder: rentReminder, queue_expire: queueExpire, cleanup_old: cleanupOld,
 };
 
 export type TickSummary = { rules: Record<string, number>; line?: Awaited<ReturnType<typeof runLineDelivery>>; stoppedEarlyAt?: string };

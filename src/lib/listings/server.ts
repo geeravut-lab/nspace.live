@@ -71,13 +71,14 @@ export async function loadEditorBundle(id: string, user: User) {
 }
 
 type RawCard = Omit<ListingRow, "lat" | "lng"> & {
+  boost_until?: string | null;
   lat: number | null; lng: number | null;
   listing_offers?: { offer_type: OfferRow["offer_type"]; price_thb: number; price_unit: OfferRow["price_unit"]; negotiable: boolean }[];
   listing_media?: Pick<MediaRow, "storage_path" | "thumb_path" | "is_cover" | "sort_order" | "kind">[];
 };
 
 export const CARD_SELECT =
-  "id,slug,title_th,title_en,province,district,property_type,source_type,status,bedrooms,bathrooms,usable_area_sqm,land_area_sqw,lat,lng,published_at,updated_at,legal_flags," +
+  "id,slug,title_th,title_en,province,district,property_type,source_type,status,bedrooms,bathrooms,usable_area_sqm,land_area_sqw,lat,lng,published_at,updated_at,legal_flags,boost_until," +
   "listing_offers(offer_type,price_thb,price_unit,negotiable),listing_media(storage_path,thumb_path,is_cover,sort_order,kind)";
 
 export function toCard(r: RawCard, lang: "th" | "en"): CardData {
@@ -92,6 +93,7 @@ export function toCard(r: RawCard, lang: "th" | "en"): CardData {
     cover: mediaUrl(cover?.thumb_path ?? cover?.storage_path), imageCount: imgs.length,
     offers: (r.listing_offers ?? []).map((o) => ({ ...o, price_thb: Number(o.price_thb) })),
     published_at: r.published_at, updated_at: r.updated_at, legal_flags: r.legal_flags,
+    featured: Boolean(r.boost_until && new Date(r.boost_until).getTime() > Date.now()),
   };
 }
 

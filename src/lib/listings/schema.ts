@@ -68,6 +68,20 @@ const detailsSchema = z
     remaining_thb: z.number().min(0).lt(1e11).nullable(),
     project_name: text(120).refine(noMarkup),
     yearly_price_thb: money.nullable(),
+    rooms_total: z.number().int().min(1).max(500).nullable(),
+    shared_facilities: z.boolean(),
+    min_hours: z.number().int().min(1).max(720).nullable(),
+    capacity: z.number().int().min(1).max(100000).nullable(),
+    no_overnight: z.boolean(),
+    condo_rule_checked: z.boolean(),
+    not_spk: z.boolean(),
+    leaseback_rent_thb: money.nullable(),
+    leaseback_months: z.number().int().min(1).max(600).nullable(),
+    closes_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    annual_return_pct: z.number().min(0).max(100).nullable(),
+    term_months: z.number().int().min(1).max(600).nullable(),
+    deal_kind: z.enum(["sale_with_redemption", "mortgage"]).nullable(),
+    registered_at_land_office: z.boolean(),
   })
   .partial()
   .strict();
@@ -76,7 +90,7 @@ export const offerInputSchema = z
   .object({
     offer_type: z.enum(OFFER_TYPES),
     price_thb: money,
-    price_unit: z.enum(["total", "month", "week", "night", "year"]).optional(),
+    price_unit: z.enum(["total", "month", "week", "night", "year", "hour", "day"]).optional(),
     negotiable: z.boolean().optional(),
     deposit_months: z.number().min(0).max(24).nullable().optional(),
     advance_months: z.number().min(0).max(24).nullable().optional(),

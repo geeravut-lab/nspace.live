@@ -7,5 +7,5 @@ export function lbl(t: Dict, prefix: string, key: string | null | undefined): st
 }
 
 export function units(t: Dict) {
-  return { total: t.unit_total, month: t.unit_month, week: t.unit_week, night: t.unit_night, year: t.unit_year } as const;
+  return { total: t.unit_total, month: t.unit_month, week: t.unit_week, night: t.unit_night, year: t.unit_year, hour: t.unit_hour, day: t.unit_day } as const;
 }

@@ -22,12 +22,12 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
   // ผ่าน RLS ด้วย client ของผู้ใช้เอง: เห็นเฉพาะประกาศของตัวเอง (รวมร่างและในถังขยะ)
   const { data } = await (await supabaseServer())
     .from("listings")
-    .select(`${CARD_SELECT},deleted_at,review_note,last_confirmed_at`)
+    .select(`${CARD_SELECT},deleted_at,review_note,last_confirmed_at,off_market`)
     .eq("owner_id", user.id)
     .order("updated_at", { ascending: false })
     .limit(200);
-  const items: OwnerItem[] = ((data ?? []) as unknown as (Parameters<typeof toCard>[0] & { deleted_at: string | null; review_note: string | null; last_confirmed_at: string | null })[]).map((r) => ({
-    card: toCard(r, lang), deletedAt: r.deleted_at, reviewNote: r.review_note, lastConfirmedAt: r.last_confirmed_at,
+  const items: OwnerItem[] = ((data ?? []) as unknown as (Parameters<typeof toCard>[0] & { deleted_at: string | null; review_note: string | null; last_confirmed_at: string | null; off_market: boolean })[]).map((r) => ({
+    card: toCard(r, lang), deletedAt: r.deleted_at, reviewNote: r.review_note, lastConfirmedAt: r.last_confirmed_at, offMarket: r.off_market,
   }));
   const tab = ["all", "live", "draft", "pending", "trash"].includes(sp.tab ?? "") ? (sp.tab as string) : "all";
 

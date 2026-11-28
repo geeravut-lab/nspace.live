@@ -3,6 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/lib/i18n/server";
 import { getUser, isAdminUser } from "@/lib/auth/server";
+import { isStaffUser } from "@/lib/listings/server";
+import { reportAccess } from "@/lib/pay/server";
+import { trackEvent } from "@/lib/analytics/server";
+import { ReportLock } from "./ReportLock";
+import { formatThb } from "@/lib/listings/format";
 import { getListingBySlug } from "@/lib/listings/detail";
 import { analyze } from "@/lib/fengshui/engine";
 import { listingToInput } from "@/lib/fengshui/match-input";
@@ -35,6 +40,21 @@ export default async function ReportPage({ params }: { params: Promise<{ slug: s
   const title = (lang === "th" ? d.listing.title_th || d.listing.title_en : d.listing.title_en || d.listing.title_th) ?? slug;
   const tx = (m: { th: string; en: string }) => (lang === "en" ? m.en : m.th);
 
+  const access = await reportAccess(user?.id ?? null, d.listing.id, d.listing.owner_id, user ? await isStaffUser(user.id) : false);
+  if (hasData && access.locked) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-6 md:px-8 md:py-10" data-testid="fs-report" data-locked="1">
+        <BackLink pathname={`/p/${slug}/fengshui`} t={t} />
+        <h1 className="mt-3 font-display text-3xl font-semibold">{t.match_report_title}</h1>
+        <p className="mt-1 text-muted"><Link href={`/p/${slug}`} className="hover:underline">{title}</Link></p>
+        <section className="card mt-6 p-5">
+          <p className="text-lg font-semibold" data-testid="fs-locked-grade">{t[gradeKey(r.grade)]} · {r.score}</p>
+          <ReportLock t={t} listingId={d.listing.id} signedIn={Boolean(user)} price={formatThb(access.price ?? 0, lang)} credits={access.credits} slug={slug} />
+        </section>
+      </div>
+    );
+  }
+  if (user && hasData) await trackEvent("report_viewed", user.id);
   const ext = hasData && user ? await externalReport(d.listing.id, user.id, listingToInput(row, null, null)) : null;
 
   // ครอบครัว: คำนวณรายคน (ไม่แสดงวันเกิด)

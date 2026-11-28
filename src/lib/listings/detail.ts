@@ -38,7 +38,7 @@ export async function getSimilar(listing: ListingRow, lang: "th" | "en"): Promis
   if (!listing.province) return [];
   const { data } = await (await supabaseServer())
     .from("listings").select(CARD_SELECT.replace("listing_offers(", "listing_offers!inner("))
-    .in("status", ["published", "reserved"]).is("deleted_at", null).eq("province", listing.province).eq("property_type", listing.property_type)
+    .in("status", ["published", "reserved"]).eq("off_market", false).is("deleted_at", null).eq("province", listing.province).eq("property_type", listing.property_type)
     .neq("id", listing.id).order("published_at", { ascending: false }).limit(3);
   return ((data ?? []) as unknown as Parameters<typeof toCard>[0][]).map((r) => toCard(r, lang));
 }

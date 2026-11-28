@@ -57,12 +57,15 @@ export type OfferDetails = {
   remaining_thb?: number | null;
   project_name?: string | null;
   yearly_price_thb?: number | null;
+  rooms_total?: number | null; shared_facilities?: boolean; min_hours?: number | null; capacity?: number | null; no_overnight?: boolean;
+  condo_rule_checked?: boolean; not_spk?: boolean; leaseback_rent_thb?: number | null; leaseback_months?: number | null; closes_on?: string | null;
+  annual_return_pct?: number | null; term_months?: number | null; deal_kind?: "sale_with_redemption" | "mortgage" | null; registered_at_land_office?: boolean;
 };
 
 export type OfferInput = {
   offer_type: OfferType;
   price_thb: number;
-  price_unit?: "total" | "month" | "week" | "night" | "year";
+  price_unit?: "total" | "month" | "week" | "night" | "year" | "hour" | "day";
   negotiable?: boolean;
   deposit_months?: number | null;
   advance_months?: number | null;
@@ -74,6 +77,9 @@ export type OfferInput = {
   license_no?: string | null;
   active?: boolean;
 };
+
+/** เพดานผลตอบแทนขายฝาก/จำนองต่อปี (ตัวเลขนี้ต้องให้ทนายตรวจ — ดูแผนข้อ 11) */
+export const MAX_ANNUAL_RETURN_PCT = 15;
 
 export const LICENSE_NO_RE = /^[A-Za-z0-9ก-๙./-]{3,40}$/;
 
@@ -121,6 +127,59 @@ export function checkOffer(o: OfferInput, legal: LegalConfig = DEFAULT_LEGAL): {
       if (!(d.down_paid_thb && d.down_paid_thb > 0)) errors.push("err_offer_down_paid");
       if (d.remaining_thb != null && d.remaining_thb < 0) errors.push("err_offer_remaining");
       flags.push("flag_down_developer_consent");
+      break;
+    }
+    case "coliving": {
+      const rooms = d.rooms_total;
+      if (rooms == null || rooms < 1) errors.push("err_offer_rooms");
+      else if (rooms >= 3) flags.push("flag_coliving_rules"); // ประกาศ สคบ. 2568 ใช้กับสัญญาเช่า ≥ 3 ห้อง
+      break;
+    }
+    case "space_hourly": {
+      if (d.no_overnight !== true) errors.push("err_offer_no_overnight"); // พักค้าง = เข้าข่ายธุรกิจโรงแรม
+      if (d.min_hours == null || d.min_hours < 1) errors.push("err_offer_min_hours");
+      if (o.price_unit && o.price_unit !== "hour" && o.price_unit !== "day") errors.push("err_offer_unit");
+      flags.push("flag_space_hourly_no_stay");
+      break;
+    }
+    case "parking": {
+      if (d.condo_rule_checked !== true) errors.push("err_offer_condo_rule");
+      flags.push("flag_parking_condo_rule");
+      break;
+    }
+    case "land_lease": {
+      const y = o.lease_years;
+      if (y == null || y < 1 || y > legal.leaseMaxYears) errors.push("err_offer_lease_years");
+      else if (y > legal.leaseRegisterOverYears) flags.push("flag_lease_must_register");
+      if (d.not_spk !== true) errors.push("err_offer_not_spk"); // ที่ ส.ป.ก. ให้เช่าไม่ได้
+      break;
+    }
+    case "sale_leaseback": {
+      if (!(typeof d.leaseback_rent_thb === "number" && d.leaseback_rent_thb > 0)) errors.push("err_offer_leaseback_rent");
+      if (!(typeof d.leaseback_months === "number" && d.leaseback_months >= 1)) errors.push("err_offer_leaseback_months");
+      else if (d.leaseback_months > legal.leaseRegisterOverYears * 12) flags.push("flag_lease_must_register");
+      flags.push("flag_leaseback_written");
+      break;
+    }
+    case "best_offer": {
+      const c = d.closes_on;
+      if (typeof c !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(c)) errors.push("err_offer_closes_on");
+      else {
+        const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+        const max = new Date(Date.now() + 7 * 3600_000 + 90 * 86_400_000).toISOString().slice(0, 10);
+        if (c < today || c > max) errors.push("err_offer_closes_on");
+      }
+      flags.push("flag_best_offer_nonbinding");
+      break;
+    }
+    case "investor_wanted": {
+      const r = d.annual_return_pct;
+      if (typeof r !== "number" || r <= 0) errors.push("err_offer_return");
+      else if (r > MAX_ANNUAL_RETURN_PCT) errors.push("err_offer_return_cap"); // ขายฝาก/จำนอง: ผลตอบแทนไม่เกิน 15%/ปี (พ.ร.บ. 2562)
+      if (!(typeof d.term_months === "number" && d.term_months >= 1)) errors.push("err_offer_term");
+      if (d.deal_kind !== "sale_with_redemption" && d.deal_kind !== "mortgage") errors.push("err_offer_deal_kind");
+      if (d.registered_at_land_office !== true) errors.push("err_offer_registered");
+      flags.push("flag_investor_no_custody");
       break;
     }
     case "sale":

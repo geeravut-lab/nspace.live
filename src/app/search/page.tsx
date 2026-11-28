@@ -56,7 +56,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <div className="hidden peer-checked:block md:block">
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-sm font-medium">{t.s_mode_all}
-              <select name="mode" defaultValue={sp.mode ?? ""} className={sel} data-testid="f-mode"><option value="">{t.s_mode_all}</option><option value="buy">{t.s_mode_buy}</option><option value="rent">{t.s_mode_rent}</option></select>
+              <select name="mode" defaultValue={sp.mode ?? ""} className={sel} data-testid="f-mode"><option value="">{t.s_mode_all}</option><option value="buy">{t.s_mode_buy}</option><option value="rent">{t.s_mode_rent}</option><option value="invest">{t.s_mode_invest}</option></select>
             </label>
             <label className="text-sm font-medium">{t.s_type}
               <select name="type" defaultValue={sp.type ?? ""} className={sel} data-testid="f-type"><option value="">{t.s_any}</option>{PROPERTY_TYPES.map((x) => <option key={x} value={x}>{lbl(t, "type_", x)}</option>)}</select>

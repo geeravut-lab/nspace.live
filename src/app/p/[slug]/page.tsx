@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const live = ["published", "reserved", "sold", "rented"].includes(l.status) && !l.deleted_at;
   return {
     title, description: desc, alternates: { canonical: `${SITE}/p/${l.slug}` },
-    robots: live ? undefined : { index: false },
+    robots: live && !l.off_market ? undefined : { index: false },
     openGraph: { title, description: desc, type: "website", url: `${SITE}/p/${l.slug}`, images: cover ? [{ url: cover, width: 1920 }] : undefined },
     twitter: { card: "summary_large_image" },
   };

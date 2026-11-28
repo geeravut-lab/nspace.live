@@ -12,19 +12,21 @@ export const PUBLIC_STATUSES: readonly ListingStatus[] = ["published", "reserved
 /** สถานะที่ขึ้นผลค้นหา */
 export const SEARCHABLE_STATUSES: readonly ListingStatus[] = ["published", "reserved"];
 
-export const OFFER_TYPES = ["sale", "rent", "rent_short", "leasehold", "rent_to_own", "down_transfer"] as const;
+export const OFFER_TYPES = ["sale", "rent", "rent_short", "leasehold", "rent_to_own", "down_transfer", "coliving", "space_hourly", "parking", "land_lease", "sale_leaseback", "best_offer", "investor_wanted"] as const;
 export type OfferType = (typeof OFFER_TYPES)[number];
-export type PriceUnit = "total" | "month" | "week" | "night" | "year";
+export type PriceUnit = "total" | "month" | "week" | "night" | "year" | "hour" | "day";
 export const OFFER_UNIT: Record<OfferType, PriceUnit> = {
   sale: "total", rent: "month", rent_short: "week", leasehold: "total", rent_to_own: "month", down_transfer: "total",
+  coliving: "month", space_hourly: "hour", parking: "month", land_lease: "year", sale_leaseback: "total", best_offer: "total", investor_wanted: "total",
 };
 
 /** โหมดค้นหา: ซื้อ / เช่า → ชนิดข้อเสนอที่เกี่ยวข้อง */
-export const MODES = ["buy", "rent"] as const;
+export const MODES = ["buy", "rent", "invest"] as const;
 export type Mode = (typeof MODES)[number];
 export const MODE_OFFERS: Record<Mode, readonly OfferType[]> = {
-  buy: ["sale", "down_transfer", "rent_to_own"],
-  rent: ["rent", "rent_short", "leasehold"],
+  buy: ["sale", "down_transfer", "rent_to_own", "sale_leaseback", "best_offer"],
+  rent: ["rent", "rent_short", "leasehold", "coliving", "space_hourly", "parking", "land_lease"],
+  invest: ["investor_wanted"],
 };
 
 export const FURNISHED = ["unfurnished", "partly", "fully"] as const;

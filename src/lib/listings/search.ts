@@ -62,7 +62,7 @@ export async function searchListings(sp: SearchParams, lang: "th" | "en", viewer
   const sb = await supabaseServer();
   // listing_offers!inner: ต้องมีข้อเสนอที่ "มองเห็นได้" อย่างน้อยหนึ่งรายการ (RLS ซ่อนเช่าระยะสั้นที่ยังไม่ผ่านการตรวจใบอนุญาต)
   let q = sb.from("listings").select(CARD_SELECT.replace("listing_offers(", "listing_offers!inner("), { count: "exact" })
-    .in("status", ["published", "reserved"]).is("deleted_at", null).eq("listing_offers.active", true);
+    .in("status", ["published", "reserved"]).is("deleted_at", null).eq("off_market", false).eq("listing_offers.active", true);
   if (sp.mode) q = q.in("listing_offers.offer_type", MODE_OFFERS[sp.mode] as string[]);
   if (sp.type) q = q.eq("property_type", sp.type);
   if (sp.source) q = q.eq("source_type", sp.source);
@@ -78,7 +78,7 @@ export async function searchListings(sp: SearchParams, lang: "th" | "en", viewer
   if (byMatch) q = q.order("published_at", { ascending: false, nullsFirst: false });
   else if (sp.sort === "price_asc") q = q.order(priceCol, { ascending: true, nullsFirst: false });
   else if (sp.sort === "price_desc") q = q.order(priceCol, { ascending: false, nullsFirst: false });
-  else q = q.order("published_at", { ascending: false, nullsFirst: false });
+  else q = q.order("boost_until", { ascending: false, nullsFirst: false }).order("published_at", { ascending: false, nullsFirst: false });
   q = q.order("id");
   const from = (sp.page - 1) * pageSize;
   // เรียง/กรองตามคะแนนฮวงจุ้ย: คำนวณฝั่ง server กับผู้สมัครไม่เกิน MATCH_CANDIDATES รายการล่าสุด แล้วค่อยแบ่งหน้า

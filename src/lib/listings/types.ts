@@ -6,6 +6,7 @@ export type ListingRow = {
   property_type: PropertyType; source_type: SourceType; status: ListingStatus;
   deleted_at: string | null; submitted_at: string | null; published_at: string | null; last_confirmed_at: string | null;
   reviewed_by: string | null; reviewed_at: string | null; review_note: string | null; legal_flags: string[];
+  off_market?: boolean; boost_until?: string | null;
   title_th: string | null; title_en: string | null; description_th: string | null; description_en: string | null;
   province: string | null; district: string | null; subdistrict: string | null; project_name: string | null;
   lat: number | null; lng: number | null; location_precision: "exact" | "approx";
@@ -49,4 +50,5 @@ export type CardData = {
   offers: { offer_type: OfferType; price_thb: number; price_unit: PriceUnit; negotiable: boolean }[];
   published_at: string | null; updated_at: string; legal_flags?: string[];
   match?: MatchBadge;
+  featured?: boolean;
 };

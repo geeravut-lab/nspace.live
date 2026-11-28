@@ -14,6 +14,11 @@ export default async function cleanup() {
     const { data } = await sb.from("listings").select("id").eq("owner_id", u.id);
     for (const l of data ?? []) ids.add(l.id);
   }
+  for (const u of qa) {
+    await sb.from("contracts").delete().or(`owner_id.eq.${u.id},tenant_id.eq.${u.id}`);
+    await sb.from("consultations").delete().or(`expert_id.eq.${u.id},client_id.eq.${u.id}`);
+  }
+  if (ids.size) await sb.from("contracts").delete().in("listing_id", [...ids]);
   for (const id of ids) {
     const { data: files } = await sb.storage.from("listing-media").list(id);
     if (files?.length) await sb.storage.from("listing-media").remove(files.map((f) => `${id}/${f.name}`));

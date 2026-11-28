@@ -115,9 +115,29 @@ test("LINE: admin setup, linking by one-time code, signed webhook, queue deliver
     await page.context().clearCookies();
     await signIn(page, user.email, user.password);
     await page.goto("/account/line");
+    // หน้าออกรหัสให้ทันที (ไม่ต้องกดเริ่ม) และเป็นขั้นตอน 4 ข้อ
+    await expect(page.getByTestId("line-code")).toHaveText(/^[A-Z2-9]{8}$/);
+    const code0 = (await page.getByTestId("line-code").innerText()).trim();
+    for (const n of [1, 2, 3, 4]) await expect(page.getByTestId(`line-step-${n}`)).toBeVisible();
+    await expect(page.getByTestId("line-expires")).toContainText("หมดอายุ");
+    await expect(page.getByTestId("line-add-friend")).toHaveAttribute("href", /line\.me\/R\/ti\/p\/%40/);
+    await expect(page.getByTestId("line-send-code")).toHaveAttribute("href", new RegExp(`line\\.me/R/oaMessage/%40[^/]+/\\?${code0}$`));
+    await expect(page.getByTestId("line-waiting")).toBeVisible();
+    await expect(page.getByTestId("line-noreply")).toBeVisible();
+    // รีโหลดแล้วใช้รหัสเดิมที่ยังไม่หมดอายุ (ไม่ออกใหม่ทุกครั้ง); กด "ขอรหัสใหม่" ได้รหัสใหม่
+    await page.reload();
+    await expect(page.getByTestId("line-code")).toHaveText(code0);
+    await page.getByTestId("line-copy").click();
+    await expect(page.getByTestId("line-copy")).toContainText("คัดลอกแล้ว").catch(() => undefined); // headless อาจไม่อนุญาต clipboard
     await page.getByTestId("line-start").click();
-    const code = (await page.getByTestId("line-code").innerText()).trim();
-    expect(code).toMatch(/^[A-Z2-9]{8}$/);
+    await expect(page.getByTestId("line-code")).not.toHaveText(code0, { timeout: 15_000 });
+    await expect(page.getByTestId("line-code")).toHaveText(/^[A-Z2-9]{8}$/);
+    const code2 = (await page.getByTestId("line-code").innerText()).trim();
+    expect(code2).not.toBe(code0);
+    await page.getByTestId("line-start").click();
+    await expect(page.getByTestId("line-code")).not.toHaveText(code2, { timeout: 15_000 });
+    await expect(page.getByTestId("line-code")).toHaveText(/^[A-Z2-9]{8}$/);
+    const code = (await page.getByTestId("line-code").innerText()).trim(); // รหัสล่าสุดเท่านั้นที่ใช้ได้
     const lk = (await sb.from("line_links").select("code_hash, status, line_user_id").eq("user_id", user.id).single()).data!;
     expect(lk.status).toBe("pending");
     expect(lk.code_hash).toBeTruthy();
@@ -262,7 +282,7 @@ test("automation: rules are validated, ticks are idempotent and each rule does i
     await page.context().clearCookies();
     await signIn(page, admin.email, admin.password);
     await page.goto("/admin/rules");
-    await expect(page.getByTestId("rule")).toHaveCount(8);
+    await expect(page.getByTestId("rule")).toHaveCount(10);
     const lead = page.locator('[data-testid="rule"][data-key="lead_stale"]');
     await lead.getByTestId("rule-param-days").fill("abc");
     await lead.getByTestId("rule-save").click();

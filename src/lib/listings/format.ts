@@ -20,7 +20,7 @@ export function priceLabel(o: Pick<PublicOffer, "price_thb" | "price_unit">, lan
   return o.price_unit === "total" ? base : `${base} / ${units[o.price_unit]}`;
 }
 
-const ORDER: OfferType[] = ["sale", "rent", "leasehold", "rent_to_own", "down_transfer", "rent_short"];
+const ORDER: OfferType[] = ["sale", "rent", "leasehold", "rent_to_own", "down_transfer", "rent_short", "best_offer", "sale_leaseback", "coliving", "land_lease", "parking", "space_hourly", "investor_wanted"];
 
 /** ข้อเสนอที่ใช้เป็นราคาหลักบนการ์ด — ตามโหมดที่ค้นหา (ซื้อ/เช่า) ถ้าไม่ระบุใช้ลำดับมาตรฐาน */
 export function pickDisplayOffer<T extends { offer_type: OfferType }>(offers: readonly T[], mode?: Mode | null): T | null {

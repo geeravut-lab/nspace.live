@@ -6,7 +6,7 @@ import { safeHref, type Category, type Notice } from "./notice";
 import { runLineDelivery } from "@/lib/line/server";
 
 /** ชนิดที่เป็น "เตือน/แนะนำ" (opt-in บน LINE) — ที่เหลือเป็นข้อความบริการ */
-export const REMINDER_KINDS = new Set(["viewing_reminder", "listing_freshness", "lead_stale", "new_listing_match", "price_drop", "reverse_offer"]);
+export const REMINDER_KINDS = new Set(["viewing_reminder", "listing_freshness", "lead_stale", "new_listing_match", "price_drop", "reverse_offer", "invoice_due", "invoice_overdue"]);
 /** ผลที่ผู้ใช้รออยู่ — ใช้ส่วนสำรองโควตา LINE ได้ */
 export const URGENT_KINDS = new Set(["viewing_confirmed", "offer_accepted", "offer_countered", "verification_verified", "verification_rejected"]);
 

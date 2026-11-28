@@ -23,6 +23,14 @@ export async function startLineLinkAction(): Promise<R<{ code: string; basicId: 
     return { ok: true, code: r.code, basicId: r.basicId, expiresAt: r.expiresAt };
   } catch (e) { return fail(e); }
 }
+/** ขั้นที่ 4 ของหน้าผูก LINE: ตรวจสถานะการผูก (หน้าจอเรียกทุก 3 วินาที) */
+export async function lineStatusAction(): Promise<R<{ status: "pending" | "active" | "stopped" | null }>> {
+  try {
+    const u = await needUser();
+    const { data } = await supabaseAdmin().from("line_links").select("status").eq("user_id", u.id).maybeSingle();
+    return { ok: true, status: (data?.status as "pending" | "active" | "stopped" | undefined) ?? null };
+  } catch (e) { return fail(e); }
+}
 export async function disconnectLineAction(): Promise<R> {
   try {
     const u = await needUser();
