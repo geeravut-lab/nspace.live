@@ -1,4 +1,4 @@
-// สร้างข้อมูลเดโม: ผู้ใช้ทุกบทบาท (รหัสผ่าน Test!234) + ประกาศ 25 รายการพร้อมรูป + รายการโปรด + บัญชีรับเงินตัวอย่าง
+// สร้างข้อมูลเดโม: ผู้ใช้ทุกบทบาท (รหัสผ่านจาก DEMO_PASSWORD) + ประกาศ 25 รายการพร้อมรูป + รายการโปรด + บัญชีรับเงินตัวอย่าง
 // ใช้: source env.sh แล้ว  node scripts/demo/seed.mjs   (รันซ้ำได้ — ข้ามของที่มีแล้ว)   ลบ: node scripts/demo/purge.mjs
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
@@ -10,6 +10,7 @@ import { DOMAIN, emailOf, LISTINGS, PASSWORD, USERS } from "./data.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
 if (!url || !key) throw new Error("ต้อง source env.sh ก่อน");
+if (!PASSWORD) throw new Error("ตั้ง DEMO_PASSWORD ก่อน");
 const sb = createClient(url, key, { auth: { persistSession: false } });
 const must = (r, what) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
 

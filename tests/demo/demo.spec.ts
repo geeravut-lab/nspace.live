@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { createClient } from "@supabase/supabase-js";
 
-const PW = "Test!234";
+const PW = process.env.DEMO_PASSWORD ?? "";
 const emailOf = (k: string) => `demo.${k}@demo.nspace.live`;
 const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const png = () => sharp({ create: { width: 320, height: 200, channels: 3, background: "#e8e0cf" } }).png().toBuffer();

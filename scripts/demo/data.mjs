@@ -1,6 +1,6 @@
 // ข้อมูลเดโม (ลบก่อน go-live ด้วย scripts/demo/purge.mjs) — ทุกอย่างติดป้าย: อีเมล @demo.nspace.live · slug ขึ้นต้น demo-
 export const DOMAIN = "demo.nspace.live";
-export const PASSWORD = "Test!234";
+export const PASSWORD = process.env.DEMO_PASSWORD ?? ""; // ตั้งผ่านตัวแปรสภาพแวดล้อม — ไม่เก็บรหัสผ่านใน repo (repo เป็น public)
 
 /** ผู้ใช้เดโม: ชื่ออีเมลสื่อบทบาท */
 export const USERS = [
