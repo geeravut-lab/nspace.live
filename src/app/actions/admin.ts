@@ -70,7 +70,7 @@ export async function setFeatureFlagAction(flag: string, on: boolean): Promise<A
   try {
     const user = await requireAdmin();
     if (!isFeatureFlag(flag) || typeof on !== "boolean") return { ok: false, code: "err_unknown" };
-    const flags = withFlag((await loadSettings()).flags, flag, on);
+    const flags = withFlag((await loadSettings({ fresh: true })).flags, flag, on);
     if (!(await updateSettings({ flags }, user.id))) return { ok: false, code: "err_save_failed" };
     await audit({ by: user.id, role: "admin", action: "settings.feature_flag", entity: "platform_settings", entityId: "1", detail: { flag, on } });
     revalidatePath("/", "layout");

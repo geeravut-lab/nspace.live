@@ -17,7 +17,10 @@ test("favicon, manifest and brand routes are served", async ({ page, request }) 
   expect(icons.some((h) => h?.includes("favicon"))).toBe(true);
   const m = await (await request.get("/manifest.webmanifest")).json();
   expect(m.display).toBe("standalone");
-  expect(m.icons.some((i: { purpose?: string }) => i.purpose === "maskable")).toBe(true);
+  // maskable มีเฉพาะเมื่อใช้ไอคอนชุดในตัว (แอดมินอัปโหลดไอคอนเองได้)
+  if (!m.icons.some((i: { src: string }) => i.src.startsWith("/brand/favicon"))) {
+    expect(m.icons.some((i: { purpose?: string }) => i.purpose === "maskable")).toBe(true);
+  }
   const logo = await request.get("/brand/logo", { maxRedirects: 0 });
   expect([200, 307]).toContain(logo.status());
   const fav = await request.get("/brand/default/favicon.ico");

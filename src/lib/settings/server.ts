@@ -15,8 +15,13 @@ const EMPTY: PlatformSettings = { brand: {}, flags: {}, auditEnabled: true, audi
 const TTL_MS = 30_000;
 let cache: { at: number; value: PlatformSettings } | null = null;
 
-export async function loadSettings(): Promise<PlatformSettings> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
+/**
+ * อ่านตั้งค่า — หน้าเว็บใช้ cache 30 วินาทีได้
+ * แต่ทุกการ "เขียน" ต้องอ่านสด ({ fresh: true }) เพราะแต่ละ server instance มี cache ของตัวเอง
+ * (อ่านค่าเก่าแล้วเขียนทับ = ลบสิ่งที่ instance อื่นเพิ่งบันทึก หรือข้ามงานที่ต้องทำ)
+ */
+export async function loadSettings(opts?: { fresh?: boolean }): Promise<PlatformSettings> {
+  if (!opts?.fresh && cache && Date.now() - cache.at < TTL_MS) return cache.value;
   if (!hasAdminEnv()) return EMPTY;
   try {
     const { data, error } = await supabaseAdmin()
@@ -36,6 +41,7 @@ export async function loadSettings(): Promise<PlatformSettings> {
     return value;
   } catch (e) {
     console.error("[settings] load failed:", (e as Error)?.message);
+    if (opts?.fresh) throw new Error("err_save_failed");
     return cache?.value ?? EMPTY;
   }
 }

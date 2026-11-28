@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function FlagsPage() {
-  const [{ t }, flags] = await Promise.all([getT(), loadFlags()]);
+  const [{ t }, flags] = await Promise.all([getT(), loadFlags({ fresh: true })]);
   const others = FEATURE_FLAGS.filter((f) => !LISTING_FLAGS.includes(f));
   return (
     <>

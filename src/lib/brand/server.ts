@@ -20,7 +20,7 @@ export async function saveBrandNames(
   names: Pick<Brand, "nameTh" | "nameEn" | "shortName" | "tagline">,
   by: string,
 ): Promise<boolean> {
-  const current = parseBrand((await loadSettings()).brand);
+  const current = parseBrand((await loadSettings({ fresh: true })).brand);
   return updateSettings({ brand: brandToColumn({ ...current, ...names }) }, by);
 }
 
@@ -35,7 +35,7 @@ export async function saveBrandImage(
 ): Promise<{ ok: true; version: number } | { ok: false; code: string }> {
   const check = kind === "favicon" ? checkFavicon(bytes) : checkLogo(bytes);
   if (!check.ok) return check;
-  const current = parseBrand((await loadSettings()).brand);
+  const current = parseBrand((await loadSettings({ fresh: true })).brand);
   const old = kind === "logo" ? current.logo : current.favicon;
   const ref = { mime: check.mime, version: Date.now() };
   const path = brandImagePath(kind, ref);
@@ -56,7 +56,7 @@ export async function saveBrandImage(
 }
 
 export async function resetBrandImage(kind: BrandImageKind, by: string): Promise<boolean> {
-  const current = parseBrand((await loadSettings()).brand);
+  const current = parseBrand((await loadSettings({ fresh: true })).brand);
   const old = kind === "logo" ? current.logo : current.favicon;
   if (!old) return true;
   const ok = await updateSettings({ brand: brandToColumn({ ...current, [kind]: null }) }, by);

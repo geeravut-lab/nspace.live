@@ -68,3 +68,14 @@ test("admin can rename the platform, upload a tab icon, toggle listing permissio
     await u.cleanup();
   }
 });
+
+test("settings end clean after admin flows (no stale-cache writes)", async ({}, info) => {
+  test.skip(info.project.name !== "desktop");
+  const { adminClient } = await import("./helpers");
+  const sb = adminClient();
+  const { data } = await sb.from("platform_settings").select("brand, flags").eq("id", 1).single();
+  expect(data?.brand).toEqual({});
+  expect(data?.flags).toEqual({});
+  const files = await sb.storage.from("brand-assets").list();
+  expect(files.data ?? []).toEqual([]);
+});
