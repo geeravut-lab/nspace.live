@@ -4,9 +4,9 @@ prompt นี้ต่อยอดจากเวอร์ชัน Firebase ท
 เคยทำให้พังมาจริง ห้ามข้าม แม้จะดูเหมือนไม่เกี่ยวกับแอปนี้
 
 ค่าคงที่ที่ต้องแก้ก่อนใช้:
-- HUB_URL   = https://kidguard.vercel.app
-- APP_SLUG  = kidguard
-- CALLBACK  = https://kidguard.vercel.app/sso/callback
+- HUB_URL   = https://nspace.vercel.app
+- APP_SLUG  = nspace
+- CALLBACK  = https://nspace.vercel.app/sso/callback
 
 ค่าที่ต้องตั้งเป็น environment variable ที่ Vercel ของ **แอปนี้** (ไม่ใช่ที่ hub):
 - SUPABASE_URL          = https://****.supabase.co
