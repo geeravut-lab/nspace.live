@@ -159,6 +159,34 @@ many([
  ("al_no_basic","ผู้ดูแลยังไม่ได้ตั้ง LINE Basic ID — ค้นหา Official Account ใน LINE เองแล้วส่งรหัส","The admin has not set the LINE Basic ID — search the Official Account in LINE and send the code yourself"),
  ("al_connected_desc","เชื่อมต่อ LINE แล้ว — คุณจะได้รับแจ้งเตือนตามที่เลือกด้านล่าง","LINE is connected — you will get the notifications you choose below"),
 ])
+# ───────────── เฟส 9: API พาร์ตเนอร์ · widget ─────────────
+many([
+ ("navAdminPartners","พาร์ตเนอร์ API","API partners"),("navDevelopers","นักพัฒนา / API","Developers / API"),
+ ("pt_desc","Feng Shui as a Service: สร้างพาร์ตเนอร์ ออก/เพิกถอน API key (แสดง key ครั้งเดียว เก็บแค่ hash) ตั้งโควตา ราคา โดเมน widget และออกใบแจ้งหนี้รายเดือน","Feng Shui as a Service: create partners, issue/revoke API keys (shown once, only a hash is stored), set quotas, prices, widget domains and monthly invoices."),
+ ("pt_new","พาร์ตเนอร์ใหม่","New partner"),("pt_create","สร้างพาร์ตเนอร์","Create partner"),("pt_name","ชื่อพาร์ตเนอร์","Partner name"),("pt_note","หมายเหตุภายใน","Internal note"),
+ ("pt_quota","โควตารวมต่อเดือน (ครั้ง)","Included calls / month"),("pt_hard","เพดานสูงสุด","Hard limit"),("pt_base","ค่าบริการพื้นฐาน/เดือน (บาท)","Base fee / month (THB)"),("pt_overage","ราคาต่อครั้งที่เกินโควตา (บาท)","Price per extra call (THB)"),("pt_rate","จำกัดต่อนาที","Rate limit / minute"),
+ ("pt_origins","โดเมนที่ฝัง widget ได้ (https, คั่นบรรทัด/จุลภาค)","Domains allowed to embed the widget (https, one per line)"),
+ ("pt_brand_name","ชื่อแบรนด์ใน widget","Widget brand name"),("pt_brand_color","สีหลัก (#RRGGBB)","Primary colour (#RRGGBB)"),("pt_brand_logo","โลโก้ (URL https)","Logo (https URL)"),("pt_powered","แสดง 'Powered by NSpace'","Show 'Powered by NSpace'"),
+ ("pt_active","ใช้งานอยู่","Active"),("pt_suspended","ถูกระงับ","Suspended"),("pt_suspend","ระงับพาร์ตเนอร์","Suspend"),("pt_activate","เปิดใช้งานอีกครั้ง","Reactivate"),("pt_edit","แก้ไขการตั้งค่า","Edit settings"),("pt_widget","โทเคน widget (สาธารณะ — ผูกกับโดเมนที่อนุญาต)","Widget token (public — bound to the allowed domains)"),
+ ("pt_keys","API key","API keys"),("pt_no_keys","ยังไม่มี key","No keys yet"),("pt_key_label","ชื่อ key","Key label"),("pt_key_create","สร้าง key","Create key"),("pt_key_once","คัดลอก key นี้เดี๋ยวนี้ — จะไม่แสดงอีก","Copy this key now — it will not be shown again."),
+ ("pt_revoke","เพิกถอน","Revoke"),("pt_revoked","เพิกถอนแล้ว","revoked"),("pt_last_used","ใช้ล่าสุด","last used"),("pt_never_used","ยังไม่เคยใช้","never used"),
+ ("pt_invoices","ใบแจ้งหนี้รายเดือน","Monthly invoices"),("pt_invoice_gen","คำนวณใบแจ้งหนี้เดือนก่อน","Compute last month's invoice"),("pt_issue","ออกใบแจ้งหนี้","Issue"),("pt_mark_paid","บันทึกชำระแล้ว","Mark paid"),
+ ("pi_st_draft","ฉบับร่าง","Draft"),("pi_st_issued","ออกแล้ว","Issued"),("pi_st_paid","ชำระแล้ว","Paid"),("pi_st_void","ยกเลิก","Void"),
+ ("err_partner_invalid","ข้อมูลพาร์ตเนอร์ไม่ถูกต้อง (ตรวจชื่อ ตัวเลข และเพดาน ≥ โควตา)","Invalid partner data (check name, numbers and hard limit ≥ quota)"),("err_origin_invalid","โดเมนต้องเป็น https และไม่ใช่ IP/localhost","Origins must be https and not an IP/localhost"),
+ ("err_key_limit","พาร์ตเนอร์มี key ที่ใช้งานอยู่ครบ 10 อันแล้ว","This partner already has 10 active keys"),("err_invoice_locked","ใบแจ้งหนี้นี้ออกแล้ว แก้ไขไม่ได้","This invoice is already issued and locked"),
+ ("dev_desc","API วิเคราะห์ฮวงจุ้ย (schema feng-shui-result.v1) และ widget white-label สำหรับเว็บอสังหาฯ ธนาคาร และนายหน้า","Feng shui analysis API (schema feng-shui-result.v1) and a white-label widget for property sites, banks and agents."),
+ ("dev_auth","การยืนยันตัวตน","Authentication"),("dev_auth_desc","ส่ง API key ใน header Authorization: Bearer — key ออกโดย NSpace ให้พาร์ตเนอร์ที่ทำสัญญา เรียกจากเซิร์ฟเวอร์ของคุณเท่านั้น (ห้ามใส่ใน JavaScript ฝั่งผู้ใช้)","Send your API key in the Authorization: Bearer header. Keys are issued by NSpace to contracted partners — call from your server only (never ship it in browser code)."),
+ ("dev_analyze","วิเคราะห์ทรัพย์หนึ่งรายการ ใส่ owner (วันเกิด+เพศ) ถ้าต้องการคะแนนเฉพาะบุคคล","Analyse one property. Add owner (birth date + gender) for a personalised score."),
+ ("dev_match","คะแนนของผู้ซื้อและสมาชิกครอบครัว (สูงสุด 8 คน) พร้อมสรุปค่าเฉลี่ย/ต่ำสุด","Score for a buyer and household members (up to 8) with average / lowest summary."),
+ ("dev_usage","usage คืนยอดเดือนนี้ (ไม่นับโควตา) · health ไม่ต้องใช้ key","usage returns this month's totals (not counted); health needs no key."),
+ ("dev_errors","รหัสข้อผิดพลาด","Errors"),("dev_not_billed","คำขอที่ไม่ผ่านการตรวจไม่ถูกนับโควตา","invalid requests are not billed"),("dev_headers","ทุกคำตอบมี X-Request-Id, X-RateLimit-*, และ X-Quota-Used/Included/Hard-Limit","Every response carries X-Request-Id, X-RateLimit-* and X-Quota-Used/Included/Hard-Limit."),
+ ("dev_embed","widget ฝังเว็บ (white-label)","Embeddable widget (white-label)"),("dev_embed_desc","ฝังด้วย iframe — โหลดได้เฉพาะหน้าที่อยู่ในโดเมนที่แจ้งไว้ ปรับชื่อ/สี/โลโก้ได้ นับโควตาเดียวกับ API","Embed with an iframe — it loads only on the domains you registered; brand name, colour and logo are configurable; counts against the same quota as the API."),
+ ("dev_privacy","ความเป็นส่วนตัว","Privacy"),("dev_privacy_desc","เราไม่บันทึกเนื้อหาคำขอ (วันเกิด เลขที่บ้าน ฯลฯ) — เก็บเฉพาะตัวนับต่อ endpoint ต่อเดือนเพื่อคิดค่าบริการ ผลลัพธ์เป็นความเชื่อ ไม่ใช่ข้อเท็จจริงทางกฎหมาย/โครงสร้าง","We do not store request content (birth dates, house numbers…) — only per-endpoint monthly counters for billing. Results are belief-based, not legal or structural fact."),
+ ("dev_flags","รหัส flag ที่ใช้ได้","Accepted flag ids"),
+ ("emb_type","ประเภททรัพย์","Property type"),("emb_facing","ทิศหน้าบ้าน","Facing"),("emb_year","ปีที่สร้าง","Year built"),("emb_shape","รูปทรงที่ดิน","Land shape"),("emb_birth","วันเกิดเจ้าของ (ไม่บังคับ)","Owner birth date (optional)"),("emb_gender","เพศ","Gender"),("emb_female","หญิง","Female"),("emb_male","ชาย","Male"),
+ ("emb_flags","สภาพแวดล้อม/การจัดวาง","Surroundings & layout"),("emb_go","วิเคราะห์","Analyse"),
+])
+
 def ts_str(s): return json.dumps(s, ensure_ascii=False)
 def emit(name, idx):
     lines = [f"export const {name} = {{"]

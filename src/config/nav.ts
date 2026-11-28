@@ -45,6 +45,7 @@ export const NAV: readonly NavItem[] = [
   { key: "payments", href: "/payments", label: "navPayments", icon: "calculator", section: "mine", signedInOnly: true },
   { key: "contracts", href: "/contracts", label: "navContracts", icon: "scale", section: "mine", signedInOnly: true },
   { key: "owner-income", href: "/owner/income", label: "navOwnerIncome", icon: "building", section: "mine", signedInOnly: true },
+  { key: "developers", href: "/developers", label: "navDevelopers", icon: "calculator", section: "app" },
   { key: "plans", href: "/plans", label: "navPlans", icon: "shield", section: "explore" },
   { key: "experts", href: "/experts", label: "navExperts", icon: "users", section: "explore", flag: "feng_shui" },
   { key: "expert-me", href: "/expert", label: "navExpertMe", icon: "user", section: "mine", signedInOnly: true, flag: "feng_shui" },
@@ -72,6 +73,7 @@ export const NAV: readonly NavItem[] = [
   { key: "admin-payments", href: "/admin/payments", label: "navAdminPayments", icon: "calculator", section: "admin", adminOnly: true },
   { key: "admin-pricing", href: "/admin/pricing", label: "navAdminPricing", icon: "calculator", section: "admin", adminOnly: true },
   { key: "admin-experts", href: "/admin/experts", label: "navAdminExperts", icon: "users", section: "admin", adminOnly: true },
+  { key: "admin-partners", href: "/admin/partners", label: "navAdminPartners", icon: "users", section: "admin", adminOnly: true },
   { key: "admin-flags", href: "/admin/flags", label: "navAdminFlags", icon: "toggle", section: "admin", adminOnly: true },
 ];
 

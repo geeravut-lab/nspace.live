@@ -32,6 +32,8 @@ export function AppShell(p: ShellProps) {
   const primary = primaryItems(p.items);
   const inPrimary = primary.some((i) => i.key === active);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // widget ฝังเว็บพาร์ตเนอร์: ไม่มีเมนู/แถบล่างของ NSpace
+  if (pathname.startsWith("/embed/")) return <main id="main" className="min-h-dvh">{p.children}</main>;
 
   return (
     <div className="min-h-dvh md:flex">

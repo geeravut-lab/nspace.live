@@ -19,6 +19,8 @@ const csp = [
   "frame-ancestors 'self'",
   "upgrade-insecure-requests",
 ].join("; ");
+// widget ของพาร์ตเนอร์ฝังได้ (ตัวหน้าตรวจ Referer กับ allowed_origins เอง)
+const embedCsp = csp.replace("frame-ancestors 'self'", "frame-ancestors https:");
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
@@ -37,7 +39,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["sharp"],
   async headers() {
     return [
-      { source: "/:path*", headers: securityHeaders },
+      { source: "/((?!embed/).*)", headers: securityHeaders },
+      { source: "/embed/:path*", headers: [...securityHeaders.filter((h) => h.key !== "X-Frame-Options" && h.key !== "Content-Security-Policy"), { key: "Content-Security-Policy", value: embedCsp }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];
   },

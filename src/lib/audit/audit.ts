@@ -7,7 +7,7 @@ export function isAuditAction(v: unknown): v is string {
 }
 
 /** กลุ่มของ event = คำแรกของ action (ใช้กับสวิตช์เปิด/ปิดรายกลุ่ม) */
-export const AUDIT_KINDS = ["auth", "admin", "settings", "brand", "listing", "offer", "viewing", "verify", "fengshui", "ai", "line", "db", "user", "payment", "boost", "plan", "contract", "rent", "expert", "analytics", "audit"] as const;
+export const AUDIT_KINDS = ["auth", "admin", "settings", "brand", "listing", "offer", "viewing", "verify", "fengshui", "ai", "line", "db", "user", "payment", "boost", "plan", "contract", "rent", "expert", "analytics", "partner", "audit"] as const;
 
 const FORBIDDEN_KEY = /name|address|addr|phone|tel|mobile|email|mail|password|passwd|pass|token|secret|key|note|message|text|comment|birth|id_card|citizen|line_id/i;
 

@@ -22,6 +22,7 @@ export default async function AdminHome() {
     { href: "/admin/analytics", icon: BarChart3, title: t.an_title, desc: t.an_desc },
     { href: "/admin/payments", icon: CreditCard, title: t.navAdminPayments, desc: t.pay_adm_desc },
     { href: "/admin/pricing", icon: Wallet, title: t.navAdminPricing, desc: t.pr_desc },
+    { href: "/admin/partners", icon: Users, title: t.navAdminPartners, desc: t.pt_desc },
     { href: "/admin/experts", icon: Users, title: t.navAdminExperts, desc: t.ex_adm_desc },
   ];
   return (
