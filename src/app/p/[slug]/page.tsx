@@ -29,6 +29,8 @@ import { getSurroundings } from "@/lib/living/server";
 import { livingScore, type LivingInput } from "@/lib/living/score";
 import { loadRates } from "@/lib/calc/server";
 
+export const maxDuration = 30; // ให้งานเบื้องหลัง (ดึง OSM) มีเวลาพอหลังตอบหน้า
+
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nspace.live";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
