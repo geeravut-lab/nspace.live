@@ -40,15 +40,15 @@ export function summarize(center: { lat: number; lng: number }, els: OsmElement[
 export function overpassQuery(lat: number, lng: number): string {
   const a = (r: number) => `(around:${r},${lat.toFixed(5)},${lng.toFixed(5)})`;
   return `[out:json][timeout:20];(
-nwr${a(2500)}[railway~"^(station|subway_entrance|halt|tram_stop)$"];
-nwr${a(2500)}[public_transport=station];
+nwr${a(2000)}[railway~"^(station|subway_entrance|halt|tram_stop)$"];
+nwr${a(2000)}[public_transport=station];
 nwr${a(800)}[highway=bus_stop];
-nwr${a(3000)}[amenity~"^(school|kindergarten|university|college)$"];
-nwr${a(5000)}[amenity~"^(hospital|clinic)$"];
-nwr${a(2000)}[shop~"^(supermarket|convenience|mall|department_store)$"];
-nwr${a(2000)}[amenity=marketplace];
-nwr${a(3000)}[leisure~"^(park|garden)$"];
-);out center tags 800;`;
+nwr${a(2000)}[amenity~"^(school|kindergarten|university|college)$"];
+nwr${a(3500)}[amenity~"^(hospital|clinic)$"];
+nwr${a(1500)}[shop~"^(supermarket|convenience|mall|department_store)$"];
+nwr${a(1500)}[amenity=marketplace];
+nwr${a(2000)}[leisure~"^(park|garden)$"];
+);out center tags 400;`;
 }
 
 export const OVERPASS_URL = "https://overpass-api.de/api/interpreter";

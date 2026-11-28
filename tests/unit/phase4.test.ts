@@ -182,7 +182,7 @@ describe("osm surroundings", () => {
   it("query is bounded and contains the coordinates", () => {
     const q = overpassQuery(13.75, 100.5);
     expect(q).toContain("13.75000,100.50000");
-    expect(q).toContain("out center tags 800");
+    expect(q).toContain("out center tags 400");
     expect(q).toContain("timeout:20");
   });
 });
