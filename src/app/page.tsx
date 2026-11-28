@@ -10,7 +10,8 @@ type Sample = {
   meta: { th: string; en: string };
   score: number;
   parts: [number, number, number, number];
-  tone: [string, string];
+  image: string;
+  alt: { th: string; en: string };
   kind: "house" | "condo" | "villa";
 };
 
@@ -22,7 +23,8 @@ const SAMPLES: Sample[] = [
     meta: { th: "56 ตร.ว. · 3 ห้องนอน · หันหน้าตะวันออกเฉียงใต้", en: "224 m² land · 3 bed · faces south-east" },
     score: 92,
     parts: [96, 90, 88, 94],
-    tone: ["#5f7f68", "#c9c2a7"],
+    image: "/images/home/house.webp",
+    alt: { th: "บ้านเดี่ยวสองชั้นสไตล์โมเดิร์นพร้อมสวนเขตร้อน", en: "Two-storey modern detached house with a tropical garden" },
     kind: "house",
   },
   {
@@ -31,7 +33,8 @@ const SAMPLES: Sample[] = [
     meta: { th: "72 ตร.ม. · ชั้น 28 · วิวแม่น้ำ", en: "72 m² · 28th floor · river view" },
     score: 86,
     parts: [88, 84, 90, 82],
-    tone: ["#2f4f6b", "#b9c6cf"],
+    image: "/images/home/condo.webp",
+    alt: { th: "คอนโดสูงริมแม่น้ำเจ้าพระยาเวลาพระอาทิตย์ตก", en: "High-rise condominium on the Chao Phraya River at sunset" },
     kind: "condo",
   },
   {
@@ -40,56 +43,11 @@ const SAMPLES: Sample[] = [
     meta: { th: "3 ห้องนอน · สระส่วนตัว · ลีสโฮลด์/ฟรีโฮลด์", en: "3 bed · private pool · lease/freehold" },
     score: 81,
     parts: [78, 85, 84, 80],
-    tone: ["#2f6b66", "#d7cfb4"],
+    image: "/images/home/villa.webp",
+    alt: { th: "พูลวิลล่าส่วนตัวในภูเก็ตพร้อมสระว่ายน้ำ", en: "Private pool villa in Phuket with swimming pool" },
     kind: "villa",
   },
 ];
-
-function Illustration({ kind, tone }: { kind: Sample["kind"]; tone: [string, string] }) {
-  const gold = "#E9C97A";
-  return (
-    <svg viewBox="0 0 400 220" className="h-full w-full" role="img" aria-hidden preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id={`g-${kind}`} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0" stopColor={tone[0]} />
-          <stop offset="1" stopColor={tone[1]} />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="220" fill={`url(#g-${kind})`} />
-      <circle cx="320" cy="58" r="26" fill={gold} opacity="0.35" />
-      {kind === "house" && (
-        <g fill="none" stroke={gold} strokeWidth="2.2" strokeLinejoin="round">
-          <path d="M110 170V105l70-45 70 45v65" />
-          <path d="M95 112l85-60 85 60" />
-          <rect x="160" y="125" width="40" height="45" />
-          <rect x="125" y="112" width="24" height="22" />
-          <rect x="212" y="112" width="24" height="22" />
-          <path d="M60 170h280" />
-        </g>
-      )}
-      {kind === "condo" && (
-        <g fill="none" stroke={gold} strokeWidth="2.2">
-          <rect x="150" y="40" width="70" height="130" />
-          <rect x="230" y="75" width="50" height="95" />
-          {[55, 75, 95, 115, 135].map((y) => (
-            <path key={y} d={`M162 ${y}h46`} />
-          ))}
-          <path d="M60 170h280M70 190c40-10 80 10 120 0s80-10 140 0" />
-        </g>
-      )}
-      {kind === "villa" && (
-        <g fill="none" stroke={gold} strokeWidth="2.2" strokeLinejoin="round">
-          <path d="M90 140l60-35h120l40 35" />
-          <path d="M110 140v28h190v-28" />
-          <rect x="180" y="146" width="40" height="22" />
-          <path d="M70 185h260" />
-          <path d="M100 196c25-6 50 6 75 0s50-6 75 0 50 6 75 0" />
-          <path d="M320 168c0-30 8-55 20-70M340 98c-12 4-22 2-30-4M340 98c4 10 2 20-4 26" />
-        </g>
-      )}
-    </svg>
-  );
-}
 
 function ScoreRing({ value, label }: { value: number; label: string }) {
   return (
@@ -112,8 +70,9 @@ function SampleCard({ s, t, lang }: { s: Sample; t: Dict; lang: "th" | "en" }) {
   const labels = [t.scoreDirection, t.scoreElement, t.scoreLocation, t.scoreInterior];
   return (
     <article className="card overflow-hidden transition-transform duration-500 hover:-translate-y-1">
-      <div className="relative h-48">
-        <Illustration kind={s.kind} tone={s.tone} />
+      <div className="relative h-52 overflow-hidden bg-navy">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={s.image} alt={s.alt[lang]} width={960} height={540} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full border border-gold/60 bg-navy/85 px-2.5 py-1 text-[11px] text-gold-light">
             <BadgeCheck aria-hidden className="size-3.5" /> {t.badgeTitleVerified}
@@ -122,7 +81,7 @@ function SampleCard({ s, t, lang }: { s: Sample; t: Dict; lang: "th" | "en" }) {
             <ShieldCheck aria-hidden className="size-3.5" /> {t.badgeOwnerVerified}
           </span>
         </div>
-        <span className="absolute right-3 top-3 rounded-full bg-bg/90 px-2.5 py-1 text-[11px] font-semibold text-muted">{t.sample}</span>
+        <span className="absolute right-3 top-3 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-semibold text-on-navy-muted">{t.sample}</span>
       </div>
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
@@ -174,7 +133,19 @@ export default async function HomePage() {
   return (
     <div>
       {/* ───────── Hero ───────── */}
-      <section className="navy-hero relative overflow-hidden px-4 pt-10 pb-14 text-center md:px-10 md:pt-14 md:pb-20">
+      <section className="navy-hero relative isolate overflow-hidden px-4 pt-10 pb-14 text-center md:px-10 md:pt-14 md:pb-24">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/home/hero.webp"
+          srcSet="/images/home/hero-sm.webp 960w, /images/home/hero.webp 1920w"
+          sizes="100vw"
+          alt=""
+          aria-hidden
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+        />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-navy/80 via-navy/60 to-navy-deep/90" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={brandImageUrl("logo", brand)} alt={brand.nameEn} className="mx-auto hidden h-36 w-auto md:block" />
@@ -236,7 +207,7 @@ export default async function HomePage() {
               <SampleCard key={s.kind} s={s} t={t} lang={lang} />
             ))}
           </div>
-          <p className="mt-4 text-xs text-muted">{t.disclaimerFengShui}</p>
+          <p className="mt-4 text-xs text-muted">{t.sampleImagesNote} {t.disclaimerFengShui}</p>
         </section>
       </div>
 

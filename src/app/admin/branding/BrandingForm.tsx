@@ -40,7 +40,7 @@ export function BrandingForm({ t, names, logo, favicon }: { t: Dict; names: Name
 
   return (
     <div className="space-y-6">
-      <form action={saveNames} className="card space-y-4 p-5 md:p-6" data-testid="brand-names-form">
+      <form onSubmit={(e) => { e.preventDefault(); saveNames(new FormData(e.currentTarget)); }} className="card space-y-4 p-5 md:p-6" data-testid="brand-names-form">
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map(([k, label]) => (
             <label key={k} className="block text-sm font-medium">
@@ -102,7 +102,7 @@ function ImageCard({ kind, title, hint, img, t, accept }: { kind: "logo" | "favi
         <img src={img.url} alt={t.brandPreview} className={kind === "logo" ? "max-h-32 w-auto object-contain" : "size-24 rounded-[22px]"} data-testid={`brand-${kind}-preview`} />
       </div>
       <p className="mt-2 text-xs text-muted" data-testid={`brand-${kind}-state`}>{img.custom ? t.brandCurrentCustom : t.brandCurrentDefault}</p>
-      <form action={upload} className="mt-4 space-y-3">
+      <form onSubmit={(e) => { e.preventDefault(); upload(new FormData(e.currentTarget)); }} className="mt-4 space-y-3">
         <input ref={input} name="file" type="file" accept={accept} required className="block w-full text-sm file:mr-3 file:min-h-10 file:rounded-full file:border-0 file:bg-primary-soft file:px-4 file:font-semibold file:text-primary" data-testid={`brand-${kind}-file`} />
         <div className="flex flex-wrap items-center gap-2">
           <button disabled={pending} className="btn btn-primary" data-testid={`brand-${kind}-upload`}>

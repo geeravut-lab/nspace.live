@@ -14,6 +14,9 @@ import "./globals.css";
 import { getT } from "@/lib/i18n/server";
 import { brandImageUrl, brandName, BUILTIN } from "@/lib/brand/brand";
 import { getViewer } from "@/lib/auth/server";
+import { getProfile } from "@/lib/auth/profile";
+import { needsRoleSetup } from "@/lib/auth/roles";
+import { RoleGate } from "@/components/RoleGate";
 import { loadFlags } from "@/lib/flags/server";
 import { visibleNav } from "@/config/nav";
 import { AppShell } from "@/components/AppShell";
@@ -63,6 +66,7 @@ const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )ns_th
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [{ t, lang, brand }, viewer, flags] = await Promise.all([getT(), getViewer(), loadFlags()]);
+  const profile = viewer.user ? await getProfile() : null;
   const items = visibleNav({ isAdmin: viewer.isAdmin });
   const disabled = items.filter((i) => i.flag && !flags[i.flag]).map((i) => i.key);
   const logoUrl = brandImageUrl("logo", brand);
@@ -82,12 +86,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           brandName={brand.shortName}
           tagline={brand.tagline}
           signedIn={Boolean(viewer.user)}
+          userLabel={viewer.user ? String(viewer.user.user_metadata?.full_name ?? viewer.user.user_metadata?.name ?? viewer.user.user_metadata?.display_name ?? viewer.user.email ?? "U") : null}
         >
           {children}
         </AppShell>
         <Suspense fallback={null}>
           <BusyFeedback markUrl={BUILTIN.mark} longText={t.busyLong} />
         </Suspense>
+        <RoleGate needsRole={Boolean(profile) && needsRoleSetup(profile?.roles)} />
         <PwaRegister />
         <InstallBanner t={t} enabled={flags.install_prompt} />
       </body>

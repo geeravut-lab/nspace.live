@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ChevronRight, Palette, ToggleRight } from "lucide-react";
+import { ChevronRight, Palette, ToggleRight, Users } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -13,6 +13,7 @@ export default async function AdminHome() {
   const { t } = await getT();
   const cards = [
     { href: "/admin/branding", icon: Palette, title: t.brandingTitle, desc: t.brandingDesc },
+    { href: "/admin/admins", icon: Users, title: t.adminAdminsTitle, desc: t.adminAdminsDesc },
     { href: "/admin/flags", icon: ToggleRight, title: t.flagsTitle, desc: t.flagsDesc },
   ];
   return (

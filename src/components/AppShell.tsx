@@ -20,6 +20,7 @@ export type ShellProps = {
   brandName: string;
   tagline: string;
   signedIn: boolean;
+  userLabel: string | null;
   children: ReactNode;
 };
 
@@ -56,6 +57,15 @@ export function AppShell(p: ShellProps) {
           <img src={p.markUrl} alt="" className="h-8 w-auto" />
           <span className="font-display text-xl font-semibold tracking-wide text-gold-light">{p.brandName}</span>
         </Link>
+        {p.signedIn ? (
+          <Link href="/account" aria-label={p.t.navAccount} data-testid="header-account" className="grid size-10 place-items-center rounded-full bg-gold-light text-sm font-bold text-navy">
+            {(p.userLabel ?? "U").slice(0, 1).toUpperCase()}
+          </Link>
+        ) : (
+          <Link href="/login" data-testid="header-login" className="inline-flex min-h-10 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold-light">
+            {p.t.navLogin}
+          </Link>
+        )}
       </header>
 
       <main className="min-w-0 flex-1 pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-0">{p.children}</main>

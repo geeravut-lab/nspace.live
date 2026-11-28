@@ -5,7 +5,7 @@ import type { FeatureFlag } from "@/lib/flags/flags";
 
 export type NavIcon =
   | "home" | "search" | "compass" | "heart" | "message" | "calendar" | "bell" | "plus" | "building"
-  | "scale" | "calculator" | "video" | "user" | "download" | "shield" | "palette" | "toggle" | "login";
+  | "users" | "scale" | "calculator" | "video" | "user" | "download" | "shield" | "palette" | "toggle" | "login";
 
 export type NavSection = "explore" | "mine" | "app" | "admin";
 
@@ -39,6 +39,7 @@ export const NAV: readonly NavItem[] = [
   { key: "install", href: "/install", label: "navInstall", icon: "download", section: "app" },
   { key: "admin", href: "/admin", label: "navAdminHome", icon: "shield", section: "admin", adminOnly: true },
   { key: "admin-branding", href: "/admin/branding", label: "navAdminBranding", icon: "palette", section: "admin", adminOnly: true },
+  { key: "admin-admins", href: "/admin/admins", label: "navAdminAdmins", icon: "users", section: "admin", adminOnly: true },
   { key: "admin-flags", href: "/admin/flags", label: "navAdminFlags", icon: "toggle", section: "admin", adminOnly: true },
 ];
 
