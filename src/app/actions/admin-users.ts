@@ -55,3 +55,39 @@ export async function revokeAdminAction(targetId: string): Promise<ActionResult>
     return fail(e);
   }
 }
+
+/** ระงับ/คืนสิทธิ์ผู้ใช้: ban ที่ auth + ตัด session ในฐานข้อมูล (ฟังก์ชัน SQL ตรวจว่าเป็นแอดมิน ห้ามระงับแอดมิน/ตัวเอง) */
+export async function setSuspendedAction(userId: string, on: boolean, reason?: string): Promise<ActionResult> {
+  try {
+    const me = await requireAdmin();
+    if (!/^[0-9a-f-]{36}$/i.test(String(userId))) return { ok: false, code: "err_unknown" };
+    const admin = supabaseAdmin();
+    const r = await admin.rpc("admin_set_suspended", { actor: me.id, target: userId, p_on: Boolean(on), p_reason: (reason ?? "").slice(0, 200) || null });
+    if (r.error) {
+      if (/cannot suspend (self|admin)/i.test(r.error.message)) return { ok: false, code: "err_user_protected" };
+      if (/no such user/i.test(r.error.message)) return { ok: false, code: "err_user_not_found" };
+      throw r.error;
+    }
+    const ban = await admin.auth.admin.updateUserById(userId, { ban_duration: on ? "876000h" : "none" });
+    if (ban.error) throw ban.error;
+    await audit({ by: me.id, role: "admin", action: on ? "user.suspend" : "user.restore", entity: "profiles", entityId: userId });
+    revalidatePath("/admin/users");
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** ให้/ถอนบทบาทเจ้าหน้าที่ (staff) */
+export async function setStaffAction(userId: string, on: boolean): Promise<ActionResult> {
+  try {
+    const me = await requireAdmin();
+    if (!/^[0-9a-f-]{36}$/i.test(String(userId))) return { ok: false, code: "err_unknown" };
+    const r = await supabaseAdmin().rpc("admin_set_staff", { actor: me.id, target: userId, p_on: Boolean(on) });
+    if (r.error) {
+      if (/no such user/i.test(r.error.message)) return { ok: false, code: "err_user_not_found" };
+      throw r.error;
+    }
+    await audit({ by: me.id, role: "admin", action: on ? "user.staff_grant" : "user.staff_revoke", entity: "profiles", entityId: userId });
+    revalidatePath("/admin/users");
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}

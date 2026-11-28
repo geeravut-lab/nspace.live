@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth/server";
 import { audit } from "@/lib/audit/server";
+import { trackEvent } from "@/lib/analytics/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getLang } from "@/lib/i18n/server";
@@ -64,6 +65,7 @@ export async function createListingDraftAction(input: { propertyType: string; so
       if (error?.code === "23505") continue; // slug ชน → สุ่มใหม่
       if (error || data?.length !== 1) throw error ?? new Error("insert_failed");
       await audit({ by: user.id, role: perm.actor === "staff" ? "admin" : "owner", action: "listing.create", entity: "listings", entityId: data[0].id, detail: { type: input.propertyType, source: input.sourceType } });
+      await trackEvent("listing_created", user.id);
       touch();
       return { ok: true, id: data[0].id };
     }
@@ -340,7 +342,8 @@ export async function transitionListingAction(id: string, to: string, note?: str
     if (error) throw error;
     if (data?.length !== 1) return { ok: false, code: "err_listing_transition" }; // สถานะเปลี่ยนไปแล้วระหว่างนั้น
     await audit({ by: user.id, role: actor === "staff" ? "admin" : "owner", action: "listing.status", entity: "listings", entityId: id, detail: { from: listing.status, to: target } });
-    if (target === "pending_review") await screenAfterSubmit(id);
+    if (target === "pending_review") { await trackEvent("listing_submitted", listing.owner_id ?? user.id); await screenAfterSubmit(id); }
+    if (target === "published") await trackEvent("listing_published", listing.owner_id ?? user.id);
     await enqueueTakraSync(id);
     touch();
     revalidatePath(`/p/${listing.slug}`);
@@ -455,6 +458,7 @@ export async function toggleFavoriteAction(listingId: string, on: boolean): Prom
       const { error } = await sb.from("favorites").delete().eq("user_id", user.id).eq("listing_id", listingId);
       if (error) return { ok: false, code: "err_favorite" };
     }
+    if (on) await trackEvent("favorite_added", user.id);
     revalidatePath("/saved");
     return { ok: true, on };
   } catch (e) {

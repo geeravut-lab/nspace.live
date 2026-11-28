@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { after } from "next/server";
+import { trackEvent } from "@/lib/analytics/server";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-sans-thai/400.css";
 import "@fontsource/ibm-plex-sans-thai/500.css";
@@ -68,6 +70,7 @@ const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )ns_th
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [{ t, lang, brand }, viewer, flags] = await Promise.all([getT(), getViewer(), loadFlags()]);
   const profile = viewer.user ? await getProfile() : null;
+  if (viewer.user) { const uid = viewer.user.id; after(async () => { await trackEvent("signup", uid); await trackEvent("active", uid); }); }
   const items = visibleNav({ isAdmin: viewer.isAdmin });
   const disabled = items.filter((i) => i.flag && !flags[i.flag]).map((i) => i.key);
   const logoUrl = brandImageUrl("logo", brand);

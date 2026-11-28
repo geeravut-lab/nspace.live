@@ -11,7 +11,11 @@ export const getUser = cache(async (): Promise<User | null> => {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
   try {
     const { data } = await (await supabaseServer()).auth.getUser();
-    return data.user ?? null;
+    const u = data.user ?? null;
+    // ผู้ใช้ที่ถูกระงับ (ban) ถือเป็นไม่ได้ล็อกอินทันที — ไม่รอ JWT หมดอายุ
+    const banned = (u as (User & { banned_until?: string | null }) | null)?.banned_until;
+    if (u && banned && new Date(banned).getTime() > Date.now()) return null;
+    return u;
   } catch {
     return null;
   }

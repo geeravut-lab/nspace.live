@@ -60,6 +60,9 @@ export const NAV: readonly NavItem[] = [
   { key: "admin-avatar", href: "/admin/avatar", label: "navAdminAvatar", icon: "video", section: "admin", adminOnly: true },
   { key: "admin-feng-shui", href: "/admin/feng-shui", label: "navAdminFengShui", icon: "compass", section: "admin", adminOnly: true },
   { key: "admin-admins", href: "/admin/admins", label: "navAdminAdmins", icon: "users", section: "admin", adminOnly: true },
+  { key: "admin-users", href: "/admin/users", label: "navAdminUsers", icon: "users", section: "admin", adminOnly: true },
+  { key: "admin-audit", href: "/admin/audit", label: "navAdminAudit", icon: "shield", section: "admin", adminOnly: true },
+  { key: "admin-analytics", href: "/admin/analytics", label: "navAdminAnalytics", icon: "building", section: "admin", adminOnly: true },
   { key: "admin-flags", href: "/admin/flags", label: "navAdminFlags", icon: "toggle", section: "admin", adminOnly: true },
 ];
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit/server";
+import { trackEvent } from "@/lib/analytics/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { scamFlag } from "@/lib/chat/scam";
 import { cleanText, contactableListing, fail, isUuid, LEAD_STAGES, needStaff, needUser, notify, upsertLead, type LeadStage, type Result } from "@/lib/engage/server";
@@ -28,6 +29,7 @@ export async function startChatAction(listingId: string, body: string): Promise<
     if (!sent.ok) return sent;
     await upsertLead(l.id, l.owner_id, user.id, "chat", "new");
     await audit({ by: user.id, role: "customer", action: "listing.chat_start", entity: "conversations", entityId: conv.id, detail: { listing: l.id } });
+    await trackEvent("chat_started", user.id);
     revalidatePath("/messages");
     return { ok: true, conversationId: conv.id };
   } catch (e) {
@@ -86,6 +88,7 @@ export async function requestViewingAction(input: { listingId: string; kind: str
     await upsertLead(l.id, l.owner_id, user.id, "viewing", "viewing");
     await notify(l.owner_id, "viewing_requested", "/viewings", { slug: l.slug });
     await audit({ by: user.id, role: "customer", action: "viewing.request", entity: "viewings", entityId: ins.data[0].id, detail: { listing: l.id, kind: input.kind } });
+    await trackEvent("viewing_requested", user.id);
     revalidatePath("/viewings");
     return { ok: true, id: ins.data[0].id };
   } catch (e) {
@@ -178,6 +181,7 @@ export async function submitOfferAction(input: { listingId: string; offerType: s
     await upsertLead(l.id, l.owner_id, user.id, "offer", "offer");
     await notify(l.owner_id, "offer_received", "/owner/leads", { slug: l.slug });
     await audit({ by: user.id, role: "customer", action: "offer.submit", entity: "price_offers", entityId: ins.data[0].id, detail: { listing: l.id, type: input.offerType, amount } });
+    await trackEvent("offer_made", user.id);
     revalidatePath("/offers");
     return { ok: true, id: ins.data[0].id };
   } catch (e) {
@@ -317,6 +321,7 @@ export async function submitReviewAction(input: { viewingId: string; rating: num
     if (ins.error || ins.data?.length !== 1) throw ins.error ?? new Error("review_failed");
     await notify(v.owner_id, "review_received", null, { listing: v.listing_id, rating });
     await audit({ by: user.id, role: "customer", action: "listing.review", entity: "listing_reviews", entityId: ins.data[0].id, detail: { listing: v.listing_id, rating } });
+    await trackEvent("review_posted", user.id);
     revalidatePath("/viewings");
     return { ok: true };
   } catch (e) {
