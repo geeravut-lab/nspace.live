@@ -3,110 +3,30 @@ import { ArrowRight, BadgeCheck, Bot, Building2, Compass, Crown, Landmark, Refre
 import { getT } from "@/lib/i18n/server";
 import { brandImageUrl } from "@/lib/brand/brand";
 import type { Dict } from "@/lib/i18n/dict";
+import { parseSearchParams, searchListings } from "@/lib/listings/search";
+import { ListingCard } from "@/components/listings/ListingCard";
 
-type Sample = {
-  title: { th: string; en: string };
-  price: string;
-  meta: { th: string; en: string };
-  score: number;
-  parts: [number, number, number, number];
-  image: string;
-  alt: { th: string; en: string };
-  kind: "house" | "condo" | "villa";
-};
-
-// ข้อมูลตัวอย่างสำหรับพิสูจน์หน้าตา (เฟส 0) — ทรัพย์จริงเริ่มเฟส 2
-const SAMPLES: Sample[] = [
-  {
-    title: { th: "บ้านเดี่ยว 2 ชั้น นนทบุรี", en: "2-storey house, Nonthaburi" },
-    price: "฿4,290,000",
-    meta: { th: "56 ตร.ว. · 3 ห้องนอน · หันหน้าตะวันออกเฉียงใต้", en: "224 m² land · 3 bed · faces south-east" },
-    score: 92,
-    parts: [96, 90, 88, 94],
-    image: "/images/home/house.webp",
-    alt: { th: "บ้านเดี่ยวสองชั้นสไตล์โมเดิร์นพร้อมสวนเขตร้อน", en: "Two-storey modern detached house with a tropical garden" },
-    kind: "house",
-  },
-  {
-    title: { th: "คอนโดริมแม่น้ำ เจริญกรุง", en: "Riverside condo, Charoen Krung" },
-    price: "฿8,900,000",
-    meta: { th: "72 ตร.ม. · ชั้น 28 · วิวแม่น้ำ", en: "72 m² · 28th floor · river view" },
-    score: 86,
-    parts: [88, 84, 90, 82],
-    image: "/images/home/condo.webp",
-    alt: { th: "คอนโดสูงริมแม่น้ำเจ้าพระยาเวลาพระอาทิตย์ตก", en: "High-rise condominium on the Chao Phraya River at sunset" },
-    kind: "condo",
-  },
-  {
-    title: { th: "พูลวิลล่า เชิงทะเล ภูเก็ต", en: "Pool villa, Cherngtalay Phuket" },
-    price: "฿24,500,000",
-    meta: { th: "3 ห้องนอน · สระส่วนตัว · ลีสโฮลด์/ฟรีโฮลด์", en: "3 bed · private pool · lease/freehold" },
-    score: 81,
-    parts: [78, 85, 84, 80],
-    image: "/images/home/villa.webp",
-    alt: { th: "พูลวิลล่าส่วนตัวในภูเก็ตพร้อมสระว่ายน้ำ", en: "Private pool villa in Phuket with swimming pool" },
-    kind: "villa",
-  },
-];
-
-function ScoreRing({ value, label }: { value: number; label: string }) {
+/** ประกาศแนะนำ: ข้อมูลจริงจากฐานข้อมูล (Boost ขึ้นก่อน แล้วเรียงตามล่าสุด) — ไม่มีประกาศ = ไม่แสดงส่วนนี้ */
+async function FeaturedReal({ t, lang }: { t: Dict; lang: "th" | "en" }) {
+  const { items } = await searchListings(parseSearchParams({}), lang, null);
+  const cards = items.slice(0, 6);
+  if (cards.length === 0) return null;
   return (
-    <div
-      className="grid size-[84px] shrink-0 place-items-center rounded-full"
-      style={{ background: `conic-gradient(var(--c-primary) ${value}%, var(--c-primary-soft) 0)` }}
-      aria-label={`${label} ${value}`}
-    >
-      <div className="grid size-[68px] place-items-center rounded-full bg-surface text-center leading-none">
-        <span>
-          <b className="block font-display text-[28px] font-bold text-ink">{value}</b>
-          <span className="text-[7px] font-semibold tracking-wider text-muted">{label}</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function SampleCard({ s, t, lang }: { s: Sample; t: Dict; lang: "th" | "en" }) {
-  const labels = [t.scoreDirection, t.scoreElement, t.scoreLocation, t.scoreInterior];
-  return (
-    <article className="card overflow-hidden transition-transform duration-500 hover:-translate-y-1">
-      <div className="relative h-52 overflow-hidden bg-navy">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={s.image} alt={s.alt[lang]} width={960} height={540} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
-        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-gold/60 bg-navy/85 px-2.5 py-1 text-[11px] text-gold-light">
-            <BadgeCheck aria-hidden className="size-3.5" /> {t.badgeTitleVerified}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-gold/60 bg-navy/85 px-2.5 py-1 text-[11px] text-gold-light">
-            <ShieldCheck aria-hidden className="size-3.5" /> {t.badgeOwnerVerified}
-          </span>
+    <section className="pb-12 md:pb-16" data-testid="home-featured">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="gold-rule font-display text-3xl font-semibold md:text-4xl">{t.featuredTitle}</h2>
+          <p className="mt-3 text-muted">{t.featuredSubtitle}</p>
         </div>
-        <span className="absolute right-3 top-3 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-semibold text-on-navy-muted">{t.sample}</span>
+        <Link href="/search" className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary">
+          {t.navSearch} <ArrowRight aria-hidden className="size-4" />
+        </Link>
       </div>
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-semibold">{s.title[lang]}</h3>
-            <p className="font-display text-3xl font-bold text-ink">{s.price}</p>
-            <p className="text-sm text-muted">{s.meta[lang]}</p>
-          </div>
-          <ScoreRing value={s.score} label={t.matchScore} />
-        </div>
-        <ul className="mt-4 space-y-2.5">
-          {s.parts.map((v, i) => (
-            <li key={i} className="text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted">{labels[i]}</span>
-                <b>{v}</b>
-              </div>
-              <div className="mt-1 h-1.5 rounded-full bg-primary-soft">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${v}%` }} />
-              </div>
-            </li>
-          ))}
-        </ul>
+      <div className="mt-7 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {cards.map((c) => <ListingCard key={c.id} c={c} t={t} lang={lang} signedIn={false} favorite={false} returnTo="/" />)}
       </div>
-    </article>
+      <p className="mt-4 text-xs text-muted">{t.disclaimerFengShui}</p>
+    </section>
   );
 }
 
@@ -191,24 +111,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* ───────── Featured (sample) ───────── */}
-        <section className="pb-12 md:pb-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="gold-rule font-display text-3xl font-semibold md:text-4xl">{t.featuredTitle}</h2>
-              <p className="mt-3 text-muted">{t.featuredSubtitle}</p>
-            </div>
-            <Link href="/search" className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary">
-              {t.navSearch} <ArrowRight aria-hidden className="size-4" />
-            </Link>
-          </div>
-          <div className="mt-7 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {SAMPLES.map((s) => (
-              <SampleCard key={s.kind} s={s} t={t} lang={lang} />
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-muted">{t.sampleImagesNote} {t.disclaimerFengShui}</p>
-        </section>
+        <FeaturedReal t={t} lang={lang} />
       </div>
 
       {/* ───────── How matching works ───────── */}
