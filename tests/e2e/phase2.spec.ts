@@ -210,7 +210,7 @@ test("owner lists a house end-to-end, admin approves, public can find and view i
     await expect(anon.getByTestId("embeds").locator("iframe")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
     expect(await anon.locator('script[type="application/ld+json"]').first().evaluate((e) => e.textContent)).toContain("RealEstateListing");
     await expect(anon.locator('meta[property="og:image"]')).toHaveAttribute("content", /listing-media/);
-    await expect(anon.getByTestId("contact-soon")).toBeVisible();
+    await expect(anon.getByTestId("contact-signin")).toBeVisible();
     // ข้อมูลส่วนตัวไม่รั่วออกหน้าสาธารณะ/ API สาธารณะ
     const html = await anon.content();
     expect(html).not.toContain("100.512345");

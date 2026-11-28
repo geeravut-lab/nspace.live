@@ -376,6 +376,22 @@ export function ListingEditor(p: Props) {
                 </Field>
               )}
             </div>
+            <section className="rounded-2xl border border-line p-4" data-testid="living-fields">
+              <h3 className="font-serif text-lg font-semibold">{t.pls_title}</h3>
+              <p className="mt-1 text-xs text-muted">{t.pls_desc}</p>
+              <div className="mt-3 grid gap-4 md:grid-cols-2">
+                <Field label={t.f_flood}>
+                  <select value={form.flood_risk} onChange={(e) => set("flood_risk", e.target.value)} className="field mt-1" data-testid="f-flood"><option value="">{t.wiz_none}</option>{(["none", "minor", "major", "unknown"] as const).map((x) => <option key={x} value={x}>{t[`flood_${x}` as const]}</option>)}</select>
+                </Field>
+                <Field label={t.f_noise}>
+                  <select value={form.noise_level} onChange={(e) => set("noise_level", e.target.value)} className="field mt-1" data-testid="f-noise"><option value="">{t.wiz_none}</option>{(["quiet", "moderate", "loud"] as const).map((x) => <option key={x} value={x}>{t[`noise_${x}` as const]}</option>)}</select>
+                </Field>
+                <Field label={t.f_condition}>
+                  <select value={form.building_condition} onChange={(e) => set("building_condition", e.target.value)} className="field mt-1" data-testid="f-condition"><option value="">{t.wiz_none}</option>{(["new", "good", "fair", "needs_repair"] as const).map((x) => <option key={x} value={x}>{t[`cond_${x}` as const]}</option>)}</select>
+                </Field>
+                <NumField label={t.f_fee} value={form.monthly_fee_thb} onChange={(v) => set("monthly_fee_thb", v)} testId="f-fee" />
+              </div>
+            </section>
             <FengShuiFields t={t} lang={p.lang} showShape={form.property_type === "land" || hasField(form.property_type, "land_area_sqw")}
               value={{ facing_deg: form.facing_deg, facing_source: form.facing_source, land_shape: form.land_shape, fs_flags: form.fs_flags, fs_flags_remedied: form.fs_flags_remedied }}
               onChange={setFs} />

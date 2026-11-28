@@ -26,7 +26,7 @@ export function ListingCard({
   const sold = c.status === "sold" || c.status === "rented" || c.status === "reserved";
   return (
     <article className="card group relative overflow-hidden transition-transform duration-500 hover:-translate-y-1" data-testid="listing-card" data-slug={c.slug}>
-      <Link href={`${hrefBase}/${c.slug}`} className="block" aria-label={c.title}>
+      <Link href={`${hrefBase}/${c.slug}`} className="block">
         <div className="relative aspect-[3/2] overflow-hidden bg-navy">
           {c.cover ? (
             // eslint-disable-next-line @next/next/no-img-element

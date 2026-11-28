@@ -14,6 +14,7 @@ export type ListingRow = {
   year_built: number | null; year_renovated: number | null; furnished: "unfurnished" | "partly" | "fully" | null;
   tenure: "freehold" | "leasehold" | "condo_unit" | "other" | null; foreign_quota: boolean | null;
   amenities: string[]; attributes: Record<string, unknown>;
+  title_verified_at: string | null; flood_risk: string | null; noise_level: string | null; building_condition: string | null; monthly_fee_thb: number | null;
   land_shape: string | null; fs_flags: string[]; fs_flags_remedied: string[]; facing_source: string | null;
   min_sale_thb: number | null; min_rent_thb: number | null;
   created_at: string; updated_at: string;

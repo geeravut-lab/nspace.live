@@ -12,6 +12,7 @@ export type Form = {
   facing_deg: string; year_built: string; year_renovated: string;
   furnished: string; tenure: string; foreign_quota: "" | "yes" | "no"; amenities: string[];
   title_th: string; title_en: string; description_th: string; description_en: string;
+  flood_risk: string; noise_level: string; building_condition: string; monthly_fee_thb: string;
   land_shape: string; fs_flags: string[]; fs_flags_remedied: string[]; facing_source: string;
 };
 
@@ -36,6 +37,7 @@ export function formFromListing(l: ListingRow, p: PrivateRow | null): Form {
     year_built: s(l.year_built), year_renovated: s(l.year_renovated),
     furnished: s(l.furnished), tenure: s(l.tenure), foreign_quota: l.foreign_quota == null ? "" : l.foreign_quota ? "yes" : "no",
     amenities: l.amenities ?? [],
+    flood_risk: s(l.flood_risk), noise_level: s(l.noise_level), building_condition: s(l.building_condition), monthly_fee_thb: s(l.monthly_fee_thb),
     land_shape: s(l.land_shape), fs_flags: l.fs_flags ?? [], fs_flags_remedied: l.fs_flags_remedied ?? [], facing_source: s(l.facing_source),
     title_th: s(l.title_th), title_en: s(l.title_en), description_th: s(l.description_th), description_en: s(l.description_en),
   };
@@ -66,6 +68,8 @@ export function toPatch(f: Form): ListingPatch {
     furnished: (txt(f.furnished) as ListingPatch["furnished"]) ?? null, tenure: (txt(f.tenure) as ListingPatch["tenure"]) ?? null,
     foreign_quota: f.foreign_quota === "" ? null : f.foreign_quota === "yes",
     amenities: f.amenities as ListingPatch["amenities"],
+    flood_risk: (txt(f.flood_risk) as ListingPatch["flood_risk"]) ?? null, noise_level: (txt(f.noise_level) as ListingPatch["noise_level"]) ?? null,
+    building_condition: (txt(f.building_condition) as ListingPatch["building_condition"]) ?? null, monthly_fee_thb: num(f.monthly_fee_thb),
     land_shape: (txt(f.land_shape) as ListingPatch["land_shape"]) ?? null, fs_flags: f.fs_flags, fs_flags_remedied: f.fs_flags_remedied.filter((id) => f.fs_flags.includes(id)),
     facing_source: (txt(f.facing_source) as ListingPatch["facing_source"]) ?? null,
     title_th: txt(f.title_th), title_en: txt(f.title_en), description_th: txt(f.description_th), description_en: txt(f.description_en),

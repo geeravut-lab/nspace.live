@@ -20,6 +20,14 @@ import { ListingCard } from "@/components/listings/ListingCard";
 import { MapViewLazy } from "@/components/listings/MapLazy";
 import { FengShuiPanel } from "@/components/listings/FengShuiPanel";
 import { attachMatch, matchReport } from "@/lib/fengshui/match";
+import { ContactPanel } from "@/components/listings/ContactPanel";
+import { TrustBadgesView } from "@/components/listings/TrustBadges";
+import { LivingPanel } from "@/components/listings/LivingPanel";
+import { LivingBurden } from "@/components/listings/LivingBurden";
+import { badgesForListing } from "@/lib/trust/server";
+import { getSurroundings } from "@/lib/living/server";
+import { livingScore, type LivingInput } from "@/lib/living/score";
+import { loadRates } from "@/lib/calc/server";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nspace.live";
 
@@ -54,11 +62,22 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const images = imageUrls(d.media);
   const embeds = d.media.filter((m) => (m.kind === "video" || m.kind === "tour360") && m.url).map((m) => ({ id: m.id, kind: m.kind as "video" | "tour360", url: m.url! }));
   const place = [l.subdistrict, l.district, provinceName(l.province, lang)].filter(Boolean).join(", ");
-  const [similarRaw, fav, report] = await Promise.all([
+  const [similarRaw, fav, report, badges, surroundings, rates, reviewsRes] = await Promise.all([
     getSimilar(l, lang),
     user ? (await supabaseServer()).from("favorites").select("listing_id").eq("listing_id", l.id).maybeSingle().then((r) => Boolean(r.data)) : Promise.resolve(false),
     matchReport(l.id, user?.id ?? null),
+    badgesForListing(l),
+    isLive ? getSurroundings(l.id, l.lat, l.lng) : Promise.resolve(null),
+    loadRates(),
+    (await supabaseServer()).from("listing_reviews").select("rating, comment, created_at").eq("listing_id", l.id).eq("status", "published").order("created_at", { ascending: false }).limit(20),
   ]);
+  const reviews = reviewsRes.data ?? [];
+  const avgRating = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
+  const livingBase: LivingInput = {
+    surroundings, floodRisk: (l.flood_risk as LivingInput["floodRisk"]) ?? null, noise: (l.noise_level as LivingInput["noise"]) ?? null, condition: (l.building_condition as LivingInput["condition"]) ?? null,
+  };
+  const living = livingScore(livingBase);
+  const salePrice = d.offers.find((o) => o.offer_type === "sale")?.price_thb ?? null;
   const similar = await attachMatch(similarRaw, user?.id ?? null);
 
   const mainOffer = pickDisplayOffer(d.offers);
@@ -113,6 +132,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
             {place && <p className="mt-2 flex items-center gap-1.5 text-muted"><MapPin aria-hidden className="size-4" />{place}{l.project_name ? ` · ${l.project_name}` : ""}</p>}
           </header>
 
+          <TrustBadgesView t={t} lang={lang} b={badges} />
+
           <OfferTabs offers={d.offers} t={t} lang={lang} hiddenNote={!isLive || user?.id === l.owner_id} />
 
           {facts.length > 0 && (
@@ -140,6 +161,12 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
           {report?.hasData && <FengShuiPanel t={t} lang={lang} slug={l.slug} result={report.result} personal={report.personal} signedIn={Boolean(user)} />}
 
+          {isLive && (
+            <LivingPanel t={t} result={living} s={surroundings}>
+              {salePrice != null && <LivingBurden t={t} base={livingBase} price={Number(salePrice)} rate={rates.default_interest_pct} />}
+            </LivingPanel>
+          )}
+
           <EmbedTabs items={embeds} t={t} />
 
           {l.lat != null && l.lng != null && (
@@ -160,6 +187,15 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               </table>
             </section>
           )}
+          <section aria-labelledby="rv-h" data-testid="reviews">
+            <h2 id="rv-h" className="gold-rule font-display text-2xl font-semibold">{t.rv_title}</h2>
+            {reviews.length === 0 ? <p className="mt-5 text-sm text-muted" data-testid="rv-none">{t.rv_none}</p> : (
+              <>
+                <p className="mt-5 text-sm">{t.rv_avg}: <b data-testid="rv-avg">{avgRating!.toFixed(1)}</b> / 5 ({reviews.length})</p>
+                <ul className="mt-3 space-y-3">{reviews.map((r, k) => <li key={k} className="rounded-2xl border border-line p-3 text-sm" data-testid="review"><span aria-label={`${r.rating}/5`}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>{r.comment && <p className="mt-1">{r.comment}</p>}</li>)}</ul>
+              </>
+            )}
+          </section>
           <p className="text-xs text-muted">{t.d_disclaimer}</p>
         </div>
 
@@ -167,7 +203,10 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           <div className="card p-5">
             {mainOffer && <p className="font-display text-3xl font-bold">{priceLabel(mainOffer, lang, units(t))}</p>}
             <h2 className="mt-3 font-semibold">{t.d_contact_title}</h2>
-            <p className="mt-1 text-sm text-muted" data-testid="contact-soon">{t.d_contact_soon}</p>
+            <div className="mt-3">
+              <ContactPanel t={t} listingId={l.id} slug={l.slug} signedIn={Boolean(user)} isOwner={user?.id === l.owner_id} open={["published", "reserved"].includes(l.status) && !l.deleted_at}
+                offerTypes={d.offers.filter((o) => o.offer_type !== "rent_short").map((o) => o.offer_type)} />
+            </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {isLive && <FavoriteButton listingId={l.id} initial={fav} signedIn={Boolean(user)} t={t} variant="full" returnTo={`/p/${l.slug}`} />}
               {isLive && <CompareButton listingId={l.id} t={t} variant="full" />}
