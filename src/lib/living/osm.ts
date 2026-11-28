@@ -62,11 +62,15 @@ export async function fetchSurroundings(lat: number, lng: number, timeoutMs = 15
       method: "POST", body: new URLSearchParams({ data: overpassQuery(lat, lng) }), signal: ctrl.signal, cache: "no-store",
       headers: { "User-Agent": "NSpace.live/1.0 (property portal)", Accept: "application/json" },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error("[osm] overpass status", res.status);
+      return null;
+    }
     const json = (await res.json()) as { elements?: OsmElement[] };
     if (!Array.isArray(json.elements)) return null;
     return summarize({ lat, lng }, json.elements);
-  } catch {
+  } catch (e) {
+    console.error("[osm] overpass failed:", (e as Error)?.message);
     return null;
   } finally {
     clearTimeout(timer);
