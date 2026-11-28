@@ -1,5 +1,8 @@
 // Schema ตรวจข้อมูลที่ผู้ใช้ส่งมา (zod) + ตรวจความพร้อมก่อนส่งตรวจ — ฟังก์ชันบริสุทธิ์
 import { z } from "zod";
+
+// CSP ไม่อนุญาต eval: ปิดการคอมไพล์ schema ด้วย new Function (ไม่ได้ลดความถูกต้อง แค่ช้าลงเล็กน้อย)
+z.config({ jitless: true });
 import { AMENITIES, FURNISHED, MAX_IMAGES, MIN_IMAGES_TO_SUBMIT, OFFER_TYPES, PROPERTY_TYPES, SOURCE_TYPES, TENURES, hasField, type PropertyType } from "./constants";
 import { checkOffer, type LegalConfig, type OfferInput, DEFAULT_LEGAL } from "./legal";
 import { FLAG_BY_ID, LAND_SHAPES } from "@/lib/fengshui/data";

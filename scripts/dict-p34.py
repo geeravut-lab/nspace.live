@@ -120,7 +120,7 @@ many([
  ("adm_fs_test","ทดสอบเรียก","Test call"),
  ("adm_fs_test_ok","เรียกสำเร็จ ได้คะแนน","Call succeeded, score"),
  ("adm_fs_flag_off","หมายเหตุ: สวิตช์ “เรียกระบบฮวงจุ้ยภายนอก” ในหน้าฟีเจอร์ปิดอยู่ จึงยังไม่เรียกจริง","Note: the “external feng shui provider” flag is off, so no real calls are made."),
- ("adm_fs_pii_off","ยังไม่ได้ตั้งค่า PII_ENC_KEY บนเซิร์ฟเวอร์ — เก็บ API key และโปรไฟล์ผู้ซื้อไม่ได้","PII_ENC_KEY is not set on the server — API keys and buyer profiles cannot be stored."),
+ ("adm_fs_pii_off","ยังไม่ได้ตั้งกุญแจเข้ารหัสข้อมูลส่วนบุคคลบนเซิร์ฟเวอร์ — เก็บ API key และโปรไฟล์ผู้ซื้อไม่ได้","The personal-data encryption key is not set on the server — API keys and buyer profiles cannot be stored."),
  ("adm_fs_external","ผลจากผู้ให้บริการภายนอก","External provider result"),
  ("adm_fs_external_cached","(จากแคช)","(cached)"),
  ("err_endpoint_invalid","Endpoint ต้องเป็น https ชื่อโดเมนสาธารณะ ไม่ใช่ IP/localhost/พอร์ต","Endpoint must be an https public domain — no IP, localhost or port."),

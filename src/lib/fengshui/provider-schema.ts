@@ -1,5 +1,8 @@
 // สัญญา (contract) ของผู้ให้บริการฮวงจุ้ยภายนอก — ฟังก์ชันบริสุทธิ์ ใช้ทั้ง server/test
 import { z } from "zod";
+
+// CSP ไม่อนุญาต eval: ปิดการคอมไพล์ schema ด้วย new Function (ไม่ได้ลดความถูกต้อง แค่ช้าลงเล็กน้อย)
+z.config({ jitless: true });
 import { DISCLAIMER } from "./data";
 import { SCHEMA, gradeOf, type FengShuiResult } from "./engine";
 

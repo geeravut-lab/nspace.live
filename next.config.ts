@@ -1,6 +1,29 @@
 import type { NextConfig } from "next";
 
+/** CSP: สคริปต์/สไตล์ inline ของ Next ต้องใช้ 'unsafe-inline' (ไม่มี eval) · รูปจาก Supabase Storage + ไทล์ OSM · frame เฉพาะ https (URL ตรวจ allow-list ในโค้ดก่อนฝัง) */
+const supa = "https://*.supabase.co";
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${supa} https://tile.openstreetmap.org https://*.tile.openstreetmap.org`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${supa} wss://*.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org`,
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  "frame-src https:",
+  "media-src 'self' blob: https:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
