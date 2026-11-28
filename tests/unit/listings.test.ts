@@ -33,8 +33,8 @@ describe("type-specific fields", () => {
     expect(hasField("house", "foreign_quota")).toBe(false);
     for (const t of PROPERTY_TYPES) expect(fieldsFor(t).length).toBeGreaterThan(0);
   });
-  it("buy and rent offer types never overlap and cover every offer type", () => {
-    const all = [...MODE_OFFERS.buy, ...MODE_OFFERS.rent];
+  it("buy, rent and invest offer types never overlap and cover every offer type", () => {
+    const all = [...MODE_OFFERS.buy, ...MODE_OFFERS.rent, ...MODE_OFFERS.invest];
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual([...OFFER_TYPES].sort());
   });
