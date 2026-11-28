@@ -1,6 +1,6 @@
 # NSpace.live — แผนสร้างระบบทั้งหมดทุกเฟส (รออนุมัติก่อนเขียนโค้ด)
 
-> สถานะ: **ร่าง v2 — รออนุมัติจากเจ้าของ** (2026-11-28)
+> สถานะ: **v2 — อนุมัติแล้ว (2026-11-28)** · เฟสปัจจุบัน: **เฟส 0**
 > v2: เพิ่มฟีเจอร์จากไฟล์ไอเดีย `docs/Initial Idea/*` (ข้อ 4.H), ธีมสีจากโลโก้จริง (ข้อ 5.2), ไฟล์โลโก้/favicon (ข้อ 5.4), จัดลำดับเฟสใหม่ให้ AI Feng Shui Matching เป็นเฟส 3
 > ห้ามเริ่มเขียนโค้ดของเฟสใดจนกว่าเจ้าของจะอนุมัติแผนนี้ (หรืออนุมัติเป็นรายเฟส)
 > เอกสารที่เกี่ยวข้อง: [Knowledge-Index.md](./Knowledge-Index.md) · [FENG-SHUI-KNOWLEDGE.md](./FENG-SHUI-KNOWLEDGE.md) · [SSO-Aivora-Supabase.md](./SSO-Aivora-Supabase.md) · กฎการทำงาน [`/CLAUDE.md`](../CLAUDE.md)
@@ -22,6 +22,17 @@ NSpace.live คือ **Innovative Portal Platform สำหรับบริ�
 
 ใช้ **Next.js (App Router) + Supabase (Auth/DB/Storage/Realtime — region Tokyo) + Vercel (deploy production อย่างเดียว)**
 แบ่งงานเป็น **10 เฟส (เฟส 0–9)** ทุกเฟสจบด้วยการ deploy ขึ้น production ที่ใช้งานได้จริงและทดสอบเองครบก่อนรายงาน
+
+
+### 0.1 คำจำกัดความของ NSpace (ใช้บนการ์ด Aivora Launcher / หน้าเกี่ยวกับ / สโตร์)
+
+**ไทย**
+> NSpace คือแพลตฟอร์มอสังหาริมทรัพย์ที่ช่วยให้คุณค้นหา ซื้อ เช่า และลงทุนได้ครบในที่เดียว ด้วย AI Feng Shui Matching ที่จัดอันดับบ้านและคอนโดตามดวงและความต้องการของคุณเอง พร้อมอธิบายเหตุผลเป็นภาษาคน มั่นใจได้เพราะทรัพย์ผ่านการตรวจโฉนดและยืนยันตัวตนเจ้าของก่อนติดป้าย ประกาศสดใหม่เสมอ มีผู้ช่วย AI และอวตารตอบคำถามได้ตลอดเวลา นัดชมและรับแจ้งเตือนผ่าน LINE ได้ทันที ทั้งบ้านมือสอง ทรัพย์ธนาคาร และโครงการใหม่
+
+**English**
+> NSpace is a property platform that lets you search, buy, rent and invest in one place. Its AI Feng Shui Matching ranks homes and condos by your own birth chart and needs, and explains why in plain language. Buy with confidence: title deeds and owners are verified before a badge appears, listings stay fresh, and an AI assistant and avatar answer questions any time — with viewings and alerts straight to LINE, across resale homes, bank-owned assets and new projects.
+
+**บรรทัดเดียว (สโลแกนขยาย)** — ไทย: "หาบ้านที่ใช่ และสอดคล้องกับดวงของคุณ" · English: "Find the right home — in harmony with you." · แท็กไลน์โลโก้: **Live · Space · Invest**
 
 ---
 
@@ -469,3 +480,23 @@ Supabase triggers ─► live_ping(topic) ─► Realtime ─► router.refresh(
 7. ไฟล์ไอเดียกล่าวถึง "ต่อยอดแอปดูดวงที่กำลังพัฒนาอยู่" — **ระบบฮวงจุ้ยภายนอกในข้อ 4C คือแอปดูดวงของคุณเองใช่ไหม?** ถ้าใช่ ขอ URL/เอกสาร API (แนะนำให้เป็น provider ตัวแรก)
 8. ธีมสี: **กรมท่า+ทองจากโลโก้ และเขียวมรกตเป็นสีปุ่ม/เมนูที่เปิดอยู่** (แนะนำ — ตามตัวอย่าง `docs/design/brand-preview.html`) หรือเปลี่ยนเป็นเขียวทั้งระบบ/กรมท่าทั้งระบบ?
 9. ขอบเขตทรัพย์: **ทุกประเภท (ใหม่ + มือสอง + ทรัพย์ธนาคาร) โดยเน้นมือสองในการตลาด** (แนะนำ) หรือเฉพาะมือสองตามไฟล์ไอเดีย?
+
+---
+
+## 15. คำตอบของเจ้าของ (บันทึกเมื่ออนุมัติ v2 — 2026-11-28)
+
+| ข้อ | การตัดสินใจ |
+| --- | --- |
+| 1 Stack | **Next.js 16** (App Router) |
+| 2 เช่าระยะสั้น 2–4 สัปดาห์ | **เปิดเฉพาะทรัพย์ที่มีใบอนุญาตโรงแรม/เลขรับแจ้งที่ตรวจแล้ว** |
+| 3 ภาษา | **ไทย + อังกฤษตั้งแต่เฟส 0**, ภาษาจีนในเฟส 9 |
+| 4 โดเมนหลัก | **`nspace.live`** (www → redirect มา apex) |
+| 5 แผนที่ | **OpenStreetMap** (MapLibre) |
+| 6 ผู้ลงประกาศ | **เจ้าของ / นายหน้าที่ยืนยันแล้ว / แอดมิน-ทีม NSpace** — **แอดมินเปิด/ปิดสิทธิ์ลงประกาศของ "เจ้าของ" และ "นายหน้าที่ยืนยันแล้ว" ได้แยกกัน** (สวิตช์ `listing_by_owner`, `listing_by_agent` — ตรวจที่ server ทุก action; แอดมิน/ทีมลงได้เสมอ) |
+| 7 ระบบฮวงจุ้ยภายนอก | **แอปดูดวงของเจ้าของเอง (กำลังพัฒนา ยังไม่เสร็จ)** → เฟส 3 ทำ adapter `generic-http` + สัญญา API (`feng-shui-result.v1`) ไว้ให้แอปดูดวงมาเชื่อม; ระหว่างนี้ใช้เครื่องในตัวเป็นหลัก |
+| 8 ธีมสี | **กรมท่า + ทองจากโลโก้, เขียวมรกตเป็นสีปุ่ม/เมนูที่เปิดอยู่** |
+| 9 ขอบเขตทรัพย์ | **ทุกประเภท (ใหม่ + มือสอง + ทรัพย์ธนาคาร) เน้นมือสองในการตลาด** |
+| 10 อนุมัติ | **อนุมัติแผน v2 — เริ่มเฟส 0** |
+| 11 Deploy | **production เท่านั้น ไม่มี preview** |
+| 12 ทดสอบ | **ทดสอบเองทั้งหมดบน Supabase ของ NSpace** |
+| 13 รายงาน | **จบทุก prompt แสดงขั้นตอนถัดไปของเฟสปัจจุบัน/เฟสถัดไป** |

@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+/* ───────────── NSpace design tokens (ไฟล์เดียวที่มีค่า hex) ─────────────
+   ธีม: กรมท่า + ทอง (จากโลโก้) · เขียวมรกต = สีใช้งาน (ปุ่มหลัก/เมนูที่เปิดอยู่)
+   ดู docs/NSPACE-PLAN.md ข้อ 5.2 */
+:root {
+  --c-navy: #0f2a3f;
+  --c-navy-deep: #0b1f2f;
+  --c-primary: #0f5c4a;
+  --c-primary-hover: #1e7a61;
+  --c-primary-soft: #e3eee9;
+  --c-on-primary: #ffffff;
+  --c-gold: #d4af61;
+  --c-gold-light: #f3de9c;
+  --c-gold-deep: #a8843f;
+  --c-gold-ink: #8a6a2f;
+  --c-bg: #faf7f0;
+  --c-surface: #ffffff;
+  --c-surface-2: #f3efe5;
+  --c-ink: #13202b;
+  --c-muted: #5b6670;
+  --c-line: #e7e1d3;
+  --c-danger: #b4412f;
+  --c-success: #2e7d4f;
+  --c-warning: #b7791f;
+  --c-on-navy: #faf7f0;
+  --c-on-navy-muted: #c9d3db;
+  --shadow-card: 0 12px 32px -18px rgb(15 42 63 / 0.35);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --c-primary: #3fa383;
+  --c-primary-hover: #52b494;
+  --c-primary-soft: #123a30;
+  --c-on-primary: #0b1f2f;
+  --c-gold-ink: #e9c97a;
+  --c-bg: #0b1f2f;
+  --c-surface: #12304a;
+  --c-surface-2: #163a57;
+  --c-ink: #e6eef0;
+  --c-muted: #9fb0bc;
+  --c-line: #24435c;
+  --c-danger: #f08a78;
+  --c-success: #6fcf97;
+  --c-warning: #f2c46d;
+  --shadow-card: 0 12px 32px -18px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-navy: var(--c-navy);
+  --color-navy-deep: var(--c-navy-deep);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-on-primary: var(--c-on-primary);
+  --color-gold: var(--c-gold);
+  --color-gold-light: var(--c-gold-light);
+  --color-gold-deep: var(--c-gold-deep);
+  --color-gold-ink: var(--c-gold-ink);
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-danger: var(--c-danger);
+  --color-success: var(--c-success);
+  --color-warning: var(--c-warning);
+  --color-on-navy: var(--c-on-navy);
+  --color-on-navy-muted: var(--c-on-navy-muted);
+  --font-sans: "Inter Variable", "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", "Noto Serif Thai", ui-serif, Georgia, serif;
+  --shadow-card: var(--shadow-card);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--font-sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { line-height: 1.25; }
+  :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; border-radius: 6px; }
+  input, select, textarea { font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .gold-text {
+    background: linear-gradient(135deg, var(--c-gold-light) 0%, var(--c-gold) 45%, var(--c-gold-deep) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .gold-bg { background: linear-gradient(135deg, var(--c-gold-light) 0%, var(--c-gold) 45%, var(--c-gold-deep) 100%); }
+  .gold-rule::after {
+    content: ""; display: block; width: 56px; height: 2px; margin-top: 10px;
+    background: linear-gradient(90deg, var(--c-gold-light), var(--c-gold-deep));
+  }
+  .navy-hero {
+    background: radial-gradient(1100px 520px at 75% -10%, #17405f 0%, var(--c-navy) 55%, var(--c-navy-deep) 100%);
+    color: var(--c-on-navy);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 44px; padding: 0.55rem 1.25rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
+    transition: background-color .2s, transform .2s, box-shadow .2s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--c-primary); color: var(--c-on-primary); }
+  .btn-primary:hover { background: var(--c-primary-hover); }
+  .btn-gold { color: var(--c-navy); }
+  .btn-soft { background: var(--c-primary-soft); color: var(--c-primary); }
+  .btn-ghost { background: transparent; color: var(--c-ink); border: 1px solid var(--c-line); }
+  .card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 20px; box-shadow: var(--shadow-card); }
+  .field {
+    width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--c-line);
+    background: var(--c-surface); color: var(--c-ink); padding: 0.55rem 0.9rem;
+  }
+  .field:focus { outline: 3px solid var(--c-primary); outline-offset: 0; border-color: transparent; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ───────────── ตัวบอก "กำลังทำงาน" (BusyFeedback) ─────────────
+   ปุ่ม/ลิงก์ที่เพิ่งกดและงานยังไม่เสร็จ: กดซ้ำไม่ได้ + spinner ทับ */
+[data-busy="true"] { position: relative; pointer-events: none !important; cursor: progress; }
+[data-busy="true"] > * { opacity: 0.35; }
+[data-busy="true"]::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 999px; border: 2px solid currentColor; border-right-color: transparent;
+  animation: ns-spin .7s linear infinite; opacity: .9;
+}
+@keyframes ns-spin { to { transform: rotate(360deg); } }
+.ns-spinner {
+  display: inline-block; width: 1.1em; height: 1.1em; border-radius: 999px;
+  border: 2px solid currentColor; border-right-color: transparent; animation: ns-spin .7s linear infinite;
+}
+@keyframes ns-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.ns-progress { animation: ns-progress 1.1s ease-in-out infinite; }
+@keyframes ns-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ns-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ns-pulse-mark { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }

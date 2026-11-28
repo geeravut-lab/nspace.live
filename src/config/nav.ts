@@ -1,0 +1,85 @@
+// เมนูชุดเดียวของทั้งระบบ → sidebar (desktop) · แถบล่าง + แผ่น "เพิ่มเติม" (มือถือ)
+// ดู docs/NAVIGATION-KNOWLEDGE.md
+import type { DictKey } from "@/lib/i18n/dict";
+import type { FeatureFlag } from "@/lib/flags/flags";
+
+export type NavIcon =
+  | "home" | "search" | "compass" | "heart" | "message" | "calendar" | "bell" | "plus" | "building"
+  | "scale" | "calculator" | "video" | "user" | "download" | "shield" | "palette" | "toggle" | "login";
+
+export type NavSection = "explore" | "mine" | "app" | "admin";
+
+export type NavItem = {
+  key: string;
+  href: string;
+  label: DictKey;
+  icon: NavIcon;
+  section: NavSection;
+  /** ลำดับในแถบล่างมือถือ (มีค่า = เมนูหลัก) */
+  primary?: number;
+  adminOnly?: boolean;
+  signedInOnly?: boolean;
+  flag?: FeatureFlag;
+};
+
+export const NAV: readonly NavItem[] = [
+  { key: "home", href: "/", label: "navHome", icon: "home", section: "explore", primary: 1 },
+  { key: "search", href: "/search", label: "navSearch", icon: "search", section: "explore", primary: 2 },
+  { key: "match", href: "/match", label: "navMatch", icon: "compass", section: "explore", primary: 3, flag: "feng_shui" },
+  { key: "saved", href: "/saved", label: "navSaved", icon: "heart", section: "mine", primary: 4 },
+  { key: "compare", href: "/compare", label: "navCompare", icon: "scale", section: "explore" },
+  { key: "calculators", href: "/calculators", label: "navCalculators", icon: "calculator", section: "explore" },
+  { key: "live", href: "/live", label: "navLive", icon: "video", section: "explore", flag: "avatar_live" },
+  { key: "viewings", href: "/viewings", label: "navViewings", icon: "calendar", section: "mine" },
+  { key: "messages", href: "/messages", label: "navMessages", icon: "message", section: "mine" },
+  { key: "notifications", href: "/notifications", label: "navNotifications", icon: "bell", section: "mine" },
+  { key: "owner", href: "/owner", label: "navMyListings", icon: "building", section: "mine" },
+  { key: "owner-new", href: "/owner/new", label: "navListProperty", icon: "plus", section: "mine" },
+  { key: "account", href: "/account", label: "navAccount", icon: "user", section: "app" },
+  { key: "install", href: "/install", label: "navInstall", icon: "download", section: "app" },
+  { key: "admin", href: "/admin", label: "navAdminHome", icon: "shield", section: "admin", adminOnly: true },
+  { key: "admin-branding", href: "/admin/branding", label: "navAdminBranding", icon: "palette", section: "admin", adminOnly: true },
+  { key: "admin-flags", href: "/admin/flags", label: "navAdminFlags", icon: "toggle", section: "admin", adminOnly: true },
+];
+
+export const SECTION_LABEL: Record<NavSection, DictKey> = {
+  explore: "navSectionExplore",
+  mine: "navSectionMine",
+  app: "navSectionApp",
+  admin: "navSectionAdmin",
+};
+
+export const PRIMARY_MAX = 4;
+
+export function visibleNav(opts: { isAdmin: boolean }): NavItem[] {
+  return NAV.filter((i) => !i.adminOnly || opts.isAdmin);
+}
+
+/** เมนูไหน "เปิดอยู่": ตรงทั้งหมด หรือเป็น path ลูก — เลือกตัวที่ยาวที่สุด */
+export function activeKey(pathname: string, items: readonly NavItem[]): string | null {
+  let best: NavItem | null = null;
+  for (const i of items) {
+    const hit = i.href === "/" ? pathname === "/" : pathname === i.href || pathname.startsWith(i.href + "/");
+    if (hit && (!best || i.href.length > best.href.length)) best = i;
+  }
+  return best?.key ?? null;
+}
+
+export function primaryItems(items: readonly NavItem[]): NavItem[] {
+  return items
+    .filter((i) => i.primary !== undefined)
+    .sort((a, b) => (a.primary ?? 0) - (b.primary ?? 0))
+    .slice(0, PRIMARY_MAX);
+}
+
+/** หน้าแม่สำหรับลิงก์ "กลับไป …" (BACK-BUTTON-KNOWLEDGE) */
+export const PARENTS: { pattern: RegExp; href: string; label: DictKey }[] = [
+  { pattern: /^\/admin\/.+/, href: "/admin", label: "navAdminHome" },
+  { pattern: /^\/owner\/.+/, href: "/owner", label: "navMyListings" },
+  { pattern: /^\/account\/.+/, href: "/account", label: "navAccount" },
+  { pattern: /^\/.+/, href: "/", label: "navHome" },
+];
+
+export function parentOf(pathname: string) {
+  return PARENTS.find((p) => p.pattern.test(pathname)) ?? null;
+}
