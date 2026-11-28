@@ -9,9 +9,10 @@ export type PlatformSettings = {
   auditEnabled: boolean;
   auditOffGroups: string[];
   ownerEmails: string[];
+  legal: unknown;
 };
 
-const EMPTY: PlatformSettings = { brand: {}, flags: {}, auditEnabled: true, auditOffGroups: [], ownerEmails: [] };
+const EMPTY: PlatformSettings = { brand: {}, flags: {}, auditEnabled: true, auditOffGroups: [], ownerEmails: [], legal: {} };
 const TTL_MS = 30_000;
 let cache: { at: number; value: PlatformSettings } | null = null;
 
@@ -26,7 +27,7 @@ export async function loadSettings(opts?: { fresh?: boolean }): Promise<Platform
   try {
     const { data, error } = await supabaseAdmin()
       .from("platform_settings")
-      .select("brand, flags, audit_enabled, audit_off_groups, owner_emails")
+      .select("brand, flags, audit_enabled, audit_off_groups, owner_emails, legal")
       .eq("id", 1)
       .maybeSingle();
     if (error || !data) throw error ?? new Error("settings_row_missing");
@@ -36,6 +37,7 @@ export async function loadSettings(opts?: { fresh?: boolean }): Promise<Platform
       auditEnabled: data.audit_enabled !== false,
       auditOffGroups: String(data.audit_off_groups ?? "").split(",").filter(Boolean),
       ownerEmails: ((data.owner_emails as string[]) ?? []).map((e) => e.toLowerCase()),
+      legal: data.legal ?? {},
     };
     cache = { at: Date.now(), value };
     return value;

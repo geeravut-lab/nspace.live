@@ -29,6 +29,7 @@ export async function createTempUser(opts: { admin: boolean; roles?: string[] | 
     email,
     password,
     cleanup: async () => {
+      await purgeOwnerListings(data.user!.id);
       await sb.from("admins").delete().eq("user_id", data.user!.id);
       await sb.auth.admin.deleteUser(data.user!.id);
     },
@@ -62,3 +63,54 @@ export function anonClient() {
 }
 
 export const isLocal = () => /localhost|127\.0\.0\.1/.test(process.env.E2E_BASE_URL ?? "http://localhost:3100");
+
+/** ลบไฟล์รูปใน storage ของประกาศทั้งหมดของผู้ใช้ (แถวประกาศลบตามผู้ใช้ด้วย cascade แต่ไฟล์ไม่ลบเอง) */
+export async function purgeOwnerListings(ownerId: string) {
+  const sb = adminClient();
+  const { data } = await sb.from("listings").select("id").eq("owner_id", ownerId);
+  for (const l of data ?? []) {
+    const { data: files } = await sb.storage.from("listing-media").list(l.id);
+    if (files?.length) await sb.storage.from("listing-media").remove(files.map((f) => `${l.id}/${f.name}`));
+  }
+}
+
+export type SeedOffer = { type: "sale" | "rent" | "leasehold" | "rent_to_own" | "down_transfer" | "rent_short"; price: number; extra?: Record<string, unknown> };
+
+/** สร้างประกาศตรงผ่าน service role (ใช้เตรียมข้อมูลทดสอบค้นหา/หน้าทรัพย์ ไม่ผ่านหน้าจอ) */
+export async function seedListing(o: {
+  ownerId: string; title: string; status?: string; type?: string; source?: string; province?: string; district?: string;
+  offers?: SeedOffer[]; beds?: number; area?: number; lat?: number; lng?: number; images?: number; description?: string;
+}) {
+  const sb = adminClient();
+  const slug = `qa-${Math.random().toString(36).slice(2, 8)}-${Date.now().toString(36)}`.slice(0, 40);
+  const row = {
+    slug, owner_id: o.ownerId, created_by: o.ownerId, property_type: o.type ?? "house", source_type: o.source ?? "resale", status: o.status ?? "published",
+    title_th: o.title, title_en: o.title + " EN", description_th: o.description ?? "รายละเอียดทรัพย์สำหรับทดสอบระบบ ความยาวเกินสี่สิบตัวอักษรเพื่อผ่านเกณฑ์ตรวจ",
+    province: o.province ?? "nonthaburi", district: o.district ?? "เมือง", lat: o.lat ?? 13.86, lng: o.lng ?? 100.51,
+    usable_area_sqm: o.area ?? 150, bedrooms: o.beds ?? 3, bathrooms: 2,
+    published_at: o.status === "draft" || o.status === "pending_review" ? null : new Date().toISOString(), last_confirmed_at: new Date().toISOString(),
+  };
+  const ins = await sb.from("listings").insert(row).select("id, slug");
+  if (ins.error || ins.data?.length !== 1) throw ins.error ?? new Error("seed listing failed");
+  const id = ins.data[0].id as string;
+  for (const of of o.offers ?? [{ type: "sale", price: 3_000_000 }]) {
+    const unit = of.type === "sale" || of.type === "leasehold" || of.type === "down_transfer" ? "total" : of.type === "rent_short" ? "week" : "month";
+    const r = await sb.from("listing_offers").insert({ listing_id: id, offer_type: of.type, price_thb: of.price, price_unit: unit, ...(of.extra ?? {}) }).select("id");
+    if (r.error) throw r.error;
+  }
+  for (let i = 0; i < (o.images ?? 0); i++) {
+    const r = await sb.from("listing_media").insert({ listing_id: id, kind: "image", storage_path: `${id}/seed${i}.webp`, thumb_path: `${id}/seed${i}-t.webp`, sort_order: i, is_cover: i === 0 }).select("id");
+    if (r.error) throw r.error;
+  }
+  return { id, slug: ins.data[0].slug as string };
+}
+
+export async function deleteListings(ids: string[]) {
+  if (!ids.length) return;
+  const sb = adminClient();
+  for (const id of ids) {
+    const { data: files } = await sb.storage.from("listing-media").list(id);
+    if (files?.length) await sb.storage.from("listing-media").remove(files.map((f) => `${id}/${f.name}`));
+  }
+  await sb.from("listings").delete().in("id", ids);
+}

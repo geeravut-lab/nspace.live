@@ -39,6 +39,8 @@ export const NAV: readonly NavItem[] = [
   { key: "install", href: "/install", label: "navInstall", icon: "download", section: "app" },
   { key: "admin", href: "/admin", label: "navAdminHome", icon: "shield", section: "admin", adminOnly: true },
   { key: "admin-branding", href: "/admin/branding", label: "navAdminBranding", icon: "palette", section: "admin", adminOnly: true },
+  { key: "admin-listings", href: "/admin/listings", label: "navAdminListings", icon: "building", section: "admin", adminOnly: true },
+  { key: "admin-legal", href: "/admin/legal", label: "navAdminLegal", icon: "scale", section: "admin", adminOnly: true },
   { key: "admin-admins", href: "/admin/admins", label: "navAdminAdmins", icon: "users", section: "admin", adminOnly: true },
   { key: "admin-flags", href: "/admin/flags", label: "navAdminFlags", icon: "toggle", section: "admin", adminOnly: true },
 ];
@@ -75,6 +77,7 @@ export function primaryItems(items: readonly NavItem[]): NavItem[] {
 
 /** หน้าแม่สำหรับลิงก์ "กลับไป …" (BACK-BUTTON-KNOWLEDGE) */
 export const PARENTS: { pattern: RegExp; href: string; label: DictKey }[] = [
+  { pattern: /^\/p\/.+/, href: "/search", label: "navSearch" },
   { pattern: /^\/admin\/.+/, href: "/admin", label: "navAdminHome" },
   { pattern: /^\/owner\/.+/, href: "/owner", label: "navMyListings" },
   { pattern: /^\/account\/.+/, href: "/account", label: "navAccount" },

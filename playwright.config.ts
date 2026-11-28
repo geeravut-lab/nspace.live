@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
+  globalSetup: "./tests/e2e/global-cleanup.ts",
+  globalTeardown: "./tests/e2e/global-cleanup.ts",
   use: { baseURL, trace: "off", locale: "th-TH" },
   projects: [
     { name: "mobile", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } },

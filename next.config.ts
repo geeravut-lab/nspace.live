@@ -9,6 +9,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // ลายน้ำของรูปประกาศอ่านจากไฟล์ใน public ตอนรัน (ต้องรวมเข้า bundle ของ function)
+  outputFileTracingIncludes: { "/api/listings/**": ["./public/brand/default/logo-mark-transparent.png"] },
+  serverExternalPackages: ["sharp"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

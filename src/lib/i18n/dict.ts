@@ -2,6 +2,8 @@
 // ชื่อแอปเขียนด้วยชื่อเริ่มต้น ("NSpace.live" / "NSpace") แล้วสลับเป็นชื่อที่แอดมินตั้งตอนอ่าน (brandedDict)
 // ห้าม import React ในไฟล์นี้
 
+import { thListings, enListings } from "./dict-listings";
+
 export const LANGS = ["th", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = "th";
@@ -316,6 +318,8 @@ export const th = {
   err_signup_failed: "สมัครสมาชิกไม่สำเร็จ",
   err_weak_password: "รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร",
   err_email_invalid: "รูปแบบอีเมลไม่ถูกต้อง",
+
+  ...thListings,
 } as const;
 
 export type DictKey = keyof typeof th;
@@ -631,6 +635,8 @@ export const en = {
   err_signup_failed: "Could not create the account",
   err_weak_password: "Password must be at least 8 characters",
   err_email_invalid: "Invalid email address",
+
+  ...enListings,
 } as const satisfies Dict;
 
 export const DICTS: Record<Lang, Dict> = { th, en };
