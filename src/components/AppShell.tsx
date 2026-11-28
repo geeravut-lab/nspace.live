@@ -166,7 +166,7 @@ function NavList(p: ShellProps & { active: string | null; onNavigate?: () => voi
   );
 }
 
-function AuthLink({ t, signedIn, onNavigate }: { t: Dict; signedIn: boolean; onNavigate?: () => void }) {
+function AuthLink({ t, signedIn, onNavigate }: { t: Dict; signedIn: boolean; onNavigate?: (e: React.MouseEvent<HTMLAnchorElement>) => void }) {
   if (signedIn) {
     return (
       <form action="/auth/signout" method="post">
@@ -284,9 +284,9 @@ function MoreSheet(p: ShellProps & { active: string | null; onClose: () => void 
           <div ref={scroller} onScroll={measure} className="no-scrollbar h-full max-h-[calc(85dvh-64px)] overflow-y-auto overscroll-contain px-3 pt-1 pb-4" data-testid="more-scroll">
             <NavList {...p} onNavigate={onNavigate as unknown as () => void} activeRef={(el) => { activeEl.current = el; }} />
             <div className="mt-5 space-y-2 border-t border-line pt-4">
-              <InstallMenuButton t={p.t} />
+              <InstallMenuButton t={p.t} onNavigate={onNavigate} />
               <Preferences t={p.t} lang={p.lang} />
-              <AuthLink t={p.t} signedIn={p.signedIn} onNavigate={() => close()} />
+              <AuthLink t={p.t} signedIn={p.signedIn} onNavigate={onNavigate} />
             </div>
           </div>
           {edges.down && (

@@ -72,7 +72,7 @@ function useInstall() {
 }
 
 /** ปุ่มในแผ่น "เพิ่มเติม"/sidebar: กดแล้วติดตั้งทันที (Android/desktop) หรือพาไปหน้าวิธีติดตั้ง (iOS) */
-export function InstallMenuButton({ t }: { t: Dict }) {
+export function InstallMenuButton({ t, onNavigate }: { t: Dict; onNavigate?: (e: React.MouseEvent<HTMLAnchorElement>) => void }) {
   const { standalone, canPrompt, prompt } = useInstall();
   if (standalone) return null;
   if (canPrompt) {
@@ -84,7 +84,7 @@ export function InstallMenuButton({ t }: { t: Dict }) {
     );
   }
   return (
-    <Link href="/install" className="btn gold-bg btn-gold w-full" data-testid="install-menu-button">
+    <Link href="/install" onClick={onNavigate} className="btn gold-bg btn-gold w-full" data-testid="install-menu-button">
       <Download aria-hidden className="size-5" />
       {t.installButton}
     </Link>

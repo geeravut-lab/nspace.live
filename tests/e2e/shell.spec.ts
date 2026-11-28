@@ -137,3 +137,19 @@ test("home has no serious accessibility violations", async ({ page }) => {
   const serious = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
+
+test("mobile: sign-in and install links inside the More sheet navigate (regression: they used to hang)", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile");
+  for (const [name, path] of [["เข้าสู่ระบบ", "/login"], ["ติดตั้งแอป", "/install"]] as const) {
+    await page.goto("/");
+    await page.getByTestId("more-button").click();
+    const sheet = page.getByTestId("more-sheet");
+    await sheet.getByRole("link", { name }).last().click();
+    await page.waitForURL((u) => u.pathname === path, { timeout: 8000 });
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText("ใช้เวลานานกว่าปกติ")).toHaveCount(0);
+    // ปุ่ม Back กลับหน้าแรกได้ตามปกติ
+    await page.goBack();
+    await page.waitForURL((u) => u.pathname === "/");
+  }
+});
