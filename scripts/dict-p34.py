@@ -234,6 +234,19 @@ many([
  ("ld_see_leads","ดูลีดของฉัน","See my leads"),
 ])
 
+
+# ───────────── ผู้ให้บริการข้อมูลสถานที่ (OSM/Geoapify) ─────────────
+many([
+ ("navAdminPlaces","ข้อมูลสถานที่รอบทรัพย์","Places data"),
+ ("adm_pl_title","ข้อมูลสถานที่รอบทรัพย์","Places data provider"),
+ ("adm_pl_desc","ใช้คำนวณการเดินทาง/สิ่งอำนวยความสะดวกของ Practical Living Score — Overpass สาธารณะไม่มี SLA และมักตอบ 429/หมดเวลาจาก cloud แนะนำ Geoapify (มีแพ็กเกจฟรี/เสียเงินพร้อม SLA) ใส่ API key ที่นี่","Feeds the transit/amenities part of the Practical Living Score. Public Overpass has no SLA and often rate-limits cloud hosts; Geoapify (free & paid tiers with SLA) is recommended — paste its API key here."),
+ ("adm_pl_provider","ผู้ให้บริการ","Provider"),("adm_pl_overpass","Overpass สาธารณะ (ไม่มี SLA)","Public Overpass (no SLA)"),("adm_pl_geoapify","Geoapify (แนะนำ)","Geoapify (recommended)"),
+ ("adm_pl_test","ทดสอบ (กรุงเทพฯ ใจกลางเมือง)","Test (central Bangkok)"),
+ ("adm_pl_test_ok","ได้ข้อมูลจาก","Got data from"),("adm_pl_test_none","ผู้ให้บริการไม่ตอบ — ตรวจ key/โควตา/เครือข่าย","The provider did not answer — check key, quota or network"),
+ ("adm_pl_clear_cache","ล้างแคชข้อมูลรอบที่ตั้งทั้งหมด (ดึงใหม่ตามผู้ให้บริการปัจจุบัน)","Clear all surroundings caches (refetch with the current provider)"),
+ ("adm_pl_cleared","ล้างแคชแล้ว","Cache cleared"),
+])
+
 def ts_str(s): return json.dumps(s, ensure_ascii=False)
 def emit(name, idx):
     lines = [f"export const {name} = {{"]

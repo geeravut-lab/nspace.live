@@ -78,7 +78,9 @@ async function runQuery(query: string, deadline: number): Promise<OsmElement[] |
 /** ดึงทีละประเภท (ขนานกัน) แล้วรวม — ประเภทที่ดึงไม่ได้ = ไม่มีข้อมูลของประเภทนั้น (ไม่เดา); ล้มทุกประเภท = null */
 export async function fetchSurroundings(lat: number, lng: number, timeoutMs = 25_000): Promise<{ surroundings: Surroundings; failed: Cls[] } | null> {
   const deadline = Date.now() + timeoutMs;
-  const results = await Promise.all(CLASSES.map(async (c) => ({ c, els: await runQuery(classQuery(c, lat, lng), deadline) })));
+  // ทีละคำค้น: เซิร์ฟเวอร์สาธารณะตอบ 429/502 เมื่อมีคำขอพร้อมกันมาก (ยืนยันจากการวินิจฉัยบน production)
+  const results: { c: Cls; els: OsmElement[] | null }[] = [];
+  for (const c of CLASSES) results.push({ c, els: await runQuery(classQuery(c, lat, lng), deadline) });
   const ok = results.filter((r) => r.els != null);
   if (!ok.length) return null;
   const s = summarize({ lat, lng }, ok.flatMap((r) => r.els as OsmElement[]));

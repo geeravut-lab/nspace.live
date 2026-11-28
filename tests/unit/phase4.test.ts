@@ -191,3 +191,37 @@ describe("osm surroundings", () => {
     expect(classQuery("hospital", 13.75, 100.5)).toContain("around:3500");
   });
 });
+
+import { categoryToTags, geoapifyUrl, mapGeoapify } from "@/lib/living/geoapify";
+describe("geoapify mapping", () => {
+  it("maps categories to OSM-style tags understood by classify()", () => {
+    expect(classify(categoryToTags(["public_transport.subway"])!)).toBe("transit");
+    expect(classify(categoryToTags(["education.school"])!)).toBe("school");
+    expect(classify(categoryToTags(["healthcare.hospital"])!)).toBe("hospital");
+    expect(classify(categoryToTags(["healthcare.clinic_or_praxis"])!)).toBe("hospital");
+    expect(classify(categoryToTags(["commercial.convenience"])!)).toBe("market");
+    expect(classify(categoryToTags(["leisure.park"])!)).toBe("park");
+    expect(categoryToTags(["catering.cafe"])).toBeNull();
+  });
+  it("turns a feature collection into elements and finds the nearest distances", () => {
+    const json = { features: [
+      { properties: { categories: ["public_transport.subway"] }, geometry: { type: "Point", coordinates: [100.5018, 13.7583] } },
+      { properties: { categories: ["catering.cafe"] }, geometry: { type: "Point", coordinates: [100.5018, 13.7563] } },
+      { properties: { categories: ["leisure.park"] }, geometry: { type: "Point", coordinates: [100.5118, 13.7563] } },
+      { properties: { categories: ["leisure.park"] } },
+    ] };
+    const els = mapGeoapify(json);
+    expect(els).toHaveLength(2);
+    const s = summarize({ lat: 13.7563, lng: 100.5018 }, els);
+    expect(s.transit_m).toBe(222);
+    expect(s.park_m).toBeGreaterThan(1000);
+    expect(s.school_m).toBeNull();
+    expect(mapGeoapify(null)).toEqual([]);
+  });
+  it("builds a bounded request with circle filter and proximity bias", () => {
+    const u = new URL(geoapifyUrl({ cats: "leisure.park", radius: 2000 }, 13.75, 100.5, "KEY"));
+    expect(u.hostname).toBe("api.geoapify.com");
+    expect(u.searchParams.get("filter")).toBe("circle:100.50000,13.75000,2000");
+    expect(u.searchParams.get("limit")).toBe("20");
+  });
+});

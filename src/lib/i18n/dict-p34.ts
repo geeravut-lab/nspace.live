@@ -426,6 +426,17 @@ export const thP34 = {
   cond_fair: "พอใช้",
   cond_needs_repair: "ต้องซ่อม",
   ld_see_leads: "ดูลีดของฉัน",
+  navAdminPlaces: "ข้อมูลสถานที่รอบทรัพย์",
+  adm_pl_title: "ข้อมูลสถานที่รอบทรัพย์",
+  adm_pl_desc: "ใช้คำนวณการเดินทาง/สิ่งอำนวยความสะดวกของ Practical Living Score — Overpass สาธารณะไม่มี SLA และมักตอบ 429/หมดเวลาจาก cloud แนะนำ Geoapify (มีแพ็กเกจฟรี/เสียเงินพร้อม SLA) ใส่ API key ที่นี่",
+  adm_pl_provider: "ผู้ให้บริการ",
+  adm_pl_overpass: "Overpass สาธารณะ (ไม่มี SLA)",
+  adm_pl_geoapify: "Geoapify (แนะนำ)",
+  adm_pl_test: "ทดสอบ (กรุงเทพฯ ใจกลางเมือง)",
+  adm_pl_test_ok: "ได้ข้อมูลจาก",
+  adm_pl_test_none: "ผู้ให้บริการไม่ตอบ — ตรวจ key/โควตา/เครือข่าย",
+  adm_pl_clear_cache: "ล้างแคชข้อมูลรอบที่ตั้งทั้งหมด (ดึงใหม่ตามผู้ให้บริการปัจจุบัน)",
+  adm_pl_cleared: "ล้างแคชแล้ว",
 } as const;
 
 export const enP34 = {
@@ -855,4 +866,15 @@ export const enP34 = {
   cond_fair: "Fair",
   cond_needs_repair: "Needs repair",
   ld_see_leads: "See my leads",
+  navAdminPlaces: "Places data",
+  adm_pl_title: "Places data provider",
+  adm_pl_desc: "Feeds the transit/amenities part of the Practical Living Score. Public Overpass has no SLA and often rate-limits cloud hosts; Geoapify (free & paid tiers with SLA) is recommended — paste its API key here.",
+  adm_pl_provider: "Provider",
+  adm_pl_overpass: "Public Overpass (no SLA)",
+  adm_pl_geoapify: "Geoapify (recommended)",
+  adm_pl_test: "Test (central Bangkok)",
+  adm_pl_test_ok: "Got data from",
+  adm_pl_test_none: "The provider did not answer — check key, quota or network",
+  adm_pl_clear_cache: "Clear all surroundings caches (refetch with the current provider)",
+  adm_pl_cleared: "Cache cleared",
 } as const;
