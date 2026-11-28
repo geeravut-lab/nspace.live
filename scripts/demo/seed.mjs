@@ -1,13 +1,8 @@
 // สร้างข้อมูลเดโม: ผู้ใช้ทุกบทบาท (รหัสผ่านจาก DEMO_PASSWORD) + ประกาศ 25 รายการพร้อมรูป + รายการโปรด + บัญชีรับเงินตัวอย่าง
 // ใช้: source env.sh แล้ว  node scripts/demo/seed.mjs   (รันซ้ำได้ — ข้ามของที่มีแล้ว)   ลบ: node scripts/demo/purge.mjs
 import { createClient } from "@supabase/supabase-js";
-import sharp from "sharp";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { DOMAIN, emailOf, LISTINGS, PASSWORD, USERS } from "./data.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
 if (!url || !key) throw new Error("ต้อง source env.sh ก่อน");
 if (!PASSWORD) throw new Error("ตั้ง DEMO_PASSWORD ก่อน");
@@ -31,23 +26,8 @@ for (const u of USERS) {
 }
 console.log("users:", Object.keys(ids).length);
 
-// ───────── 2) รูปจริงเสมือน (ตัด/ปรับโทนจากรูปต้นฉบับที่สร้างไว้) ─────────
-const SRC = { house: "house.webp", condo: "condo.webp", villa: "villa.webp", hero: "hero.webp" };
-const buf = Object.fromEntries(Object.entries(SRC).map(([k, f]) => [k, readFileSync(join(here, "assets", f))]));
-// [แหล่ง, left, top, width, height (สัดส่วน), flip, brightness, saturation]
-const VARIANTS = {
-  house: [["house", 0, 0, 1, 1], ["house", 0, 0.05, 0.62, 0.85], ["house", 0.35, 0.05, 0.62, 0.85, true], ["house", 0.15, 0.2, 0.7, 0.7, false, 1.06, 1.1]],
-  condo: [["condo", 0, 0, 1, 1], ["condo", 0.1, 0, 0.7, 0.85], ["condo", 0.3, 0.1, 0.7, 0.85, true], ["condo", 0.2, 0.3, 0.6, 0.6, false, 1.05, 1.08]],
-  villa: [["hero", 0, 0, 1, 0.68], ["hero", 0.27, 0.38, 0.38, 0.26], ["hero", 0.18, 0.58, 0.8, 0.42], ["villa", 0, 0, 1, 1]],
-};
-async function render(v, thumb) {
-  const [src, l, t, w, h, flip, br = 1, sat = 1] = v;
-  const m = await sharp(buf[src]).metadata();
-  let img = sharp(buf[src]).extract({ left: Math.round(l * m.width), top: Math.round(t * m.height), width: Math.round(w * m.width), height: Math.round(h * m.height) });
-  if (flip) img = img.flop();
-  img = img.resize(thumb ? 480 : 1600, thumb ? 320 : 1067, { fit: "cover", kernel: "lanczos3" }).modulate({ brightness: br, saturation: sat }).sharpen({ sigma: 0.6 });
-  return img.webp({ quality: thumb ? 72 : 84 }).toBuffer();
-}
+// ───────── 2) รูปจริงเสมือน (scripts/demo/imgs.mjs) ─────────
+import { render, VARIANTS } from "./imgs.mjs";
 
 // ───────── 3) ประกาศ ─────────
 const daysAgo = (d) => new Date(Date.now() - d * 86_400_000).toISOString();
