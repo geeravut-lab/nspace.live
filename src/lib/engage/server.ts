@@ -2,6 +2,7 @@ import "server-only";
 import { getUser } from "@/lib/auth/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isStaffUser, UUID_RE } from "@/lib/listings/server";
+import { notifyUser } from "@/lib/notify/server";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; code: string };
 
@@ -37,13 +38,9 @@ export async function contactableListing(id: string): Promise<PublicListing> {
   return data as PublicListing;
 }
 
-/** แจ้งเตือนในแอป (ไม่ throw — แจ้งพลาดต้องไม่ทำให้งานหลักล้ม) */
+/** แจ้งเตือนในแอป + คิว LINE (ผ่านตัวส่งกลาง notifyUser — ไม่ throw) */
 export async function notify(userId: string, kind: string, href: string | null, data: Record<string, unknown> = {}): Promise<void> {
-  try {
-    await supabaseAdmin().from("notifications").insert({ user_id: userId, kind, href, data });
-  } catch (e) {
-    console.error("[notify] failed:", (e as Error)?.message);
-  }
+  await notifyUser(userId, { kind, href, data });
 }
 
 const ORDER = ["new", "contacted", "viewing", "offer", "won", "lost"] as const;

@@ -20,6 +20,7 @@ import { RoleGate } from "@/components/RoleGate";
 import { loadFlags } from "@/lib/flags/server";
 import { visibleNav } from "@/config/nav";
 import { AppShell } from "@/components/AppShell";
+import { LiveSync } from "@/components/LiveSync";
 import { BusyFeedback } from "@/components/BusyFeedback";
 import { InstallBanner, PwaRegister } from "@/components/InstallPrompt";
 
@@ -94,6 +95,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <BusyFeedback markUrl={BUILTIN.mark} longText={t.busyLong} />
         </Suspense>
         <RoleGate needsRole={Boolean(profile) && needsRoleSetup(profile?.roles)} />
+        {viewer.user && <LiveSync userId={viewer.user.id} isAdmin={viewer.isAdmin} />}
         <PwaRegister />
         <InstallBanner t={t} enabled={flags.install_prompt} />
       </body>

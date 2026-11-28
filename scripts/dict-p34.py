@@ -247,6 +247,63 @@ many([
  ("adm_pl_cleared","ล้างแคชแล้ว","Cache cleared"),
 ])
 
+
+# ───────────── เฟส 5: แจ้งเตือน/LINE/กฎอัตโนมัติ ─────────────
+many([
+ ("nt_viewing_reminder","เตือน: ใกล้ถึงเวลานัดชม","Reminder: your viewing is coming up"),("nt_listing_freshness","ยืนยันว่าประกาศของคุณยังว่างอยู่","Please confirm your listing is still available"),
+ ("nt_listing_expired","ประกาศของคุณหมดอายุ (ไม่ได้ยืนยันนาน)","Your listing expired (not confirmed for a long time)"),("nt_lead_stale","มีลีดที่ยังไม่ได้ติดตาม","A lead needs follow-up"),
+ ("nt_new_listing_match","มีทรัพย์ใหม่ที่ตรงกับความต้องการของคุณ","A new property matches your wish"),("nt_price_drop","ทรัพย์ที่คุณบันทึกไว้ลดราคา","A saved property dropped in price"),
+ ("nt_reverse_offer","ผู้ขายเสนอทรัพย์ที่ตรงกับคุณ","A seller suggests a property for you"),
+ ("nt_row_listing","ทรัพย์","Property"),("nt_open_app","เปิดแอปเพื่อดูรายละเอียด","Open the app for details"),("nt_open_label","เปิดแอป","Open app"),
+])
+
+many([
+ ("line_help","ส่งรหัส 8 ตัวที่ได้จากหน้าบัญชี NSpace เพื่อผูก LINE นี้กับบัญชีของคุณ","Send the 8-character code from your NSpace account page to link this LINE with your account."),
+ ("line_bound","เชื่อมต่อ LINE เรียบร้อยแล้ว ต่อไปนี้คุณจะได้รับการแจ้งเตือนที่นี่","LINE is now connected. You will receive notifications here."),
+ ("line_bad_code","รหัสไม่ถูกต้องหรือหมดอายุ — ขอรหัสใหม่ที่หน้าบัญชี","The code is invalid or expired — request a new one on your account page."),
+ ("line_taken","บัญชี LINE นี้ผูกกับผู้ใช้อื่นอยู่แล้ว — ให้ยกเลิกการเชื่อมต่อที่บัญชีนั้นก่อน","This LINE account is already linked to another user — unlink it there first."),
+])
+
+many([
+ ("navAdminLine","LINE และโควตา","LINE & quota"),("navAdminRules","กฎอัตโนมัติ","Automation rules"),("navAccountLine","แจ้งเตือนผ่าน LINE","LINE notifications"),("navOwnerReverse","เสนอทรัพย์ให้ผู้ซื้อ","Suggest to buyers"),
+ ("al_title","แจ้งเตือนผ่าน LINE","LINE notifications"),("al_desc","เชื่อมต่อ LINE เพื่อรับแจ้งเตือนนอกแอป — ผูกด้วยรหัสครั้งเดียวที่ส่งเข้า LINE Official Account ของเรา","Connect LINE to get notifications outside the app — link with a one-time code sent to our LINE Official Account."),
+ ("al_unavailable","ยังไม่เปิดใช้การแจ้งเตือนผ่าน LINE (แอดมินยังตั้งค่าไม่ครบ)","LINE notifications are not enabled yet (admin setup incomplete)."),
+ ("al_start","เริ่มเชื่อมต่อ LINE","Connect LINE"),("al_new_code","ขอรหัสใหม่","New code"),("al_disconnect","ยกเลิกการเชื่อมต่อ","Disconnect"),
+ ("al_status_active","เชื่อมต่อแล้ว ✓","Connected ✓"),("al_status_pending","รอรหัสจากคุณ","Waiting for your code"),("al_status_stopped","หยุดส่ง","Stopped"),("al_status_none","ยังไม่เชื่อมต่อ","Not connected"),
+ ("al_step1","1. เพิ่มเพื่อน LINE Official Account","1. Add our LINE Official Account as a friend"),("al_step2","2. ส่งรหัสนี้ในแชต (หมดอายุใน 30 นาที)","2. Send this code in the chat (expires in 30 minutes)"),("al_step3","3. รอสักครู่ หน้านี้จะอัปเดตเอง","3. Wait a moment — this page updates by itself"),
+ ("al_open_oa","เปิด LINE Official Account","Open the LINE Official Account"),("al_code_once","รหัสนี้แสดงครั้งเดียว — ถ้าหายให้ขอรหัสใหม่","This code is shown once — request a new one if lost."),("al_stopped_why","หยุดส่งเพราะ","Stopped because"),
+ ("al_prefs","ข้อความที่อยากรับทาง LINE","What to receive on LINE"),("al_pref_tx","ข้อความบริการ (นัดชม ข้อเสนอราคา ผลการยืนยัน ข้อความใหม่)","Service messages (viewings, offers, verification results, new chats)"),("al_pref_rem","เตือน/แนะนำ (เตือนนัด ทรัพย์ใหม่ที่ตรงใจ ราคาลด ลีดค้าง)","Reminders & suggestions (viewing reminders, matching listings, price drops, stale leads)"),
+ ("al_privacy","ข้อความที่ส่งออกนอกแอปมีแค่หัวข้อกับชื่อทรัพย์ — ไม่มีข้อมูลส่วนตัวหรือเอกสาร","Messages sent outside the app carry only a headline and the property name — never personal data or documents."),
+ ("adm_line_title","LINE และโควตา","LINE & quota"),("adm_line_desc","ข้อมูลรับรองของ LINE Official Account (Messaging API) เก็บแบบเข้ารหัส — ตั้ง Webhook URL ที่ LINE Developers แล้วเปิด Use webhook","LINE Official Account (Messaging API) credentials are stored encrypted — set the Webhook URL in LINE Developers and enable Use webhook."),
+ ("adm_line_webhook","Webhook URL","Webhook URL"),("adm_line_enabled","เปิดใช้การแจ้งเตือนผ่าน LINE","Enable LINE notifications"),("adm_line_basic","Basic ID (เช่น @nspace)","Basic ID (e.g. @nspace)"),
+ ("adm_line_secret","Channel secret","Channel secret"),("adm_line_token","Channel access token (long-lived)","Channel access token (long-lived)"),
+ ("adm_line_cap","เพดานข้อความต่อเดือน","Monthly message cap"),("adm_line_reserve","ส่วนสำรองสำหรับข้อความด่วน","Reserve for urgent messages"),("adm_line_used","เดือนนี้ส่งแล้ว","Sent this month"),
+ ("adm_line_halted","หยุดส่งอยู่ (token ถูกปฏิเสธ) จนถึง","Sending halted (token rejected) until"),("adm_line_resume","ส่งต่อ (หลังแก้ token แล้ว)","Resume (after fixing the token)"),
+ ("adm_line_test","ส่งการ์ดทดสอบถึง LINE ของฉัน","Send a test card to my LINE"),("adm_line_test_title","ทดสอบการแจ้งเตือน","Notification test"),("adm_line_test_body","การ์ดนี้ส่งจากหน้าแอดมิน","This card was sent from the admin page"),
+ ("adm_line_queue","คิวตอนนี้","Queue now"),("adm_line_queued","รอส่ง","queued"),("adm_line_failed","ล้มเหลว","failed"),
+ ("err_line_basic","Basic ID ไม่ถูกต้อง","Invalid Basic ID"),("err_line_limits","เพดานต้องเป็นจำนวนเต็ม และส่วนสำรองต้องไม่เกินเพดาน","Cap must be a whole number and the reserve cannot exceed it"),
+ ("err_line_admin_not_linked","บัญชีแอดมินของคุณยังไม่ได้ผูก LINE","Your admin account is not linked to LINE yet"),("err_channel_unavailable","ยังไม่เปิดใช้ช่องทางนี้","This channel is not available yet"),("err_not_found","ไม่พบรายการ","Not found"),
+ ("adm_rules_title","กฎอัตโนมัติ","Automation rules"),("adm_rules_desc","งานที่ระบบทำตามเวลาเอง (tick ทุก 10 นาที) — ปรับได้เฉพาะสวิตช์และตัวเลข เงื่อนไขอยู่ในโค้ดที่ผ่านการทดสอบ","Jobs the system runs on a schedule (tick every 10 minutes) — only switches and numbers are editable; the conditions live in tested code."),
+ ("adm_rules_enabled","เปิดใช้","Enabled"),("adm_rules_last","รอบล่าสุด","Last run"),("adm_rules_count","ทำไป","handled"),("adm_rules_never","ยังไม่เคยรัน","never run"),("adm_rules_run_now","รันรอบนี้เดี๋ยวนี้","Run a tick now"),("adm_rules_recent","รอบล่าสุดของระบบ","Latest ticks"),("adm_rules_off","ปิดอยู่","off"),("adm_rules_stopped","หยุดก่อนเพราะเกินเวลา","stopped early (over budget)"),
+ ("err_rule_param","ตัวเลขต้องเป็นจำนวนเต็ม 0–10,000","Numbers must be whole numbers 0–10,000"),
+ ("rule_listing_freshness","ความสดของประกาศ","Listing freshness"),("rule_viewing_reminder","เตือนนัดชม","Viewing reminders"),("rule_new_listing_match","ทรัพย์ใหม่ตรงความต้องการ","New listings matching wishes"),("rule_price_drop","ราคาลด","Price drops"),("rule_lead_stale","ลีดค้าง","Stale leads"),("rule_queue_expire","หมดอายุข้อความที่ค้างคิว","Expire stale queue"),("rule_cleanup_old","ล้างข้อมูลเก่า","Clean up old data"),
+ ("rp_remind_days","เตือนเมื่อไม่ได้ยืนยันเกิน (วัน)","Remind after (days)"),("rp_expire_days","หมดอายุเมื่อไม่ได้ยืนยันเกิน (วัน)","Expire after (days)"),("rp_hours_before","เตือนล่วงหน้า (ชั่วโมง)","Hours before"),("rp_max_per_user","ไม่เกินกี่ชิ้นต่อคนต่อรอบ","Max per user per run"),("rp_lookback_hours","ย้อนดู (ชั่วโมง)","Look back (hours)"),("rp_min_pct","ลดอย่างน้อย (%)","Minimum drop (%)"),("rp_days","กี่วัน","Days"),("rp_hours","กี่ชั่วโมง","Hours"),
+])
+
+many([
+ ("rm_title","Reverse Matching — ให้ผู้ขายเสนอทรัพย์ให้ฉัน","Reverse Matching — let sellers suggest properties"),
+ ("rm_desc","เปิดแล้วเจ้าของที่มีทรัพย์ตรงเงื่อนไขของคุณจะส่งข้อเสนอถึงคุณได้ — เจ้าของไม่เห็นตัวตนหรือข้อมูลส่วนตัวของคุณ และคุณปิด/บล็อกได้ทุกเมื่อ","When on, owners with a property matching your wish can suggest it to you — they never see who you are, and you can dismiss or block any time."),
+ ("rm_enable","เปิดรับข้อเสนอ","Accept suggestions"),("rm_consent","ฉันยินยอมให้ระบบจับคู่ความต้องการนี้กับทรัพย์ใหม่และส่งแจ้งเตือนให้ฉัน","I consent to my wish being matched against new properties and to being notified."),
+ ("rm_mode","ประเภทข้อเสนอ","Looking to"),("rm_mode_buy","ซื้อ","Buy"),("rm_mode_rent","เช่า","Rent"),
+ ("rm_provinces","จังหวัด (เลือกได้หลายจังหวัด)","Provinces (multiple)"),("rm_types","ประเภททรัพย์ (เว้นว่าง = ทุกประเภท)","Property types (empty = any)"),
+ ("rm_max_price","งบสูงสุด (บาท)","Max budget (THB)"),("rm_min_beds","ห้องนอนอย่างน้อย","Minimum bedrooms"),("rm_min_match","คะแนนฮวงจุ้ยขั้นต่ำ (ต้องมีโปรไฟล์ด้านบน)","Minimum feng shui score (needs the profile above)"),
+ ("rm_save","บันทึกความต้องการ","Save wish"),("rm_delete","ลบความต้องการ","Delete wish"),
+ ("rm_inbox","ข้อเสนอที่ได้รับจากเจ้าของ","Suggestions you received"),("rm_inbox_empty","ยังไม่มีข้อเสนอ","No suggestions yet"),("rm_dismiss","ซ่อน","Dismiss"),("rm_block","ไม่รับจากเจ้าของคนนี้อีก","Block this owner"),("rm_view","ดูทรัพย์","View property"),
+ ("rm_owner_title","เสนอทรัพย์ให้ผู้ซื้อที่ตรงใจ","Suggest to matching buyers"),("rm_owner_desc","ส่งทรัพย์ที่เผยแพร่แล้วของคุณให้ผู้ซื้อที่เปิดรับข้อเสนอและมีเงื่อนไขตรงกัน","Send your published properties to buyers who opted in and whose wish matches."),
+ ("rm_privacy_owner","คุณจะเห็นแค่จำนวนผู้ซื้อที่ตรง ไม่เห็นตัวตน — ผู้ซื้อเป็นฝ่ายเลือกติดต่อกลับ จำกัดไม่เกิน 20 ราย/ประกาศ/วัน และ 50 ราย/วัน","You only see how many buyers match, never who — buyers choose whether to reach out. Limited to 20 per listing per day and 50 per day overall."),
+ ("rm_check","ตรวจจำนวนที่ตรง","Check matches"),("rm_matching","ผู้ซื้อที่ตรง","Matching buyers"),("rm_send","ส่งข้อเสนอ","Send suggestions"),("rm_sent","ส่งแล้ว","Sent"),("rm_no_listings","คุณยังไม่มีประกาศที่เผยแพร่","You have no published listings yet"),
+ ("err_reverse_limit","ส่งครบโควตาของวันนี้แล้ว","Today's sending limit has been reached"),
+])
 def ts_str(s): return json.dumps(s, ensure_ascii=False)
 def emit(name, idx):
     lines = [f"export const {name} = {{"]

@@ -30,7 +30,7 @@ export default async function AccountPage() {
       ? { href: "/account/password", icon: KeyRound, title: t.accountPassword, desc: t.passwordDesc }
       : { href: null, icon: Lock, title: t.accountPassword, desc: t.accountPasswordNone },
     { href: "/account/privacy", icon: ShieldCheck, title: t.accountPrivacy, desc: t.privacyDesc },
-    { href: null, icon: MessageCircle, title: t.accountLine, desc: t.accountLineSoon },
+    { href: "/account/line", icon: MessageCircle, title: t.al_title, desc: t.al_desc },
   ];
 
   return (

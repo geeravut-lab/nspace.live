@@ -13,6 +13,9 @@ import { parseSearchParams, searchListings, searchHref } from "@/lib/listings/se
 import { ListingCard } from "@/components/listings/ListingCard";
 import { PageHeader } from "@/components/PageHeader";
 import { ProfileForm } from "./ProfileForm";
+import { WishForm, type Wish } from "./WishForm";
+import { supabaseServer } from "@/lib/supabase/server";
+import { listingTitles } from "@/lib/engage/read";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +33,13 @@ export default async function MatchPage() {
   const good = table ? SECTORS.filter((s) => ["sheng_qi", "tian_yi", "yan_nian", "fu_wei"].includes(table[s])) : [];
   const bad = table ? SECTORS.filter((s) => !["sheng_qi", "tian_yi", "yan_nian", "fu_wei"].includes(table[s])) : [];
   const top = profile ? (await searchListings({ ...parseSearchParams({ sort: "match" }), page: 1 }, lang, user!.id)).items.filter((c) => c.match).slice(0, 6) : [];
+  const sb = user ? await supabaseServer() : null;
+  const [{ data: wishRow }, { data: ro }] = sb && user
+    ? await Promise.all([sb.from("buyer_wishes").select("*").maybeSingle(), sb.from("reverse_offers").select("id, listing_id").eq("status", "sent").order("created_at", { ascending: false }).limit(30)])
+    : [{ data: null }, { data: [] as { id: string; listing_id: string }[] }];
+  const titles = await listingTitles((ro ?? []).map((r) => r.listing_id), lang);
+  const inbox = (ro ?? []).filter((r) => titles.has(r.listing_id)).map((r) => ({ id: r.id, slug: titles.get(r.listing_id)!.slug, title: titles.get(r.listing_id)!.title }));
+  const wish: Wish = { enabled: Boolean(wishRow?.enabled), mode: (wishRow?.mode as "buy" | "rent") ?? "buy", provinces: wishRow?.provinces ?? [], propertyTypes: wishRow?.property_types ?? [], maxPrice: wishRow?.max_price_thb ? String(Number(wishRow.max_price_thb)) : "", minBedrooms: wishRow?.min_bedrooms != null ? String(wishRow.min_bedrooms) : "", minMatch: wishRow?.min_match != null ? String(wishRow.min_match) : "" };
   const dirName = (s: (typeof SECTORS)[number]) => t[`dir_${s}` as const];
 
   return (
@@ -61,6 +71,8 @@ export default async function MatchPage() {
           </div>
         </div>
       )}
+
+      {user && <WishForm t={t} lang={lang} initial={wish} hasWish={Boolean(wishRow)} inbox={inbox} />}
 
       {user && profile && (
         <section className="mt-10" data-testid="match-top">

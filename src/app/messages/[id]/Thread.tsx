@@ -14,11 +14,6 @@ export function Thread({ t, conversationId, meId, initial }: { t: Dict; conversa
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
-  // อัปเดตข้อความใหม่ทุก 6 วินาทีเมื่อแท็บเปิดอยู่ (Live sync เต็มรูปแบบอยู่ในเฟส 5)
-  useEffect(() => {
-    const id = window.setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 6000);
-    return () => window.clearInterval(id);
-  }, [router]);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" }); // ห้าม return ค่านี้: บางเบราว์เซอร์คืน Promise → React ถือว่า cleanup ผิด
   }, [initial.length]);
