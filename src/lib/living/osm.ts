@@ -51,28 +51,32 @@ nwr${a(2000)}[leisure~"^(park|garden)$"];
 );out center tags 400;`;
 }
 
-export const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+export const OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 
-/** ดึงและสรุป — ล้มเหลว/หมดเวลา = null (ผู้เรียกแสดง "ยังไม่มีข้อมูล" ไม่ให้หน้าล่ม) */
+/** ดึงและสรุป — ลองทีละเซิร์ฟเวอร์; ล้มเหลว/หมดเวลา = null (ผู้เรียกแสดง "ยังไม่มีข้อมูล" ไม่ให้หน้าล่ม) */
 export async function fetchSurroundings(lat: number, lng: number, timeoutMs = 15_000): Promise<Surroundings | null> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(OVERPASS_URL, {
-      method: "POST", body: new URLSearchParams({ data: overpassQuery(lat, lng) }), signal: ctrl.signal, cache: "no-store",
-      headers: { "User-Agent": "NSpace.live/1.0 (property portal)", Accept: "application/json" },
-    });
-    if (!res.ok) {
-      console.error("[osm] overpass status", res.status);
-      return null;
+  const deadline = Date.now() + timeoutMs;
+  for (const url of OVERPASS_URLS) {
+    const left = deadline - Date.now();
+    if (left < 1500) break;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), left);
+    try {
+      const res = await fetch(url, {
+        method: "POST", body: `data=${encodeURIComponent(overpassQuery(lat, lng))}`, signal: ctrl.signal, cache: "no-store",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "NSpace.live/1.0 (+https://nspace.live)", Accept: "*/*" },
+      });
+      if (!res.ok) {
+        console.error("[osm] overpass status", res.status, new URL(url).host);
+        continue;
+      }
+      const json = (await res.json()) as { elements?: OsmElement[] };
+      if (Array.isArray(json.elements)) return summarize({ lat, lng }, json.elements);
+    } catch (e) {
+      console.error("[osm] overpass failed:", (e as Error)?.message, new URL(url).host);
+    } finally {
+      clearTimeout(timer);
     }
-    const json = (await res.json()) as { elements?: OsmElement[] };
-    if (!Array.isArray(json.elements)) return null;
-    return summarize({ lat, lng }, json.elements);
-  } catch (e) {
-    console.error("[osm] overpass failed:", (e as Error)?.message);
-    return null;
-  } finally {
-    clearTimeout(timer);
   }
+  return null;
 }
