@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import sharp from "sharp";
-import { adminClient, anonClient, createTempUser, deleteListings, noHorizontalScroll, seedListing, signIn, userClient } from "./helpers";
+import { adminClient, anonClient, createTempUser, deleteListings, mine, noHorizontalScroll, seedListing, signIn, userClient } from "./helpers";
 
 test.setTimeout(300_000);
 const desktopOnly = (info: { project: { name: string } }) => info.project.name !== "desktop";
@@ -124,8 +124,8 @@ test("verification: upload → staff reviews (logged) → badges; private docs s
     await page.context().clearCookies();
     await signIn(page, staff.email, staff.password);
     await page.goto("/admin/trust");
-    await expect(page.getByTestId("q-verif")).toHaveCount(2);
-    const idCard = page.locator('[data-testid="q-verif"][data-subject="identity"]');
+    await expect(mine(page, "q-verif", owner)).toHaveCount(2);
+    const idCard = mine(page, "q-verif", owner).and(page.locator('[data-subject="identity"]'));
     const popup = page.waitForEvent("popup");
     await idCard.getByTestId("q-open-doc").first().click();
     const p = await popup;
@@ -135,10 +135,10 @@ test("verification: upload → staff reviews (logged) → badges; private docs s
     await idCard.getByTestId("q-reject").click(); // ไม่ใส่เหตุผล → ไม่ผ่านไม่ได้
     await expect(idCard.getByTestId("q-error")).toBeVisible();
     await idCard.getByTestId("q-verify").click();
-    await expect(page.getByTestId("q-verif")).toHaveCount(1);
-    const deed = page.locator('[data-testid="q-verif"][data-subject="title_deed"]');
+    await expect(mine(page, "q-verif", owner)).toHaveCount(1);
+    const deed = mine(page, "q-verif", owner).and(page.locator('[data-subject="title_deed"]'));
     await deed.getByTestId("q-verify").click();
-    await expect(page.getByTestId("q-empty")).toBeVisible();
+    await expect(mine(page, "q-verif", owner)).toHaveCount(0);
     const ver = (await sb.from("verifications").select("status, reviewed_by, reviewed_at").eq("id", row.id).single()).data!;
     expect(ver.status).toBe("verified");
     expect(ver.reviewed_by).toBe(staff.id);
@@ -172,8 +172,8 @@ test("verification: upload → staff reviews (logged) → badges; private docs s
     await page.getByTestId("vf-submit").click();
     await expect(page.getByTestId("verification")).toHaveAttribute("data-status", "pending");
     await page.goto("/admin/trust");
-    await page.getByTestId("q-verify").click();
-    await expect(page.getByTestId("q-error")).toBeVisible();
+    await mine(page, "q-verif", staff).getByTestId("q-verify").click();
+    await expect(mine(page, "q-verif", staff).getByTestId("q-error")).toBeVisible();
     expect((await sb.from("verifications").select("status").eq("user_id", staff.id).single()).data?.status).toBe("pending");
   } finally {
     const { data: vs } = await sb.from("verifications").select("doc_paths").in("user_id", [owner.id, staff.id, other.id]);
@@ -352,9 +352,9 @@ test("reports reach staff and an actioned report unpublishes the listing; self-r
     const sa = await (await browser.newContext({ locale: "th-TH" })).newPage();
     await signIn(sa, staff.email, staff.password);
     await sa.goto("/admin/trust?tab=reports");
-    await expect(sa.getByTestId("q-report")).toHaveCount(1);
-    await sa.getByTestId("q-report-action").click();
-    await expect(sa.getByTestId("q-empty")).toBeVisible();
+    await expect(mine(sa, "q-report", reporter)).toHaveCount(1);
+    await mine(sa, "q-report", reporter).getByTestId("q-report-action").click();
+    await expect(mine(sa, "q-report", reporter)).toHaveCount(0);
     expect((await sb.from("listings").select("status").eq("id", l.id).single()).data?.status).toBe("archived");
     expect((await sb.from("listing_reports").select("status, reviewed_by").eq("listing_id", l.id).single()).data).toMatchObject({ status: "actioned", reviewed_by: staff.id });
     await page.goto("/notifications");

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import sharp from "sharp";
-import { adminClient, createTempUser, deleteListings, isLocal, noHorizontalScroll, seedListing, signIn } from "./helpers";
+import { adminClient, createTempUser, deleteListings, freeReports, isLocal, noHorizontalScroll, seedListing, signIn } from "./helpers";
 import { startFakeAi, type FakeAi } from "./fake-ai";
 
 test.setTimeout(300_000);
@@ -284,6 +284,7 @@ test("flag ai_chat off hides the assistant (404) and AI buttons; auspicious cale
   const sb = adminClient();
   const ids: string[] = [];
   const flagsBefore = (await sb.from("platform_settings").select("flags").eq("id", 1).single()).data?.flags ?? {};
+  const restorePrices = await freeReports();
   try {
     const l = await seedListing({ ownerId: owner.id, title: "QA ปรับปรุง", extra: { facing_deg: 90, year_built: 2005, fs_flags: ["ROAD_T_JUNCTION", "NB_POWER_POLE_DOOR", "INT_TOILET_CENTER", "BACK_EMPTY", "INT_DARK_CLUTTER"], land_shape: "triangle" } });
     ids.push(l.id);
@@ -322,6 +323,7 @@ test("flag ai_chat off hides the assistant (404) and AI buttons; auspicious cale
     expect(await serious(page)).toEqual([]);
     expect(await noHorizontalScroll(page)).toBe(true);
   } finally {
+    await restorePrices();
     await sb.from("platform_settings").update({ flags: flagsBefore }).eq("id", 1);
     await deleteListings(ids);
     await owner.cleanup(); await user.cleanup();
@@ -335,6 +337,8 @@ test("TAKRA/live: embed allow-list, fallback to the assistant, scheduling notifi
   const saver = await createTempUser({ admin: false, roles: ["customer"] });
   const sb = adminClient();
   const ids: string[] = [];
+  // คืนค่า TAKRA ที่แอดมินตั้งไว้จริง (ไม่ใช่ค่าเริ่มต้น) เมื่อจบเทสต์
+  const takra0 = (await adminClient().from("takra_settings").select("mode, embed_url, api_base, api_key_enc, fallback_assistant").eq("id", 1).single()).data!;
   try {
     await sb.from("takra_settings").update({ mode: "off", embed_url: null, api_base: null, api_key_enc: null, fallback_assistant: true }).eq("id", 1);
     const l = await seedListing({ ownerId: owner.id, title: "QA ไลฟ์พาชม" });
@@ -345,7 +349,7 @@ test("TAKRA/live: embed allow-list, fallback to the assistant, scheduling notifi
     await page.goto("/live");
     await expect(page.getByTestId("live-fallback")).toBeVisible();
     await expect(page.getByTestId("live-embed")).toHaveCount(0);
-    await expect(page.getByTestId("live-empty")).toBeVisible();
+    await expect(page.getByTestId("live-empty").or(page.getByTestId("live-list"))).toBeVisible(); // ข้อมูลเดโมอาจมีตารางไลฟ์อยู่แล้ว
 
     await signIn(page, admin.email, admin.password);
     await page.goto("/admin/avatar");
@@ -383,8 +387,9 @@ test("TAKRA/live: embed allow-list, fallback to the assistant, scheduling notifi
     await expect(op.getByTestId("lv-ok")).toBeVisible();
     expect((await sb.from("notifications").select("kind").eq("user_id", saver.id).eq("kind", "live_scheduled")).data?.length).toBe(1);
     await page.goto("/live");
-    await expect(page.getByTestId("live-item")).toContainText("พาชมบ้านสวนสวย");
-    await expect(page.getByTestId("live-join")).toHaveAttribute("href", "https://www.tiktok.com/@nspace/live");
+    const mineLive = page.getByTestId("live-item").filter({ hasText: "พาชมบ้านสวนสวย" });
+    await expect(mineLive).toHaveCount(1);
+    await expect(mineLive.getByTestId("live-join")).toHaveAttribute("href", "https://www.tiktok.com/@nspace/live");
     await page.goto(`/p/${l.slug}`);
     await expect(page.getByTestId("listing-live")).toContainText("พาชมบ้านสวนสวย");
     await op.getByTestId("lv-cancel").click();
@@ -398,7 +403,7 @@ test("TAKRA/live: embed allow-list, fallback to the assistant, scheduling notifi
     expect((await page.goto("/live"))?.status()).toBe(404);
     await sb.from("platform_settings").update({ flags: flagsBefore }).eq("id", 1);
   } finally {
-    await sb.from("takra_settings").update({ mode: "off", embed_url: null, api_base: null, api_key_enc: null }).eq("id", 1);
+    await sb.from("takra_settings").update(takra0).eq("id", 1);
     await deleteListings(ids);
     await admin.cleanup(); await owner.cleanup(); await saver.cleanup();
   }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { adminClient, anonClient, createTempUser, deleteListings, noHorizontalScroll, seedListing, signIn, userClient } from "./helpers";
+import { adminClient, anonClient, createTempUser, deleteListings, freeReports, noHorizontalScroll, seedListing, signIn, userClient } from "./helpers";
 
 test.setTimeout(240_000);
 const desktopOnly = (info: { project: { name: string } }) => info.project.name !== "desktop";
@@ -26,6 +26,7 @@ test("signed-out visitor sees the privacy note and a sign-in prompt on /match", 
 test("listing shows feng shui panel, card pill, report, sorting and min-score filter", async ({ page }) => {
   const owner = await createTempUser({ admin: false, roles: ["owner"] });
   const ids: string[] = [];
+  const restorePrices = await freeReports();
   try {
     const good = await seedListing({ ownerId: owner.id, title: "QA ฮวงจุ้ยดี", extra: GOOD });
     const bad = await seedListing({ ownerId: owner.id, title: "QA ฮวงจุ้ยแย่", extra: BAD });
@@ -63,6 +64,7 @@ test("listing shows feng shui panel, card pill, report, sorting and min-score fi
     await page.goto(`/p/${none.slug}/fengshui`);
     await expect(page.getByTestId("fs-nodata")).toBeVisible();
   } finally {
+    await restorePrices();
     await deleteListings(ids);
     await owner.cleanup();
   }
@@ -73,6 +75,7 @@ test("buyer profile is encrypted at rest, unreadable by clients, personalises sc
   const owner = await createTempUser({ admin: false, roles: ["owner"] });
   const sb = adminClient();
   const ids: string[] = [];
+  const restorePrices = await freeReports();
   try {
     const l = await seedListing({ ownerId: owner.id, title: "QA คู่ฮวงจุ้ย " + info.project.name, extra: GOOD });
     ids.push(l.id);
@@ -128,6 +131,7 @@ test("buyer profile is encrypted at rest, unreadable by clients, personalises sc
     await expect(page.getByTestId("match-pill").first()).toHaveAttribute("data-personal", "0");
     expect(await noHorizontalScroll(page)).toBe(true);
   } finally {
+    await restorePrices();
     await deleteListings(ids);
     await user.cleanup();
     await owner.cleanup();

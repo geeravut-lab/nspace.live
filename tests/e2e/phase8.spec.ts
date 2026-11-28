@@ -349,7 +349,7 @@ test("experts: apply → staff approves → book + pay → complete → review; 
     const cp = await (await browser.newContext({ locale: "th-TH", viewport: { width: 1280, height: 800 } })).newPage();
     await signIn(cp, client.email, client.password);
     await cp.goto("/experts");
-    await expect(cp.getByTestId("expert-card")).toHaveCount(0);
+    await expect(cp.getByTestId("expert-card").filter({ hasText: "QA8 อาจารย์ฮวงจุ้ย" })).toHaveCount(0);
     const cc = await userClient(client.email, client.password);
     expect((await cc.from("experts").select("user_id").eq("user_id", expert.id)).data ?? []).toEqual([]);
     expect((await sb.rpc("admin_set_staff", { actor: admin.id, target: expert.id, p_on: false })).error).toBeNull();
@@ -359,10 +359,10 @@ test("experts: apply → staff approves → book + pay → complete → review; 
     await page.locator('[data-testid="expert-item"][data-name="QA8 อาจารย์ฮวงจุ้ย"]').getByTestId("expert-approve").click();
     await expect.poll(async () => (await sb.from("experts").select("status, reviewed_by").eq("user_id", expert.id).single()).data?.status).toBe("approved");
     await cp.goto("/experts");
-    await expect(cp.getByTestId("expert-card")).toHaveCount(1);
-    expect((await (await userClient(client.email, client.password)).from("experts").select("user_id")).data?.length).toBe(1);
+    await expect(cp.getByTestId("expert-card").filter({ hasText: "QA8 อาจารย์ฮวงจุ้ย" })).toHaveCount(1);
+    expect((await (await userClient(client.email, client.password)).from("experts").select("user_id").eq("user_id", expert.id)).data?.length).toBe(1);
     // จอง → ชำระ → อนุมัติสลิป → ยืนยัน
-    await cp.getByTestId("expert-open").click();
+    await cp.getByTestId("expert-card").filter({ hasText: "QA8 อาจารย์ฮวงจุ้ย" }).getByTestId("expert-open").click();
     await expect(cp.getByTestId("expert-fee")).toContainText("1,500");
     await cp.getByTestId("book-when").fill(new Date(Date.now() + 3 * 86_400_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
     await cp.getByTestId("book-submit").click();
@@ -383,7 +383,7 @@ test("experts: apply → staff approves → book + pay → complete → review; 
     await cp.getByTestId("expert-review-send").click();
     await expect.poll(async () => (await sb.from("consultations").select("rating").eq("id", cons0.id).single()).data?.rating).toBe(5);
     await cp.goto("/experts");
-    await expect(cp.getByTestId("expert-rating")).toContainText("5.0");
+    await expect(cp.getByTestId("expert-card").filter({ hasText: "QA8 อาจารย์ฮวงจุ้ย" }).getByTestId("expert-rating")).toContainText("5.0");
     // จองตัวเองไม่ได้ / รีวิวซ้ำไม่ได้
     expect((await sb.from("consultations").insert({ expert_id: expert.id, client_id: expert.id, mode: "online", starts_at: new Date().toISOString(), fee_thb: 0 }).select("id")).error).toBeTruthy();
 

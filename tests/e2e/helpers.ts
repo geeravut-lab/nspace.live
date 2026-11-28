@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /** สร้างผู้ใช้ทดสอบชั่วคราว (service role) — ลบทิ้งหลังทดสอบ; ไม่มีรหัสผ่านถาวรที่ไหน */
 export function adminClient() {
@@ -124,4 +124,19 @@ export async function deleteListings(ids: string[]) {
     if (files?.length) await sb.storage.from("listing-media").remove(files.map((f) => `${id}/${f.name}`));
   }
   await sb.from("listings").delete().in("id", ids);
+}
+
+/** แถวในคิว/รายการที่เป็นของผู้ใช้ทดสอบคนนี้เท่านั้น (ข้อมูลเดโมในฐานข้อมูลเดียวกันต้องไม่ทำให้นับผิด) — คิวแสดงชื่อที่แสดง (ขึ้นต้น qa+…) หรือรหัสผู้ใช้ 8 ตัวแรก */
+export function mine(page: Page, testid: string, u: { id: string; email: string }): Locator {
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return page.locator(`[data-testid="${testid}"]`).filter({ hasText: new RegExp(`${esc(u.email.split("@")[0])}|${u.id.slice(0, 8)}`) });
+}
+
+/** รายงานฮวงจุ้ย/แพ็ก/ครอบครัวเป็นของเสียเงินเมื่อแอดมินเปิดราคา (เฟส 8) — เทสต์ที่ตรวจเนื้อหารายงานต้องปิดราคาชั่วคราวแล้วคืนค่าเดิมเสมอ */
+export async function freeReports(): Promise<() => Promise<void>> {
+  const sb = adminClient();
+  const codes = ["fs_report", "fs_pack5", "fs_family"];
+  const before = (await sb.from("price_list").select("code, active").in("code", codes)).data ?? [];
+  await sb.from("price_list").update({ active: false }).in("code", codes);
+  return async () => { for (const r of before) await sb.from("price_list").update({ active: r.active }).eq("code", r.code); };
 }
