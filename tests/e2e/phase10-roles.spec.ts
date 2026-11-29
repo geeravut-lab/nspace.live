@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { adminClient, createTempUser, signIn } from "./helpers";
+import { adminClient, createTempUser, deleteListings, seedListing, signIn } from "./helpers";
 
 test.setTimeout(240_000);
 
@@ -144,4 +144,30 @@ test("search: 'ให้ AI ค้นหา' is a green primary button", async (
     const probe = await page.evaluate(() => { const d = document.createElement("div"); d.style.background = "var(--c-primary)"; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
     expect(bg).toBe(probe);
   } finally { await u.cleanup(); }
+});
+
+test("'My viewings' lists only my own appointments — an admin does not see everyone's even though RLS lets staff read them", async ({ page }) => {
+  const admin = await createTempUser({ admin: true, roles: ["customer"] });
+  const owner = await createTempUser({ admin: false, roles: ["owner"] });
+  const buyer = await createTempUser({ admin: false });
+  const sb = adminClient();
+  const ids: string[] = [];
+  try {
+    const l = await seedListing({ ownerId: owner.id, title: "QA10 นัดชมของฉัน", offers: [{ type: "sale", price: 3_000_000 }] });
+    ids.push(l.id);
+    const when = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const ins = await sb.from("viewings").insert({ listing_id: l.id, requester_id: buyer.id, owner_id: owner.id, kind: "onsite", starts_at: when, status: "requested" }).select("id");
+    expect(ins.error?.message ?? "ok").toBe("ok");
+    // เจ้าของและผู้ซื้อเห็นนัดนี้ แอดมินที่ไม่เกี่ยวข้องไม่เห็น
+    for (const [u, n] of [[owner, 1], [buyer, 1], [admin, 0]] as const) {
+      await page.context().clearCookies();
+      await signIn(page, u.email, u.password);
+      await page.goto("/viewings");
+      await expect(page.getByTestId("viewing")).toHaveCount(n);
+    }
+  } finally {
+    await sb.from("viewings").delete().eq("listing_id", ids[0] ?? "00000000-0000-0000-0000-000000000000");
+    await deleteListings(ids);
+    await admin.cleanup(); await owner.cleanup(); await buyer.cleanup();
+  }
 });

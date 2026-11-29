@@ -20,7 +20,10 @@ export default async function ViewingsPage() {
   if (!user) redirect("/login?next=/viewings");
   const { t, lang } = await getT();
   const sb = await supabaseServer();
-  const { data } = await sb.from("viewings").select("id, listing_id, requester_id, owner_id, kind, starts_at, status, note, video_url").order("starts_at", { ascending: true }).limit(200);
+  const { data } = await sb.from("viewings").select("id, listing_id, requester_id, owner_id, kind, starts_at, status, note, video_url")
+    // นโยบาย RLS ให้ทีมงาน/แอดมินอ่านนัดชมของทุกคนได้ (เพื่องานตรวจสอบ) — หน้า "ของฉัน" ต้องกรองเป็นของตัวเองเสมอ
+    .or(`requester_id.eq.${user.id},owner_id.eq.${user.id}`)
+    .order("starts_at", { ascending: true }).limit(200);
   const rows = data ?? [];
   const ids = rows.map((r) => r.id);
   const { data: reviewed } = ids.length ? await sb.from("listing_reviews").select("viewing_id").in("viewing_id", ids) : { data: [] };
