@@ -1,4 +1,4 @@
-import { AiError, type AiRequest, type AiResponse, type ProviderAdapter } from "../types";
+import { AiError, errorBrief, type AiRequest, type AiResponse, type ProviderAdapter } from "../types";
 
 // base URL ล็อกตรงไปที่ผู้ให้บริการ (กันตัวแปรแวดล้อม/ตัวกลางพาข้อมูลไปที่อื่น) — override ได้เฉพาะโหมดทดสอบ AI_TEST_MODE=1
 const base = () => (process.env.AI_TEST_MODE === "1" && process.env.AI_TEST_BASE ? process.env.AI_TEST_BASE : "https://api.anthropic.com");
@@ -18,7 +18,7 @@ export const anthropic: ProviderAdapter = {
     try {
       res = await fetch(`${base()}/v1/messages`, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(45_000), headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
     } catch (e) { throw new AiError("provider_failed", (e as Error)?.message ?? "network", 0); }
-    if (!res.ok) throw new AiError("provider_failed", `anthropic ${res.status}`, res.status);
+    if (!res.ok) throw new AiError("provider_failed", `anthropic ${res.status} ${await errorBrief(res)}`, res.status);
     const j = (await res.json()) as { content?: { type: string; text?: string; input?: unknown }[]; usage?: { input_tokens?: number; output_tokens?: number } };
     const text = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
     const tool = (j.content ?? []).find((c) => c.type === "tool_use");
@@ -27,7 +27,7 @@ export const anthropic: ProviderAdapter = {
   },
   async listModels(apiKey: string): Promise<string[]> {
     const res = await fetch(`${base()}/v1/models?limit=100`, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" } });
-    if (!res.ok) throw new AiError("provider_failed", `anthropic ${res.status}`, res.status);
+    if (!res.ok) throw new AiError("provider_failed", `anthropic ${res.status} ${await errorBrief(res)}`, res.status);
     return ((await res.json()) as { data?: { id: string }[] }).data?.map((m) => m.id) ?? [];
   },
 };

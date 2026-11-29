@@ -23,3 +23,11 @@ export type ProviderAdapter = {
   call(req: AiRequest, model: string, apiKey: string): Promise<AiResponse>;
   listModels(apiKey: string): Promise<string[]>;
 };
+
+/** ข้อความผิดพลาดสั้น ๆ จากผู้ให้บริการ (ไม่มีเนื้อหาของผู้ใช้/ไม่มี key) — ใช้บันทึกลง ai_events ให้แอดมินวินิจฉัยได้ */
+export async function errorBrief(res: Response): Promise<string> {
+  try {
+    const j = (await res.json()) as { error?: { message?: string; type?: string; status?: string } };
+    return `${j.error?.type ?? j.error?.status ?? ""} ${j.error?.message ?? ""}`.replace(/\s+/g, " ").trim().slice(0, 180);
+  } catch { return ""; }
+}

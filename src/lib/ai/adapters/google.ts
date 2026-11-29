@@ -1,4 +1,4 @@
-import { AiError, type AiRequest, type AiResponse, type ProviderAdapter } from "../types";
+import { AiError, errorBrief, type AiRequest, type AiResponse, type ProviderAdapter } from "../types";
 
 const base = () => (process.env.AI_TEST_MODE === "1" && process.env.AI_TEST_BASE ? process.env.AI_TEST_BASE : "https://generativelanguage.googleapis.com");
 
@@ -18,7 +18,7 @@ export const google: ProviderAdapter = {
     try {
       res = await fetch(`${base()}/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(45_000), headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(body) });
     } catch (e) { throw new AiError("provider_failed", (e as Error)?.message ?? "network", 0); }
-    if (!res.ok) throw new AiError("provider_failed", `google ${res.status}`, res.status);
+    if (!res.ok) throw new AiError("provider_failed", `google ${res.status} ${await errorBrief(res)}`, res.status);
     const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } };
     const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
     let json: unknown;
@@ -27,7 +27,7 @@ export const google: ProviderAdapter = {
   },
   async listModels(apiKey: string): Promise<string[]> {
     const res = await fetch(`${base()}/v1beta/models?pageSize=100`, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: { "x-goog-api-key": apiKey } });
-    if (!res.ok) throw new AiError("provider_failed", `google ${res.status}`, res.status);
+    if (!res.ok) throw new AiError("provider_failed", `google ${res.status} ${await errorBrief(res)}`, res.status);
     const j = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
     return (j.models ?? []).filter((m) => /gemini/.test(m.name) && m.supportedGenerationMethods?.includes("generateContent") && !/tts|image|embed|live|audio|robotics|computer/.test(m.name)).map((m) => m.name.replace(/^models\//, ""));
   },
