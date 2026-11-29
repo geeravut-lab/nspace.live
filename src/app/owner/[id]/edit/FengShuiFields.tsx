@@ -1,6 +1,7 @@
 "use client";
 
 import { useCompass } from "@/components/compass/useCompass";
+import { CompassView } from "@/components/compass/CompassView";
 import { Compass } from "lucide-react";
 import type { Dict } from "@/lib/i18n/dict";
 import type { Lang } from "@/lib/i18n/dict";
@@ -12,12 +13,13 @@ type Props = { t: Dict; lang: Lang; value: FsValue; showShape: boolean; onChange
 const GROUPS: FlagGroup[] = ["land", "road", "water", "back", "nb", "door", "int"];
 /** เข็มทิศมือถือ: ค่าเฉลี่ยวงกลมของ 12 ตัวอย่างล่าสุด (ลดสั่น) — ไม่ส่งค่าไปไหนจนกว่าผู้ใช้กด "ใช้ค่านี้" */
 function CompassCapture({ t, onUse }: { t: Dict; onUse: (deg: number) => void }) {
-  const { on, deg, problem, start, stop } = useCompass();
+  const { on, deg, turn, stable, problem, start, stop } = useCompass();
   const setOn = (v: boolean) => { if (!v) stop(); }; // ปุ่ม "หยุด" / "ใช้ค่านี้" ปิดการอ่านค่า
   return (
     <div className="rounded-2xl border border-line bg-surface p-4" data-testid="fs-compass">
       <p className="flex items-center gap-2 text-sm font-semibold"><Compass aria-hidden className="size-4 text-gold-ink" />{t.fs_compass_title}</p>
       <p className="mt-1 text-xs text-muted">{t.fs_compass_how}</p>
+      <div className="mt-3"><CompassView t={t} c={{ on, deg, turn, stable }} /></div>
       {on && deg != null && (
         <p className="mt-3 text-2xl font-semibold tabular-nums" data-testid="fs-compass-reading" aria-live="polite">
           {deg}° <span className="text-base font-normal text-muted">{sectorOf(deg)} · {MOUNTAIN_NAMES[mountainIndex(deg)]}</span>

@@ -23,3 +23,18 @@ describe("compass maths", () => {
     expect(facingVerdict(5, 355)).toEqual({ verdict: "match", diff: 10 });
   });
 });
+
+import { mountainTag, mountainCenter } from "@/lib/fengshui/luopan";
+describe("luopan tags", () => {
+  it("246° is SW3 · 申 (same as popular luopan apps) and 180° is S2 · 午", () => {
+    const a = mountainTag(246);
+    expect(a.code).toBe("SW3"); expect(a.name).toBe("申");
+    const b = mountainTag(180);
+    expect(b.code).toBe("S2"); expect(b.name).toBe("午");
+    expect(mountainTag(0).code).toBe("N2"); // 子
+    expect(mountainTag(350).code).toBe("N1"); // 壬 (337.5–352.5)
+  });
+  it("each mountain centre maps back to its own tag", () => {
+    for (let i = 0; i < 24; i++) expect(mountainTag(mountainCenter(i)).idx).toBe(i);
+  });
+});

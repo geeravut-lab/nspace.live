@@ -17,7 +17,10 @@ export default async function ContractsPage() {
   const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
   if (!user) redirect("/login?next=/contracts");
   const sb = await supabaseServer();
-  const { data } = await sb.from("contracts").select("id, listing_id, owner_id, tenant_id, rent_thb, start_date, end_date, status, listings(slug, title_th, title_en)").order("created_at", { ascending: false }).limit(100);
+  const { data } = await sb.from("contracts").select("id, listing_id, owner_id, tenant_id, rent_thb, start_date, end_date, status, listings(slug, title_th, title_en)")
+    // RLS ให้ทีมงาน/แอดมินอ่านสัญญาทุกฉบับ (เพื่อตรวจสอบ) — หน้า "สัญญาเช่าของฉัน" ต้องกรองเป็นของตัวเองเสมอ
+    .or(`owner_id.eq.${user.id},tenant_id.eq.${user.id}`)
+    .order("created_at", { ascending: false }).limit(100);
   const rows = (data ?? []) as unknown as { id: string; owner_id: string; tenant_id: string; rent_thb: number; start_date: string; end_date: string; status: string; listings: { slug: string; title_th: string | null; title_en: string | null } | null }[];
   return (
     <>

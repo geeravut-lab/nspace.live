@@ -195,7 +195,7 @@ test("an admin who lists a property sees ITS appointments, leads, chats and rent
     await page.goto("/messages");
     await expect(page.getByTestId("conv-item")).toHaveCount(1);
     await page.goto("/contracts");
-    await expect(page.getByTestId("contract-row")).toHaveCount(1);
+    await expect(page.getByTestId("contract-row")).toHaveCount(1);          // ไม่เห็นสัญญาของคนอื่น (RLS ให้ทีมงานอ่านได้ทั้งหมด หน้านี้ต้องกรองเอง)
     await page.goto("/owner/income");
     await expect(page.getByTestId("role-required")).toHaveCount(0);
     await expect(page.getByTestId("income-cards")).toBeVisible();

@@ -35,7 +35,13 @@ test("buyer: compass check on the listing page compares the measured direction w
     await feed(page, 180);                                                      // หันทิศ 180 = ตรง
     await expect(box.getByTestId("fc-reading")).toContainText("180°");
     await expect(box.getByTestId("fc-verdict")).toHaveAttribute("data-verdict", "match");
-    await expect(box.getByTestId("dial-needle")).toBeVisible();
+    await expect(box.getByTestId("luopan-arrow")).toBeAttached();
+    await expect(box.getByTestId("cp-code")).toHaveText("S2");                  // 180° = 午 (S2) ป้ายแบบหลอแปน
+    await expect(box.getByTestId("cp-deg")).toHaveText("180°");
+    await expect(box.getByTestId("cp-stable")).toHaveAttribute("data-stable", "1"); // ค่านิ่งแล้ว
+    await expect(box.getByTestId("dial-listed")).toBeAttached();
+    // หน้าปัดหมุนตามทิศที่หัน: หัน 180° → จาน (disc) หมุน −180°
+    expect(await box.getByTestId("luopan-disc").evaluate((e) => (e as SVGElement).style.transform)).toContain("-180deg");
     expect(await new AxeBuilder({ page }).disableRules(["region"]).analyze().then((r) => r.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id))).toEqual([]);
 
     await box.getByTestId("fc-stop").click();

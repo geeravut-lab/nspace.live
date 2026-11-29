@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { circMean } from "@/lib/fengshui/compass";
+import { angleDiff, circMean } from "@/lib/fengshui/compass";
 
 type OrientationEvt = DeviceOrientationEvent & { webkitCompassHeading?: number };
 type IOSOrientation = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
@@ -13,6 +13,9 @@ type IOSOrientation = typeof DeviceOrientationEvent & { requestPermission?: () =
 export function useCompass() {
   const [on, setOn] = useState(false);
   const [deg, setDeg] = useState<number | null>(null);
+  const [stable, setStable] = useState(false);
+  const [turn, setTurn] = useState(0); // องศาสะสมต่อเนื่อง (359°→1° ไม่หมุนย้อนกลับครึ่งรอบ) ใช้หมุนหน้าปัด
+  const unwrap = useRef<{ last: number; total: number } | null>(null);
   const [problem, setProblem] = useState<"denied" | "unsupported" | null>(null);
   const buf = useRef<number[]>([]);
   const denied = useRef(false);
@@ -28,6 +31,14 @@ export function useCompass() {
       buf.current = [...buf.current.slice(-11), h];
       const m = circMean(buf.current);
       setDeg(m == null ? null : Math.round(m) % 360);
+      if (m != null) {
+        const u = unwrap.current;
+        const total = u ? u.total + ((((m - u.last + 540) % 360) + 360) % 360 - 180) : m;
+        unwrap.current = { last: m, total };
+        setTurn(total);
+      }
+      // นิ่ง = มีอย่างน้อย 8 ตัวอย่างและทุกตัวอยู่ในช่วง ±4° จากค่าเฉลี่ย (บอกผู้ใช้ว่าเชื่อค่าได้แล้ว)
+      setStable(m != null && buf.current.length >= 8 && buf.current.every((x) => angleDiff(x, m) <= 4));
     };
     window.addEventListener("deviceorientationabsolute", handler, true);
     window.addEventListener("deviceorientation", handler, true);
@@ -45,6 +56,8 @@ export function useCompass() {
     setProblem(null);
     buf.current = [];
     setDeg(null);
+    setStable(false);
+    unwrap.current = null;
     const D = (typeof DeviceOrientationEvent !== "undefined" ? DeviceOrientationEvent : null) as IOSOrientation | null;
     if (!D) { setProblem("unsupported"); return; }
     denied.current = false;
@@ -54,5 +67,5 @@ export function useCompass() {
     setOn(true);
   }, []);
   const stop = useCallback(() => setOn(false), []);
-  return { on, deg, problem, start, stop };
+  return { on, deg, turn, stable, problem, start, stop };
 }
