@@ -131,6 +131,12 @@ export function BusyFeedback({ markUrl, longText }: { markUrl: string; longText:
     };
     const onNavigate = (e: Event) => {
       const href = (e as CustomEvent<string>).detail;
+      // กดเมนูของหน้าที่เปิดอยู่ซ้ำ (เช่นจากแผ่น "เพิ่มเติม") = ไม่มีการเปลี่ยนหน้า → ห้ามเปิดสถานะ busy ไม่งั้นค้างจนหมดเวลา
+      const to = new URL(href, location.href);
+      if (to.pathname === location.pathname && to.search === location.search) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
       start(null, true);
       router.push(href);
     };

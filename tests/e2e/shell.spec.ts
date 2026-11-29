@@ -80,6 +80,23 @@ test("mobile: link inside More sheet navigates and closes the sheet", async ({ p
   await page.waitForURL((u) => u.pathname === "/");
 });
 
+test("mobile: tapping the already-open page in the More sheet closes the sheet without a stuck busy state", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile");
+  await page.goto("/calculators");
+  await page.getByTestId("more-button").click();
+  await page.getByTestId("more-sheet").locator('a[data-active="true"]').click();
+  await expect(page.getByTestId("more-sheet")).toBeHidden();
+  // ไม่มีม่าน busy และไม่มีข้อความ "ใช้เวลานานกว่าปกติ" ค้างอยู่ (เดิมค้าง 15 วินาที)
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("busy-overlay")).toHaveCount(0);
+  await expect(page.getByText(/ใช้เวลานานกว่าปกติ/)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/calculators$/);
+  // เมนูยังกดไปหน้าอื่นได้ตามปกติ
+  await page.getByTestId("more-button").click();
+  await page.getByTestId("more-sheet").getByRole("link", { name: "เครื่องคำนวณ" }).first().click();
+  await expect(page.getByTestId("more-sheet")).toBeHidden();
+});
+
 test("desktop: sidebar shows active item in green", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop");
   await page.goto("/install");
