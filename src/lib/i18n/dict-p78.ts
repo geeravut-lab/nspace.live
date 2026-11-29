@@ -513,6 +513,9 @@ export const thP78 = {
   av_ask_send: "ถามผู้ช่วย AI",
   av_ask_login: "เข้าสู่ระบบเพื่อถามผู้ช่วย AI",
   av_ask_label: "คำถามถึงผู้ช่วย AI",
+  f_title_zh: "ชื่อประกาศ (จีนตัวย่อ — ไม่บังคับ)",
+  f_desc_zh: "รายละเอียด (จีนตัวย่อ — ไม่บังคับ)",
+  aw_to_zh: "แปลเป็นจีน (AI)",
 } as const;
 
 export const enP78 = {
@@ -1029,4 +1032,7 @@ export const enP78 = {
   av_ask_send: "Ask the AI assistant",
   av_ask_login: "Sign in to ask the AI assistant",
   av_ask_label: "Question for the AI assistant",
+  f_title_zh: "Listing title (Simplified Chinese — optional)",
+  f_desc_zh: "Description (Simplified Chinese — optional)",
+  aw_to_zh: "Translate to Chinese (AI)",
 } as const;

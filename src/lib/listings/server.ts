@@ -1,3 +1,4 @@
+import { pickText, type TextLang } from "./text";
 import "server-only";
 import { cache } from "react";
 import { getUser, isAdminUser } from "@/lib/auth/server";
@@ -78,13 +79,13 @@ type RawCard = Omit<ListingRow, "lat" | "lng"> & {
 };
 
 export const CARD_SELECT =
-  "id,slug,title_th,title_en,province,district,property_type,source_type,status,bedrooms,bathrooms,usable_area_sqm,land_area_sqw,lat,lng,published_at,updated_at,legal_flags,boost_until," +
+  "id,slug,title_th,title_en,title_zh,province,district,property_type,source_type,status,bedrooms,bathrooms,usable_area_sqm,land_area_sqw,lat,lng,published_at,updated_at,legal_flags,boost_until," +
   "listing_offers(offer_type,price_thb,price_unit,negotiable),listing_media(storage_path,thumb_path,is_cover,sort_order,kind)";
 
-export function toCard(r: RawCard, lang: "th" | "en"): CardData {
+export function toCard(r: RawCard, lang: TextLang): CardData {
   const imgs = (r.listing_media ?? []).filter((m) => m.kind === "image").sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order);
   const cover = imgs[0];
-  const title = (lang === "th" ? r.title_th || r.title_en : r.title_en || r.title_th) ?? "";
+  const title = pickText({ th: r.title_th, en: r.title_en, zh: r.title_zh }, lang);
   return {
     id: r.id, slug: r.slug, title, province: r.province, district: r.district,
     property_type: r.property_type, source_type: r.source_type, status: r.status,
@@ -98,7 +99,7 @@ export function toCard(r: RawCard, lang: "th" | "en"): CardData {
 }
 
 /** การ์ดจากรหัส (เปรียบเทียบ / ดูล่าสุด / รายการโปรด) — ผ่าน RLS จึงได้เฉพาะที่เปิดเผยแล้ว */
-export async function getCardsByIds(ids: string[], lang: "th" | "en"): Promise<CardData[]> {
+export async function getCardsByIds(ids: string[], lang: TextLang): Promise<CardData[]> {
   const clean = [...new Set(ids.filter((i) => UUID_RE.test(i)))].slice(0, 40);
   if (!clean.length) return [];
   const { data, error } = await (await supabaseServer()).from("listings").select(CARD_SELECT).in("id", clean).in("status", ["published", "reserved", "sold", "rented"]).is("deleted_at", null);

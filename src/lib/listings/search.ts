@@ -1,3 +1,4 @@
+import type { TextLang } from "./text";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CARD_SELECT, toCard } from "./server";
@@ -57,7 +58,7 @@ export function splitQuery(q: string): { provinces: string[]; terms: string[] } 
 
 export const MATCH_CANDIDATES = 300;
 
-export async function searchListings(sp: SearchParams, lang: "th" | "en", viewerId: string | null = null): Promise<{ items: CardData[]; total: number; pageSize: number }> {
+export async function searchListings(sp: SearchParams, lang: TextLang, viewerId: string | null = null): Promise<{ items: CardData[]; total: number; pageSize: number }> {
   const pageSize = sp.view === "map" ? MAP_PAGE_SIZE : PAGE_SIZE;
   const sb = await supabaseServer();
   // listing_offers!inner: ต้องมีข้อเสนอที่ "มองเห็นได้" อย่างน้อยหนึ่งรายการ (RLS ซ่อนเช่าระยะสั้นที่ยังไม่ผ่านการตรวจใบอนุญาต)

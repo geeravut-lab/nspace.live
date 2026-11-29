@@ -42,10 +42,10 @@ export async function aiWriteDescriptionAction(listingId: string, lang: "th" | "
     return { ok: true, text: await writeDescription(listingId, u.id, lang) };
   } catch (e) { return fail(e); }
 }
-export async function aiTranslateAction(text: string, to: "th" | "en"): Promise<R<{ text: string }>> {
+export async function aiTranslateAction(text: string, to: "th" | "en" | "zh"): Promise<R<{ text: string }>> {
   try {
     const u = await needUser();
-    if (to !== "th" && to !== "en") return { ok: false, code: "err_unknown" };
+    if (to !== "th" && to !== "en" && to !== "zh") return { ok: false, code: "err_unknown" };
     await aiGate(u.id);
     return { ok: true, text: await translateText(String(text ?? ""), to) };
   } catch (e) { return fail(e); }

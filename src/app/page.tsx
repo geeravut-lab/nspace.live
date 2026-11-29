@@ -2,13 +2,13 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, Bot, Building2, Compass, Crown, Landmark, RefreshCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { brandImageUrl } from "@/lib/brand/brand";
-import type { Dict } from "@/lib/i18n/dict";
+import type { Dict, UiLang } from "@/lib/i18n/dict";
 import { parseSearchParams, searchListings } from "@/lib/listings/search";
 import { ListingCard } from "@/components/listings/ListingCard";
 
 /** ประกาศแนะนำ: ข้อมูลจริงจากฐานข้อมูล (Boost ขึ้นก่อน แล้วเรียงตามล่าสุด) — ไม่มีประกาศ = ไม่แสดงส่วนนี้ */
-async function FeaturedReal({ t, lang }: { t: Dict; lang: "th" | "en" }) {
-  const { items } = await searchListings(parseSearchParams({}), lang, null);
+async function FeaturedReal({ t, lang, ui }: { t: Dict; lang: "th" | "en"; ui: UiLang }) {
+  const { items } = await searchListings(parseSearchParams({}), ui, null);
   const cards = items.slice(0, 6);
   if (cards.length === 0) return null;
   return (
@@ -31,7 +31,7 @@ async function FeaturedReal({ t, lang }: { t: Dict; lang: "th" | "en" }) {
 }
 
 export default async function HomePage() {
-  const { t, lang, brand } = await getT();
+  const { t, lang, ui, brand } = await getT();
   const collections = [
     { icon: RefreshCcw, title: t.colSecondHand, desc: t.colSecondHandDesc, href: "/search?type=resale" },
     { icon: Landmark, title: t.colBank, desc: t.colBankDesc, href: "/search?type=npa" },
@@ -111,7 +111,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <FeaturedReal t={t} lang={lang} />
+        <FeaturedReal t={t} lang={lang} ui={ui} />
       </div>
 
       {/* ───────── How matching works ───────── */}

@@ -15,11 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SavedPage() {
-  const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
+  const [{ t, lang, ui }, user] = await Promise.all([getT(), getUser()]);
   let cards: Awaited<ReturnType<typeof getCardsByIds>> = [];
   if (user) {
     const { data } = await (await supabaseServer()).from("favorites").select("listing_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(60);
-    cards = await attachMatch(await getCardsByIds((data ?? []).map((f) => f.listing_id), lang), user.id);
+    cards = await attachMatch(await getCardsByIds((data ?? []).map((f) => f.listing_id), ui), user.id);
   }
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">

@@ -1,3 +1,4 @@
+import type { TextLang } from "./text";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CARD_SELECT, mediaUrl, toCard } from "./server";
@@ -34,7 +35,7 @@ export function priceDrop(history: Detail["history"], offerType: string, current
   return { from: prev.price_thb, pct: Math.round(((prev.price_thb - current) / prev.price_thb) * 100) };
 }
 
-export async function getSimilar(listing: ListingRow, lang: "th" | "en"): Promise<CardData[]> {
+export async function getSimilar(listing: ListingRow, lang: TextLang): Promise<CardData[]> {
   if (!listing.province) return [];
   const { data } = await (await supabaseServer())
     .from("listings").select(CARD_SELECT.replace("listing_offers(", "listing_offers!inner("))

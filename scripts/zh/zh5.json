@@ -15,5 +15,8 @@
  "av_ask_placeholder": "询问关于此房产的问题，例如适合家庭居住吗？",
  "av_ask_send": "询问 AI 助手",
  "av_ask_login": "登录后即可询问 AI 助手",
- "av_ask_label": "向 AI 助手提问"
+ "av_ask_label": "向 AI 助手提问",
+ "f_title_zh": "房源标题（简体中文，选填）",
+ "f_desc_zh": "房源描述（简体中文，选填）",
+ "aw_to_zh": "翻译成中文（AI）"
 }

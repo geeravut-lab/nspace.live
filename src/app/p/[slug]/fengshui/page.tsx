@@ -16,6 +16,7 @@ import { externalReport } from "@/lib/fengshui/provider";
 import { gradeKey } from "@/lib/fengshui/badge";
 import { FLAG_BY_ID } from "@/lib/fengshui/data";
 import { AspectBars } from "@/components/listings/FengShuiPanel";
+import { pickText } from "@/lib/listings/text";
 import { BackLink } from "@/components/BackLink";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -32,12 +33,12 @@ export default async function ReportPage({ params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const d = await getListingBySlug(slug);
   if (!d) notFound();
-  const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
+  const [{ t, lang, ui }, user] = await Promise.all([getT(), getUser()]);
   const reveal = Boolean(user && (user.id === d.listing.owner_id || (await isAdminUser(user.id))));
   const report = await matchReport(d.listing.id, user?.id ?? null, { revealUnit: reveal });
   if (!report) notFound();
   const { result: r, personal, hasData, profile, row } = report;
-  const title = (lang === "th" ? d.listing.title_th || d.listing.title_en : d.listing.title_en || d.listing.title_th) ?? slug;
+  const title = pickText({ th: d.listing.title_th, en: d.listing.title_en, zh: d.listing.title_zh }, ui) || slug;
   const tx = (m: { th: string; en: string }) => (lang === "en" ? m.en : m.th);
 
   const access = await reportAccess(user?.id ?? null, d.listing.id, d.listing.owner_id, user ? await isStaffUser(user.id) : false);

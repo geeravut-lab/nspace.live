@@ -548,6 +548,8 @@ export function ListingEditor(p: Props) {
             <Field label={t.f_desc_th}><textarea value={form.description_th} onChange={(e) => set("description_th", e.target.value)} rows={7} maxLength={6000} className="field mt-1 min-h-40" data-testid="f-description_th" /></Field>
             <Field label={t.f_title_en}><input value={form.title_en} onChange={(e) => set("title_en", e.target.value)} maxLength={140} className="field mt-1" data-testid="f-title_en" /></Field>
             <Field label={t.f_desc_en}><textarea value={form.description_en} onChange={(e) => set("description_en", e.target.value)} rows={7} maxLength={6000} className="field mt-1 min-h-40" data-testid="f-description_en" /></Field>
+            <Field label={t.f_title_zh}><input value={form.title_zh} onChange={(e) => set("title_zh", e.target.value)} maxLength={140} className="field mt-1" data-testid="f-title_zh" lang="zh-Hans" /></Field>
+            <Field label={t.f_desc_zh}><textarea value={form.description_zh} onChange={(e) => set("description_zh", e.target.value)} rows={7} maxLength={6000} className="field mt-1 min-h-40" data-testid="f-description_zh" lang="zh-Hans" /></Field>
           </section>
         )}
 

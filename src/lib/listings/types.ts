@@ -8,6 +8,7 @@ export type ListingRow = {
   reviewed_by: string | null; reviewed_at: string | null; review_note: string | null; legal_flags: string[];
   off_market?: boolean; boost_until?: string | null;
   title_th: string | null; title_en: string | null; description_th: string | null; description_en: string | null;
+  title_zh?: string | null; description_zh?: string | null;
   province: string | null; district: string | null; subdistrict: string | null; project_name: string | null;
   lat: number | null; lng: number | null; location_precision: "exact" | "approx";
   usable_area_sqm: number | null; land_area_sqw: number | null; bedrooms: number | null; bathrooms: number | null;

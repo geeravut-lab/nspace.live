@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit/server";
 import { trackEvent } from "@/lib/analytics/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, getUiLang } from "@/lib/i18n/server";
 import { attachMatch } from "@/lib/fengshui/match";
 import { screenAfterSubmit } from "@/lib/ai/after";
 import { enqueueTakraSync } from "@/lib/takra/server";
@@ -469,6 +469,6 @@ export async function toggleFavoriteAction(listingId: string, on: boolean): Prom
 export async function getCardsAction(ids: string[]): Promise<{ cards: CardData[]; lang: "th" | "en" }> {
   const lang = await getLang();
   const user = await getUser();
-  const cards = await attachMatch(await getCardsByIds(Array.isArray(ids) ? ids.slice(0, 40) : [], lang), user?.id ?? null);
+  const cards = await attachMatch(await getCardsByIds(Array.isArray(ids) ? ids.slice(0, 40) : [], await getUiLang()), user?.id ?? null);
   return { cards, lang };
 }

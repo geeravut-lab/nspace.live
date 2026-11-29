@@ -234,6 +234,9 @@ many([
  ("av_ask_send","ถามผู้ช่วย AI","Ask the AI assistant"),
  ("av_ask_login","เข้าสู่ระบบเพื่อถามผู้ช่วย AI","Sign in to ask the AI assistant"),
  ("av_ask_label","คำถามถึงผู้ช่วย AI","Question for the AI assistant"),
+ ("f_title_zh","ชื่อประกาศ (จีนตัวย่อ — ไม่บังคับ)","Listing title (Simplified Chinese — optional)"),
+ ("f_desc_zh","รายละเอียด (จีนตัวย่อ — ไม่บังคับ)","Description (Simplified Chinese — optional)"),
+ ("aw_to_zh","แปลเป็นจีน (AI)","Translate to Chinese (AI)"),
 ])
 
 def ts_str(s): return json.dumps(s, ensure_ascii=False)

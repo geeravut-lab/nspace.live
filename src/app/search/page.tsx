@@ -26,7 +26,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const [{ t, lang, ui }, user] = await Promise.all([getT(), getUser()]);
   const matchOn = await fengShuiOn();
   const aiOn = await featureEnabled("ai_chat");
-  const { items, total, pageSize } = await searchListings(sp, lang, user?.id ?? null);
+  const { items, total, pageSize } = await searchListings(sp, ui, user?.id ?? null);
 
   let favs = new Set<string>();
   if (user && items.length) {

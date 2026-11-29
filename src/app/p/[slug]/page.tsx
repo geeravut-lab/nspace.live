@@ -26,6 +26,7 @@ import { ContactPanel } from "@/components/listings/ContactPanel";
 import { TrustBadgesView } from "@/components/listings/TrustBadges";
 import { LivingPanel } from "@/components/listings/LivingPanel";
 import { AvmPanel } from "@/components/listings/AvmPanel";
+import { pickText } from "@/lib/listings/text";
 import { AvatarPanel } from "@/components/listings/AvatarPanel";
 import { loadTakra } from "@/lib/takra/server";
 import { estimate, type Comp } from "@/lib/avm";
@@ -43,10 +44,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const d = await getListingBySlug(slug);
   if (!d) return { title: "404" };
-  const { lang } = await getT();
+  const { lang, ui } = await getT();
   const l = d.listing;
-  const title = (lang === "th" ? l.title_th || l.title_en : l.title_en || l.title_th) ?? "";
-  const desc = ((lang === "th" ? l.description_th || l.description_en : l.description_en || l.description_th) ?? "").replace(/\s+/g, " ").slice(0, 160);
+  const title = pickText({ th: l.title_th, en: l.title_en, zh: l.title_zh }, ui);
+  const desc = pickText({ th: l.description_th, en: l.description_en, zh: l.description_zh }, ui).replace(/\s+/g, " ").slice(0, 160);
   const cover = imageUrls(d.media)[0]?.full;
   const live = ["published", "reserved", "sold", "rented"].includes(l.status) && !l.deleted_at;
   return {
@@ -65,13 +66,13 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const user = await getUser();
   const l = d.listing;
   const isLive = ["published", "reserved", "sold", "rented"].includes(l.status) && !l.deleted_at;
-  const title = (lang === "th" ? l.title_th || l.title_en : l.title_en || l.title_th) ?? t.own_unsaved_title;
-  const description = (lang === "th" ? l.description_th || l.description_en : l.description_en || l.description_th) ?? "";
+  const title = pickText({ th: l.title_th, en: l.title_en, zh: l.title_zh }, ui) || t.own_unsaved_title;
+  const description = pickText({ th: l.description_th, en: l.description_en, zh: l.description_zh }, ui);
   const images = imageUrls(d.media);
   const embeds = d.media.filter((m) => (m.kind === "video" || m.kind === "tour360") && m.url).map((m) => ({ id: m.id, kind: m.kind as "video" | "tour360", url: m.url! }));
   const place = [l.subdistrict, l.district, provinceName(l.province, lang)].filter(Boolean).join(", ");
   const [similarRaw, fav, report, badges, surroundings, rates, reviewsRes] = await Promise.all([
-    getSimilar(l, lang),
+    getSimilar(l, ui),
     user ? (await supabaseServer()).from("favorites").select("listing_id").eq("listing_id", l.id).maybeSingle().then((r) => Boolean(r.data)) : Promise.resolve(false),
     matchReport(l.id, user?.id ?? null),
     badgesForListing(l),

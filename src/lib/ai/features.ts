@@ -109,10 +109,10 @@ export async function writeDescription(listingId: string, ownerId: string, lang:
   if (!text || violatesRealEstateGuardrails(text) || scamFlag(text)) throw new AiError("unsafe");
   return text.slice(0, 5000);
 }
-export async function translateText(text: string, to: Lang): Promise<string> {
+export async function translateText(text: string, to: Lang | "zh"): Promise<string> {
   const clean = cleanUserText(text, 6000);
   if (!clean) throw new Error("err_message_invalid");
-  const r = await runAi("translate", { system: (await systemFor("translate", to)) + `\nTarget language: ${to === "th" ? "Thai" : "English"}.`, prompt: asData("text", clean), maxTokens: 1800 });
+  const r = await runAi("translate", { system: (await systemFor("translate", to === "zh" ? "en" : to)) + `\nTarget language: ${to === "th" ? "Thai" : to === "zh" ? "Simplified Chinese" : "English"}.`, prompt: asData("text", clean), maxTokens: 1800 });
   const out = r.text.trim();
   if (!out || violatesRealEstateGuardrails(out) || scamFlag(out)) throw new AiError("unsafe");
   return out.slice(0, 6000);

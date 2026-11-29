@@ -217,6 +217,8 @@ test("AI features: assistant with tools, guardrails, quota, fallback; analysis c
     await expect(op.getByTestId("f-description_th")).toHaveValue(/คำบรรยายจาก AI ทดสอบ/, { timeout: 30_000 });
     await op.getByTestId("ai-th-en").click();
     await expect(op.getByTestId("f-description_en")).toHaveValue(/^\[EN\]/, { timeout: 30_000 });
+    await op.getByTestId("ai-to-zh").click();   // แปลเป็นจีน → เข้าช่องจีน (ตัวจำลอง AI ตอบรูปแบบเดียวกัน)
+    await expect(op.getByTestId("f-description_zh")).toHaveValue(/^\[EN\]/, { timeout: 30_000 });
     await op.getByTestId("f-description_th").fill("FORCE_BAD ทดสอบ");
     await op.getByTestId("ai-th-en").click();
     await expect(op.getByTestId("ai-tools-error")).toContainText("ความปลอดภัย");

@@ -26,13 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function MatchPage() {
   if (!(await featureEnabled("feng_shui"))) notFound();
-  const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
+  const [{ t, lang, ui }, user] = await Promise.all([getT(), getUser()]);
   const profile = user ? await loadBuyerProfile(user.id) : null;
   const kua = profile ? computeKua(profile.birth_date, profile.gender) : null;
   const table = kua ? mansionTable(kua.kua) : null;
   const good = table ? SECTORS.filter((s) => ["sheng_qi", "tian_yi", "yan_nian", "fu_wei"].includes(table[s])) : [];
   const bad = table ? SECTORS.filter((s) => !["sheng_qi", "tian_yi", "yan_nian", "fu_wei"].includes(table[s])) : [];
-  const top = profile ? (await searchListings({ ...parseSearchParams({ sort: "match" }), page: 1 }, lang, user!.id)).items.filter((c) => c.match).slice(0, 6) : [];
+  const top = profile ? (await searchListings({ ...parseSearchParams({ sort: "match" }), page: 1 }, ui, user!.id)).items.filter((c) => c.match).slice(0, 6) : [];
   const sb = user ? await supabaseServer() : null;
   const [{ data: wishRow }, { data: ro }] = sb && user
     ? await Promise.all([sb.from("buyer_wishes").select("*").maybeSingle(), sb.from("reverse_offers").select("id, listing_id").eq("status", "sent").order("created_at", { ascending: false }).limit(30)])

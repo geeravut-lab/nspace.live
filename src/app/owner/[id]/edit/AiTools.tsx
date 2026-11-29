@@ -8,16 +8,17 @@ import { aiFloorplanAction, aiTranslateAction, aiWriteDescriptionAction, decideS
 import { FLAG_BY_ID } from "@/lib/fengshui/data";
 
 /** ปุ่ม AI ในขั้นข้อความ: เขียนคำบรรยาย / แปล — ผลเข้าช่องให้เจ้าของแก้ก่อนบันทึก (ไม่บันทึกเอง) */
-export function AiTextTools({ t, listingId, th, en, onFill }: { t: Dict; listingId: string; th: string; en: string; onFill: (k: "description_th" | "description_en", v: string) => void }) {
+export function AiTextTools({ t, listingId, th, en, onFill }: { t: Dict; listingId: string; th: string; en: string; onFill: (k: "description_th" | "description_en" | "description_zh", v: string) => void }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const run = (fn: () => Promise<{ ok: boolean; code?: string; text?: string }>, key: "description_th" | "description_en") => start(async () => { const r = await fn(); if (!r.ok) return setError(errorText(r.code, t)); setError(null); onFill(key, r.text ?? ""); });
+  const run = (fn: () => Promise<{ ok: boolean; code?: string; text?: string }>, key: "description_th" | "description_en" | "description_zh") => start(async () => { const r = await fn(); if (!r.ok) return setError(errorText(r.code, t)); setError(null); onFill(key, r.text ?? ""); });
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line p-3" data-testid="ai-text-tools">
       <button type="button" className="btn btn-outline min-h-10 text-xs" disabled={pending} data-testid="ai-write-th" onClick={() => run(() => aiWriteDescriptionAction(listingId, "th"), "description_th")}><Sparkles aria-hidden className="size-4" />{t.aw_write_th}</button>
       <button type="button" className="btn btn-outline min-h-10 text-xs" disabled={pending} data-testid="ai-write-en" onClick={() => run(() => aiWriteDescriptionAction(listingId, "en"), "description_en")}><Sparkles aria-hidden className="size-4" />{t.aw_write_en}</button>
       <button type="button" className="btn btn-outline min-h-10 text-xs" disabled={pending || !th.trim()} data-testid="ai-th-en" onClick={() => run(() => aiTranslateAction(th, "en"), "description_en")}>{t.aw_th_en}</button>
       <button type="button" className="btn btn-outline min-h-10 text-xs" disabled={pending || !en.trim()} data-testid="ai-en-th" onClick={() => run(() => aiTranslateAction(en, "th"), "description_th")}>{t.aw_en_th}</button>
+      <button type="button" className="btn btn-outline min-h-10 text-xs" disabled={pending || !(en.trim() || th.trim())} data-testid="ai-to-zh" onClick={() => run(() => aiTranslateAction(en.trim() || th, "zh"), "description_zh")}>{t.aw_to_zh}</button>
       {pending && <span className="ns-spinner size-4 text-primary" aria-hidden />}
       {error && <p role="note" className="w-full text-xs text-danger" data-testid="ai-tools-error">{error}</p>}
       <p className="w-full text-xs text-muted">{t.aw_note}</p>
