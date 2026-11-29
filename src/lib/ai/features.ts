@@ -14,7 +14,7 @@ import { asData, cleanUserText, violatesRealEstateGuardrails } from "./guard";
 import { SCHEMAS } from "./prompts";
 import { cachedAi, consumeAiQuota, hashKey, runAi, systemFor } from "./server";
 import { codeFindings } from "./code-findings";
-import { filtersToQuery, floorplanSuggestions, mapSuggestions, validateFilters, validateFloorplan, validatePlan, validateScreening, type Filters, type Screening } from "./validate";
+import { filtersToQuery, mergeFilters, ruleFilters, floorplanSuggestions, mapSuggestions, validateFilters, validateFloorplan, validatePlan, validateScreening, type Filters, type Screening } from "./validate";
 
 type Lang = "th" | "en";
 const schema = (k: keyof typeof SCHEMAS) => SCHEMAS[k] as unknown as Record<string, unknown>;
@@ -63,11 +63,13 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
   const plan = validatePlan(planRes.json);
   let tool: unknown = { note: "no tool used" };
   const refs: { slug: string; title: string }[] = [];
+  let fallbackList: string | null = null;
   if (plan.tool === "search" && plan.filters) {
-    const sp = parseSearchParams(Object.fromEntries(new URLSearchParams(filtersToQuery(plan.filters))));
-    const { items } = await searchListings({ ...sp, page: 1 }, i.lang, i.userId);
-    tool = { search: items.slice(0, 5).map((c) => ({ slug: c.slug, title: c.title, province: c.province, type: c.property_type, bedrooms: c.bedrooms, usable_sqm: c.usable_area_sqm, offers: c.offers.map((o) => ({ type: o.offer_type, price_thb: o.price_thb })), feng_shui_score: c.match?.score ?? null })), applied_filters: plan.filters };
+    const merged = mergeFilters(plan.filters, ruleFilters(msg), msg);   // โมเดลใส่ 0/เดาซื้อเช่าบ่อย → กฎจากข้อความผู้ใช้ชนะ
+    const { items, relaxed } = await searchWithRelax(merged, i.lang, i.userId);
+    tool = { search: items.slice(0, 5).map((c) => ({ slug: c.slug, title: c.title, province: c.province, type: c.property_type, bedrooms: c.bedrooms, usable_sqm: c.usable_area_sqm, offers: c.offers.map((o) => ({ type: o.offer_type, price_thb: o.price_thb })), match: c.match?.score ?? null })), exact_match: relaxed.length === 0, relaxed_conditions: relaxed };
     for (const c of items.slice(0, 5)) refs.push({ slug: c.slug, title: c.title });
+    if (items.length) fallbackList = (i.lang === "th" ? (relaxed.length ? "ไม่พบทรัพย์ที่ตรงทุกเงื่อนไข แต่พบรายการใกล้เคียง:\n" : "พบทรัพย์ที่ตรงกับคำขอ:\n") : (relaxed.length ? "No exact match, but these are close:\n" : "Matching properties:\n")) + items.slice(0, 5).map((c) => `• ${c.title}`).join("\n");
   } else if ((plan.tool === "details" || plan.tool === "explain_match") && plan.slug) {
     const f = await listingFacts(plan.slug, i.lang, i.userId);
     tool = f ? { [plan.tool]: f.facts } : { error: "listing not found" };
@@ -79,6 +81,11 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
   }
   const ans = await runAi("assistant_answer", { system: await systemFor("assistant_answer", i.lang), history: hist, prompt: `${asData("user_message", msg)}\n${asData("tool_result", JSON.stringify(tool).slice(0, 6000))}`, maxTokens: 600 });
   const text = ans.text.trim();
+  if (!text || violatesRealEstateGuardrails(text)) {
+    console.error("[ai] assistant answer unusable:", text ? "guardrail" : "empty");
+    // คำตอบของโมเดลใช้ไม่ได้ → ถ้ามีผลค้นหาจริง แสดงรายการตรง ๆ (ข้อเท็จจริงจากฐานข้อมูล) แทนข้อความ "ตอบไม่ได้"
+    if (fallbackList) return { text: fallbackList, refs, tool: plan.tool };
+  }
   if (!text || violatesRealEstateGuardrails(text)) return { text: i.lang === "th" ? "ขออภัย ตอบเรื่องนี้ไม่ได้ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555" : "Sorry, I cannot answer that — please verify the documents yourself or ask the Department of Lands (02-141-5555).", refs: [], tool: plan.tool };
   return { text: text.slice(0, 2000), refs, tool: plan.tool };
 }
@@ -122,9 +129,39 @@ export async function translateText(text: string, to: Lang | "zh"): Promise<stri
 export async function naturalSearch(text: string, lang: Lang): Promise<{ filters: Filters; query: string }> {
   const clean = cleanUserText(text, 300);
   if (!clean) throw new Error("err_message_invalid");
-  const r = await runAi("nl_search", { system: await systemFor("nl_search", lang), prompt: asData("request", clean), jsonSchema: schema("nl_search"), maxTokens: 250 });
-  const filters = validateFilters(r.json);
+  const rules = ruleFilters(clean);
+  let model: Filters | null = null;
+  try {
+    const r = await runAi("nl_search", { system: await systemFor("nl_search", lang), prompt: asData("request", clean), jsonSchema: schema("nl_search"), maxTokens: 400 });
+    model = validateFilters(r.json);
+  } catch (e) {
+    // AI ใช้ไม่ได้ (ไม่มี key/ล่ม/ผลเสีย) → ค้นต่อด้วยกฎจากข้อความ; จับเงื่อนไขไม่ได้เลยก็ค้นด้วยคำค้นตรง ๆ (ไม่ทำให้ผู้ใช้ติดขัด)
+    console.error("[ai] nl_search fell back to rules:", (e as { code?: string })?.code ?? (e as Error)?.message);
+  }
+  const filters = mergeFilters(model, rules, clean);
   return { filters, query: filtersToQuery(filters) };
+}
+
+/** ผ่อนเงื่อนไขทีละอย่างจนพบทรัพย์ (ตัดงบ/ห้องนอน → ซื้อเช่า → จังหวัด) — คืนรายการที่ตัดออกเพื่อบอกผู้ใช้ตรง ๆ */
+export async function searchWithRelax(f: Filters, lang: Lang, userId: string | null): Promise<{ items: Awaited<ReturnType<typeof searchListings>>["items"]; relaxed: string[] }> {
+  const steps: [string, (x: Filters) => Filters][] = [
+    ["", (x) => x],
+    ["budget/bedrooms", (x) => ({ ...x, min: null, max: null, beds: null })],
+    ["mode", (x) => ({ ...x, min: null, max: null, beds: null, mode: null })],
+    ["province", (x) => ({ ...x, min: null, max: null, beds: null, mode: null, province: null })],
+  ];
+  let cur = f;
+  const relaxed: string[] = [];
+  for (const [name, fn] of steps) {
+    const next = fn(f);
+    if (name && JSON.stringify(next) === JSON.stringify(cur)) continue;
+    cur = next;
+    if (name) relaxed.push(name);
+    const sp = parseSearchParams(Object.fromEntries(new URLSearchParams(filtersToQuery(cur))));
+    const { items } = await searchListings({ ...sp, page: 1 }, lang, userId);
+    if (items.length) return { items, relaxed };
+  }
+  return { items: [], relaxed };
 }
 
 // ───────────────────────── คัดกรองประกาศ (ข้อความ + รูป) ─────────────────────────

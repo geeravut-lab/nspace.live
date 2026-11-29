@@ -237,6 +237,11 @@ many([
  ("f_title_zh","ชื่อประกาศ (จีนตัวย่อ — ไม่บังคับ)","Listing title (Simplified Chinese — optional)"),
  ("f_desc_zh","รายละเอียด (จีนตัวย่อ — ไม่บังคับ)","Description (Simplified Chinese — optional)"),
  ("aw_to_zh","แปลเป็นจีน (AI)","Translate to Chinese (AI)"),
+ ("s_relax_title","ไม่พบทรัพย์ที่ตรงทุกเงื่อนไข — ลองผ่อนเงื่อนไขนี้:","No match for every condition — try relaxing one:"),
+ ("s_relax_drop","ไม่ใช้","Drop"),("s_items","รายการ","listings"),
+ ("s_relax_mode","ซื้อ/เช่า","buy/rent"),("s_relax_type","ประเภททรัพย์","property type"),("s_relax_province","จังหวัด","province"),
+ ("s_relax_budget","งบประมาณ","budget"),("s_relax_beds","ห้องนอน","bedrooms"),("s_relax_q","คำค้น","keywords"),
+ ("s_relax_source","แหล่งที่มา","source"),("s_relax_match","คะแนนฮวงจุ้ยขั้นต่ำ","minimum feng shui score"),
 ])
 
 # กันชื่อคีย์ซ้ำข้ามไฟล์ (ไฟล์หลังจะเขียนทับไฟล์ก่อนแบบเงียบ ๆ — เคยทำให้ปุ่ม "ส่ง" กลายเป็น "ลงนามและส่งให้ผู้เช่า")

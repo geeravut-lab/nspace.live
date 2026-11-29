@@ -1,24 +1,36 @@
 // ตรวจ/แปลงผลลัพธ์ของโมเดลให้เป็นข้อมูลที่ปลอดภัย (pure) — ไม่เชื่อผลจากโมเดลเต็มที่
 import { PROPERTY_TYPES } from "@/lib/listings/constants";
 import { isProvinceKey } from "@/lib/geo/provinces";
+import { provinceFromText, typeFromText, ruleFilters, ruleHasAny, type RuleFilters } from "./rules";
 import { FLAG_BY_ID } from "@/lib/fengshui/data";
 
 export type Filters = { mode: "buy" | "rent" | null; province: string | null; type: string | null; min: number | null; max: number | null; beds: number | null; q: string };
-const num = (v: unknown, lo: number, hi: number): number | null => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+// 0 = "ไม่ระบุ" (โมเดลมักใส่ 0 แทนช่องว่าง) → ทิ้ง ไม่ใช่เงื่อนไข "งบไม่เกิน 0 บาท"
+const num = (v: unknown, lo: number, hi: number): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 && v >= lo && v <= hi ? v : null);
 
 /** ฟิลเตอร์ค้นหา: เฉพาะค่าที่อยู่ใน whitelist; อย่างอื่นทิ้ง (ผู้ใช้เห็นฟิลเตอร์ที่ตีความได้และแก้ได้) */
 export function validateFilters(raw: unknown): Filters {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const province = typeof o.province === "string" ? o.province.trim().toLowerCase().replace(/\s+/g, "_") : "";
-  const type = typeof o.type === "string" ? o.type.trim() : "";
+  const rawProvince = typeof o.province === "string" ? o.province.trim() : "";
+  const keyish = rawProvince.toLowerCase().replace(/\s+/g, "_");
+  const province = isProvinceKey(keyish) ? keyish : rawProvince ? provinceFromText(rawProvince) : null;   // รับชื่อไทย/อังกฤษที่โมเดลตอบมาด้วย
+  const rawType = typeof o.type === "string" ? o.type.trim() : "";
+  const type = (PROPERTY_TYPES as readonly string[]).includes(rawType) ? rawType : rawType ? typeFromText(rawType) : null;
   const q = typeof o.q === "string" ? o.q.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 60) : "";
-  return {
-    mode: o.mode === "buy" || o.mode === "rent" ? o.mode : null,
-    province: isProvinceKey(province) ? province : null,
-    type: (PROPERTY_TYPES as readonly string[]).includes(type) ? type : null,
-    min: num(o.min, 0, 1e11), max: num(o.max, 0, 1e11), beds: num(o.beds, 0, 20) == null ? null : Math.trunc(o.beds as number), q,
-  };
+  const beds = num(o.beds, 1, 20);
+  return { mode: o.mode === "buy" || o.mode === "rent" ? o.mode : null, province, type, min: num(o.min, 1, 1e11), max: num(o.max, 1, 1e11), beds: beds == null ? null : Math.trunc(beds), q };
 }
+
+/** รวมผลโมเดลกับกฎจากข้อความผู้ใช้: กฎชนะ; "ซื้อ/เช่า" เชื่อเฉพาะที่ผู้ใช้พูดชัดเจน (กันโมเดลเดาเอง);
+ *  ถ้ากฎจับประเภท/จังหวัดได้แล้ว ไม่ใช้คำค้น q ของโมเดล (กันค้นซ้ำซ้อนจนไม่พบ) */
+export function mergeFilters(model: Filters | null, rules: RuleFilters, text: string): Filters {
+  const m = model ?? { mode: null, province: null, type: null, min: null, max: null, beds: null, q: "" };
+  const type = rules.type ?? m.type, province = rules.province ?? m.province;
+  const hasMore = Boolean(rules.type || rules.province || m.type || m.province);
+  const q = hasMore ? "" : model ? m.q : text.replace(/\s+/g, " ").trim().slice(0, 60);
+  return { mode: rules.mode, province, type, min: rules.min ?? m.min, max: rules.max ?? m.max, beds: rules.beds ?? m.beds, q };
+}
+export { ruleFilters, ruleHasAny };
 export const filtersToQuery = (f: Filters): string => {
   const u = new URLSearchParams();
   if (f.mode) u.set("mode", f.mode);

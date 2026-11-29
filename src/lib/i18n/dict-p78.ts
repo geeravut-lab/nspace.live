@@ -516,6 +516,17 @@ export const thP78 = {
   f_title_zh: "ชื่อประกาศ (จีนตัวย่อ — ไม่บังคับ)",
   f_desc_zh: "รายละเอียด (จีนตัวย่อ — ไม่บังคับ)",
   aw_to_zh: "แปลเป็นจีน (AI)",
+  s_relax_title: "ไม่พบทรัพย์ที่ตรงทุกเงื่อนไข — ลองผ่อนเงื่อนไขนี้:",
+  s_relax_drop: "ไม่ใช้",
+  s_items: "รายการ",
+  s_relax_mode: "ซื้อ/เช่า",
+  s_relax_type: "ประเภททรัพย์",
+  s_relax_province: "จังหวัด",
+  s_relax_budget: "งบประมาณ",
+  s_relax_beds: "ห้องนอน",
+  s_relax_q: "คำค้น",
+  s_relax_source: "แหล่งที่มา",
+  s_relax_match: "คะแนนฮวงจุ้ยขั้นต่ำ",
 } as const;
 
 export const enP78 = {
@@ -1035,4 +1046,15 @@ export const enP78 = {
   f_title_zh: "Listing title (Simplified Chinese — optional)",
   f_desc_zh: "Description (Simplified Chinese — optional)",
   aw_to_zh: "Translate to Chinese (AI)",
+  s_relax_title: "No match for every condition — try relaxing one:",
+  s_relax_drop: "Drop",
+  s_items: "listings",
+  s_relax_mode: "buy/rent",
+  s_relax_type: "property type",
+  s_relax_province: "province",
+  s_relax_budget: "budget",
+  s_relax_beds: "bedrooms",
+  s_relax_q: "keywords",
+  s_relax_source: "source",
+  s_relax_match: "minimum feng shui score",
 } as const;
