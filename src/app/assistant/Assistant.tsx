@@ -43,11 +43,11 @@ export function Assistant({ t, ui, initial = "" }: { t: Dict; ui: UiLang; initia
         {pending && <li className="flex items-center gap-2 self-start text-sm text-muted" data-testid="as-thinking"><span className="ns-spinner size-4" aria-hidden />{t.as_thinking}</li>}
         <li ref={end} aria-hidden className="h-0 list-none" />
       </ol>
-      <form onSubmit={send} className="flex gap-2">
+      <form onSubmit={send} className="flex flex-wrap items-end gap-2 sm:flex-nowrap" data-testid="as-form">
         <VoiceButton t={t} lang={ui} value={text} onChange={setText} testId="as-voice" disabled={pending} />
         <label className="sr-only" htmlFor="as-input">{t.ct_message}</label>
-        <textarea id="as-input" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={600} placeholder={t.as_placeholder} className="field min-h-12 flex-1 resize-none" data-testid="as-input" />
-        <button type="submit" className="btn btn-primary self-end" disabled={pending || !text.trim()} data-testid="as-send">{pending && <span className="ns-spinner size-4" aria-hidden />}{t.ct_send}</button>
+        <textarea id="as-input" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={600} placeholder={t.as_placeholder} className="field min-h-12 min-w-0 flex-1 basis-0 resize-none" data-testid="as-input" />
+        <button type="submit" className="btn btn-primary min-h-11 w-full sm:w-auto sm:shrink-0" disabled={pending || !text.trim()} data-testid="as-send">{pending && <span className="ns-spinner size-4" aria-hidden />}{t.ct_send}</button>
       </form>
       {error && <p role="note" className="text-sm text-danger" data-testid="as-error">{error}</p>}
       <p className="text-xs text-muted">{t.as_disclaimer}</p>

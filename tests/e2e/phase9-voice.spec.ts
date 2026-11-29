@@ -164,3 +164,36 @@ test("avatar on the listing page: embed room (lazy, mic allowed), fallback assis
     await owner.cleanup(); await viewer.cleanup();
   }
 });
+
+/** เลย์เอาต์ช่องถาม AI: มือถือ = ปุ่มส่งอยู่บรรทัดใหม่ใต้ไมค์+กล่องข้อความ; เดสก์ท็อป = บรรทัดเดียวกัน · ปุ่มส่งต้องไม่ใช่ข้อความของสัญญาเช่า */
+test("AI boxes layout: send button below on phones, same row on desktop; button says Send not the lease wording", async ({ page }, info) => {
+  const u = await createTempUser({ admin: false });
+  const phone = info.project.name === "mobile";
+  const box = async (id: string) => { const b = await page.getByTestId(id).boundingBox(); expect(b, id).toBeTruthy(); return b!; };
+  const check = async (input: string, mic: string, send: string, name: string) => {
+    const [i, m, s] = [await box(input), await box(mic), await box(send)];
+    expect(Math.abs(m.y + m.height / 2 - (i.y + i.height / 2)) < i.height, `${name}: mic on the same row as the box`).toBe(true);
+    expect(m.x + m.width <= i.x + 1 || i.x + i.width <= m.x + 1, `${name}: mic does not overlap the box`).toBe(true);
+    if (phone) {
+      expect(s.y >= i.y + i.height - 1, `${name}: send is below the box on phones`).toBe(true);
+      expect(s.width, `${name}: send is full width on phones`).toBeGreaterThan(300);
+    } else {
+      expect(s.y < i.y + i.height && s.y + s.height > i.y, `${name}: send shares the row on desktop`).toBe(true);
+    }
+    expect(s.x + s.width <= (page.viewportSize()?.width ?? 0) + 1, `${name}: inside the viewport`).toBe(true);
+  };
+  try {
+    await mockSpeech(page, "ok");
+    await signIn(page, u.email, u.password);
+    await page.goto("/assistant");
+    await page.getByTestId("as-input").fill("ทดสอบ");
+    await expect(page.getByTestId("as-send")).toHaveText("ส่ง");
+    await check("as-input", "as-voice", "as-send", "assistant");
+    expect(await noHorizontalScroll(page)).toBe(true);
+    await page.goto("/search");
+    await page.getByTestId("nl-q").fill("บ้านเดี่ยวนนทบุรี");
+    await check("nl-q", "nl-voice", "nl-go", "nl-search");
+    expect(await noHorizontalScroll(page)).toBe(true);
+    expect(await serious(page)).toEqual([]);
+  } finally { await u.cleanup(); }
+});

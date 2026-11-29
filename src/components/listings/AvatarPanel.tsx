@@ -30,11 +30,11 @@ export function AvatarPanel({ t, ui, title, embedUrl, assistant, signedIn, slug 
             )}
           </>
         ) : !assistant ? null : signedIn ? (
-          <form className="flex gap-2" data-testid="avatar-ask" onSubmit={(e) => { e.preventDefault(); const s = q.trim(); if (!s) return; start(() => router.push(`/assistant?q=${encodeURIComponent(`${title} — ${s}`.slice(0, 600))}`)); }}>
+          <form className="flex flex-wrap items-end gap-2 sm:flex-nowrap" data-testid="avatar-ask" onSubmit={(e) => { e.preventDefault(); const s = q.trim(); if (!s) return; start(() => router.push(`/assistant?q=${encodeURIComponent(`${title} — ${s}`.slice(0, 600))}`)); }}>
             <VoiceButton t={t} lang={ui} value={q} onChange={setQ} max={400} testId="avatar-voice" disabled={pending} />
             <label className="sr-only" htmlFor="av-q">{t.av_ask_label}</label>
-            <textarea id="av-q" value={q} onChange={(e) => setQ(e.target.value)} rows={2} maxLength={400} placeholder={t.av_ask_placeholder} className="field min-h-12 flex-1 resize-none" data-testid="avatar-q" />
-            <button type="submit" className="btn btn-primary self-end" disabled={pending || !q.trim()} data-testid="avatar-send">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <MessageCircle aria-hidden className="size-4" />}{t.av_ask_send}</button>
+            <textarea id="av-q" value={q} onChange={(e) => setQ(e.target.value)} rows={2} maxLength={400} placeholder={t.av_ask_placeholder} className="field min-h-12 min-w-0 flex-1 basis-0 resize-none" data-testid="avatar-q" />
+            <button type="submit" className="btn btn-primary min-h-11 w-full sm:w-auto sm:shrink-0" disabled={pending || !q.trim()} data-testid="avatar-send">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <MessageCircle aria-hidden className="size-4" />}{t.av_ask_send}</button>
           </form>
         ) : <Link href={`/login?next=/p/${slug}`} className="btn btn-outline min-h-11" data-testid="avatar-login">{t.av_ask_login}</Link>}
         <p className="mt-3 text-xs text-muted">{t.vc_note}</p>

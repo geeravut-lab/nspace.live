@@ -24,7 +24,7 @@ export function ContractPanel({ t, lang, role, contract, invoices, repairs }: Pr
     <div className="mt-3 flex flex-wrap items-end gap-2">
       <label className="text-xs font-medium">{t.ct_sign_name}<input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className="field mt-1 w-64" data-testid="ct-sign-name" autoComplete="off" /></label>
       <button type="button" disabled={pending} className="btn btn-primary min-h-11" data-testid={kind === "send" ? "ct-send" : "ct-sign"} onClick={() => run(() => (kind === "send" ? sendContractAction(contract.id, name) : signContractAction(contract.id, name)))}>
-        {pending && <span className="ns-spinner size-4" aria-hidden />}{kind === "send" ? t.ct_send : t.ct_sign}
+        {pending && <span className="ns-spinner size-4" aria-hidden />}{kind === "send" ? t.ctr_send : t.ct_sign}
       </button>
       <p className="w-full text-xs text-muted">{t.ct_sign_note}</p>
     </div>

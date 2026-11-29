@@ -15,12 +15,12 @@ export function NlSearch({ t, ui, signedIn }: { t: Dict; ui: UiLang; signedIn: b
   const [error, setError] = useState<string | null>(null);
   if (!signedIn) return null;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; start(async () => { const r = await aiNaturalSearchAction(text); if (!r.ok) return setError(errorText(r.code, t)); setError(null); router.push(r.query ? `/search?${r.query}` : "/search"); }); }} className="mb-4 flex gap-2" data-testid="nl-search">
+    <form onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; start(async () => { const r = await aiNaturalSearchAction(text); if (!r.ok) return setError(errorText(r.code, t)); setError(null); router.push(r.query ? `/search?${r.query}` : "/search"); }); }} className="mb-4 flex flex-wrap items-center gap-2 sm:flex-nowrap" data-testid="nl-search">
       <label className="sr-only" htmlFor="nl-q">{t.nl_label}</label>
-      <input id="nl-q" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder={t.nl_placeholder} className="field" data-testid="nl-q" />
+      <input id="nl-q" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder={t.nl_placeholder} className="field min-w-0 flex-1 basis-0" data-testid="nl-q" />
       <VoiceButton t={t} lang={ui} value={text} onChange={setText} max={300} testId="nl-voice" disabled={pending} />
-      <button type="submit" className="btn btn-outline shrink-0" disabled={pending || !text.trim()} data-testid="nl-go">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <Sparkles aria-hidden className="size-4" />}{t.nl_go}</button>
-      {error && <p role="note" className="self-center text-xs text-danger" data-testid="nl-error">{error}</p>}
+      <button type="submit" className="btn btn-outline min-h-11 w-full sm:w-auto sm:shrink-0" disabled={pending || !text.trim()} data-testid="nl-go">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <Sparkles aria-hidden className="size-4" />}{t.nl_go}</button>
+      {error && <p role="note" className="w-full text-xs text-danger" data-testid="nl-error">{error}</p>}
     </form>
   );
 }

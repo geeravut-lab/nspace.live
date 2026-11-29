@@ -21,7 +21,7 @@ export default async function StatusPage() {
   return (
     <>
       <BackLink pathname="/admin/status" t={t} />
-      <PageHeader title={t.navAdminStatus} desc={t.st_desc} />
+      <PageHeader title={t.navAdminStatus} desc={t.sth_desc} />
       <p className={`mb-4 inline-block rounded-full px-4 py-1.5 text-sm font-semibold ${tone(o)}`} data-testid="status-overall" data-level={o}>{(t as Record<string, string>)[`st_lv_${o}`]}</p>
       <ul className="grid gap-3 sm:grid-cols-2" data-testid="status-list">
         {metrics.map((m) => (

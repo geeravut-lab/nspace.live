@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # สร้าง src/lib/i18n/dict-p78.ts (เฟส 7–8) จากตารางสามช่อง (key, ไทย, English)
 # ใช้: python3 scripts/dict-p78.py   (แก้ข้อความที่ไฟล์นี้ แล้วรันใหม่)
-import json, pathlib
+import json, pathlib, re
 
 T = []
 def add(key, th, en): T.append((key, th, en))
@@ -77,14 +77,14 @@ many([
  ("offm_on","ตั้งเป็น Off-market","Make off-market"),("offm_off","เลิก Off-market","End off-market"),
  ("rl_title","รายงานฮวงจุ้ยฉบับเต็ม","Full feng shui report"),("rl_desc","ดูคะแนนรวมได้ฟรี — รายละเอียดทุกด้าน จุดเด่น/ข้อควรระวัง และวิธีปรับปรุง ปลดล็อกได้ต่อหลัง","The overall score is free — the full breakdown, flags and remedies unlock per property."),
  ("rl_buy","ปลดล็อกรายงาน {price}","Unlock report {price}"),("rl_use_credit","ใช้เครดิตปลดล็อก (เหลือ {n})","Unlock with a credit ({n} left)"),("rl_pack","ซื้อแพ็ก 5 หลัง","Buy a pack of 5"),
- ("ct_title","สัญญาเช่า","Lease"),("ct_desc","แม่แบบสัญญาเช่าพร้อมลงนามอิเล็กทรอนิกส์แบบพิมพ์ชื่อ — เนื้อหาถูกล็อกด้วยแฮชหลังเจ้าของส่ง","Lease template with typed-name e-signature — terms are locked by a hash once the owner sends them."),
+ ("ctr_title","สัญญาเช่า","Lease"),("ct_desc","แม่แบบสัญญาเช่าพร้อมลงนามอิเล็กทรอนิกส์แบบพิมพ์ชื่อ — เนื้อหาถูกล็อกด้วยแฮชหลังเจ้าของส่ง","Lease template with typed-name e-signature — terms are locked by a hash once the owner sends them."),
  ("ct_empty","ยังไม่มีสัญญา","No contracts yet"),("ct_as_owner","คุณเป็นผู้ให้เช่า","You are the lessor"),("ct_as_tenant","คุณเป็นผู้เช่า","You are the tenant"),
  ("ct_new","ร่างสัญญาเช่า","Draft a lease"),("ct_tenant","ผู้เช่า (ต้องเคยคุยเรื่องทรัพย์นี้)","Tenant (must have contacted you about this property)"),("ct_no_tenant","ยังไม่มีผู้ติดต่อเรื่องทรัพย์นี้ — ให้ผู้เช่าเริ่มแชตก่อน","No one has contacted you about this property yet — ask the tenant to start a chat first."),
  ("ct_rent","ค่าเช่า/เดือน (บาท)","Rent / month (THB)"),("ct_deposit","เงินประกัน (บาท)","Deposit (THB)"),("ct_start","วันเริ่มสัญญา","Start date"),("ct_end","วันสิ้นสุดสัญญา","End date"),("ct_dueday","ครบกำหนดชำระวันที่","Due day of month"),("ct_template","แม่แบบ","Template"),
  ("ct_legal_note","แม่แบบนี้ยังรอทนายตรวจ — ตัวเลขเงินประกัน/ค่าเช่าล่วงหน้าต้องไม่เกินเพดานตามประกาศ สคบ.","This template is pending legal review — deposit/advance caps follow the consumer-protection notice."),
  ("ct_create","สร้างร่างสัญญา","Create draft"),("ct_owner_sig","ผู้ให้เช่าลงนาม","Lessor signed"),("ct_tenant_sig","ผู้เช่าลงนาม","Tenant signed"),
  ("ct_legal_pending","แม่แบบสัญญา 'รอทนายตรวจ' — ใช้เพื่อสาธิตระบบ ห้ามใช้เป็นสัญญาจริงจนกว่าจะผ่านการตรวจ","The template is 'pending legal review' — for demonstration; do not use as a real contract until reviewed."),
- ("ct_sign_name","พิมพ์ชื่อ-นามสกุลเพื่อลงนาม","Type your full name to sign"),("ct_send","ลงนามและส่งให้ผู้เช่า","Sign and send to tenant"),("ct_sign","ลงนามสัญญา","Sign the lease"),
+ ("ct_sign_name","พิมพ์ชื่อ-นามสกุลเพื่อลงนาม","Type your full name to sign"),("ctr_send","ลงนามและส่งให้ผู้เช่า","Sign and send to tenant"),("ct_sign","ลงนามสัญญา","Sign the lease"),
  ("ct_sign_note","การพิมพ์ชื่อ = ลงนามอิเล็กทรอนิกส์; ระบบบันทึกเวลาและแฮชของเนื้อหา — เนื้อหาแก้ไม่ได้หลังส่ง","Typing your name is an e-signature; we record the time and a content hash — terms cannot change after sending."),
  ("ct_review_then_sign","โปรดตรวจเงื่อนไขด้านบนก่อนลงนาม","Please review the terms above before signing."),("ct_cancel","ยกเลิก","Cancel"),("ct_end_contract","สิ้นสุดสัญญา","End contract"),
  ("ct_invoices","ใบแจ้งหนี้ค่าเช่า","Rent invoices"),("ct_issue","ออกใบแจ้งหนี้","Issue invoices"),("ct_no_invoices","ยังไม่มีใบแจ้งหนี้","No invoices yet"),("ct_due","ครบกำหนด","due"),("ct_pay","ชำระ","Pay"),
@@ -190,7 +190,7 @@ many([
 # ───────────── เฟส 9-C: สถานะระบบ · เหตุละเมิดข้อมูล · ประเมินราคา ─────────────
 many([
  ("navAdminStatus","สถานะระบบ","System status"),("navAdminIncidents","เหตุละเมิดข้อมูล (PDPA)","Data incidents (PDPA)"),
- ("st_desc","ตัวเลขสุขภาพของระบบ — กฎอัตโนมัติ 'เฝ้าระวังระบบ' แจ้งแอดมินเมื่อมีเรื่องผิดปกติ และ /api/health ใช้กับ uptime monitor ภายนอก","System health numbers — the 'health watch' rule alerts admins, and /api/health serves external uptime monitors."),
+ ("sth_desc","ตัวเลขสุขภาพของระบบ — กฎอัตโนมัติ 'เฝ้าระวังระบบ' แจ้งแอดมินเมื่อมีเรื่องผิดปกติ และ /api/health ใช้กับ uptime monitor ภายนอก","System health numbers — the 'health watch' rule alerts admins, and /api/health serves external uptime monitors."),
  ("st_lv_ok","ปกติ","All good"),("st_lv_warn","มีเรื่องที่ควรดู","Needs attention"),("st_lv_crit","วิกฤต","Critical"),
  ("st_cron","งานตามเวลา: นาทีนับจากรอบล่าสุด (-1 = ไม่เคยรัน)","Scheduled job: minutes since last run (-1 = never)"),("st_queue","ข้อความ LINE ที่ค้างคิว","LINE messages queued"),("st_line_halted","LINE หยุดส่ง (1 = หยุด)","LINE halted (1 = halted)"),
  ("st_slips","สลิปรอตรวจเกินกำหนด","Slips waiting past the limit"),("st_ai_errors","AI error ใน 24 ชม.","AI errors in 24h"),("st_incident_overdue","เหตุละเมิดข้อมูลเกิน 72 ชม. ที่ยังไม่แจ้ง สคส.","Data incidents past 72h without PDPC notice"),
@@ -238,6 +238,11 @@ many([
  ("f_desc_zh","รายละเอียด (จีนตัวย่อ — ไม่บังคับ)","Description (Simplified Chinese — optional)"),
  ("aw_to_zh","แปลเป็นจีน (AI)","Translate to Chinese (AI)"),
 ])
+
+# กันชื่อคีย์ซ้ำข้ามไฟล์ (ไฟล์หลังจะเขียนทับไฟล์ก่อนแบบเงียบ ๆ — เคยทำให้ปุ่ม "ส่ง" กลายเป็น "ลงนามและส่งให้ผู้เช่า")
+_p34 = set(re.findall(r'\("([A-Za-z0-9_]+)"\s*,', pathlib.Path("scripts/dict-p34.py").read_text(encoding="utf-8")))
+_dup = sorted(t[0] for t in T if t[0] in _p34)
+assert not _dup, "คีย์ซ้ำกับ dict-p34.py: " + ", ".join(_dup)
 
 def ts_str(s): return json.dumps(s, ensure_ascii=False)
 def emit(name, idx):

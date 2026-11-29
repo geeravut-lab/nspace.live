@@ -31,7 +31,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   return (
     <>
       <BackLink pathname="/contracts/[id]" t={t} />
-      <PageHeader title={`${t.ct_title} · ${(lang === "th" ? l?.title_th : l?.title_en) ?? l?.slug ?? ""}`} desc={t.ct_desc} />
+      <PageHeader title={`${t.ctr_title} · ${(lang === "th" ? l?.title_th : l?.title_en) ?? l?.slug ?? ""}`} desc={t.ct_desc} />
       <section className="card p-5" data-testid="contract-terms" data-status={c.status}>
         <p className="inline-block rounded-full bg-surface-2 px-3 py-1 text-xs" data-testid="contract-status">{(t as Record<string, string>)[`ct_st_${c.status}`] ?? c.status}</p>
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
