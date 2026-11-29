@@ -1910,5 +1910,16 @@ export const zhDict: Record<string, string> = {
  "ex_adm_saved": "已保存",
  "ex_adm_commission": "平台佣金（%）",
  "ex_adm_view": "查看客户看到的页面",
- "ex_adm_suspend": "暂停 / 不批准"
+ "ex_adm_suspend": "暂停 / 不批准",
+ "fc_title": "用手机指南针核对房屋朝向",
+ "fc_listed": "房源标注的朝向",
+ "fc_measured": "实测朝向",
+ "fc_diff": "与房源标注相差 {n}°",
+ "fc_v_match": "与房源标注一致",
+ "fc_v_close": "接近 — 请在大门口再测一次",
+ "fc_v_off": "与房源标注不符 — 决定前请询问发布者",
+ "fc_note": "手机指南针可能因传感器和周围干扰而有偏差，仅作初步核对，不能替代测量。读数仅保存在您的设备上，不会发送到任何地方。",
+ "fc_tool_title": "方位指南针",
+ "fc_tool_desc": "到现场用手机测量方位 — 读数仅保存在您的设备上，不会发送到任何地方。",
+ "load_error": "暂时无法加载数据（并不表示列表为空），请重试。"
 };

@@ -136,3 +136,26 @@ test("notifications: unread count on the bell and the menu item, opening an item
     expect(r.headers()["location"] ?? "").toContain("/notifications");
   } finally { await user.cleanup(); }
 });
+
+test("chat: a very long conversation (>300 messages) still opens on the NEWEST messages (used to show the oldest 300)", async ({ page }) => {
+  const owner = await createTempUser({ admin: false, roles: ["owner"] });
+  const buyer = await createTempUser({ admin: false });
+  const sb = adminClient();
+  const ids: string[] = [];
+  try {
+    const l = await seedListing({ ownerId: owner.id, title: "QA10 แชตยาวมาก" });
+    ids.push(l.id);
+    const conv = (await sb.from("conversations").insert({ listing_id: l.id, buyer_id: buyer.id, owner_id: owner.id }).select("id")).data![0].id as string;
+    const base = Date.now() - 5 * 3600_000;
+    const rows = Array.from({ length: 320 }, (_, i) => ({ conversation_id: conv, sender_id: i % 2 ? buyer.id : owner.id, body: `ข้อความที่ ${i + 1}`, created_at: new Date(base + i * 1000).toISOString() }));
+    expect((await sb.from("messages").insert(rows).select("id")).data).toHaveLength(320);
+    await signIn(page, buyer.email, buyer.password);
+    await page.goto(`/messages/${conv}`);
+    await expect(page.getByTestId("msg").last()).toContainText("ข้อความที่ 320");
+    await expect(page.getByTestId("msg")).toHaveCount(300);
+    await expect(page.getByTestId("msg").first()).toContainText("ข้อความที่ 21");
+  } finally {
+    await deleteListings(ids);
+    await owner.cleanup(); await buyer.cleanup();
+  }
+});

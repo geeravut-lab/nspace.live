@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCompass } from "@/components/compass/useCompass";
 import { Compass } from "lucide-react";
 import type { Dict } from "@/lib/i18n/dict";
 import type { Lang } from "@/lib/i18n/dict";
@@ -10,60 +10,10 @@ export type FsValue = { facing_deg: string; facing_source: string; land_shape: s
 type Props = { t: Dict; lang: Lang; value: FsValue; showShape: boolean; onChange: (patch: Partial<FsValue>) => void };
 
 const GROUPS: FlagGroup[] = ["land", "road", "water", "back", "nb", "door", "int"];
-type OrientationEvt = DeviceOrientationEvent & { webkitCompassHeading?: number };
-type IOSOrientation = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
-
-const circMean = (xs: number[]) => {
-  const s = xs.reduce((a, d) => a + Math.sin((d * Math.PI) / 180), 0);
-  const c = xs.reduce((a, d) => a + Math.cos((d * Math.PI) / 180), 0);
-  return (((Math.atan2(s, c) * 180) / Math.PI) + 360) % 360;
-};
-
 /** เข็มทิศมือถือ: ค่าเฉลี่ยวงกลมของ 12 ตัวอย่างล่าสุด (ลดสั่น) — ไม่ส่งค่าไปไหนจนกว่าผู้ใช้กด "ใช้ค่านี้" */
 function CompassCapture({ t, onUse }: { t: Dict; onUse: (deg: number) => void }) {
-  const [on, setOn] = useState(false);
-  const [deg, setDeg] = useState<number | null>(null);
-  const [problem, setProblem] = useState<"denied" | "unsupported" | null>(null);
-  const buf = useRef<number[]>([]);
-  const denied = useRef(false);
-
-  useEffect(() => {
-    if (!on) return;
-    const handler = (e: Event) => {
-      const ev = e as OrientationEvt;
-      let h: number | null = null;
-      if (typeof ev.webkitCompassHeading === "number") h = ev.webkitCompassHeading;
-      else if (ev.absolute && typeof ev.alpha === "number") h = (360 - ev.alpha) % 360;
-      if (h == null || Number.isNaN(h)) return;
-      buf.current = [...buf.current.slice(-11), h];
-      setDeg(Math.round(circMean(buf.current)));
-    };
-    window.addEventListener("deviceorientationabsolute", handler, true);
-    window.addEventListener("deviceorientation", handler, true);
-    const timeout = window.setTimeout(() => {
-      if (buf.current.length === 0) { setProblem(denied.current ? "denied" : "unsupported"); setOn(false); }
-    }, 2500);
-    return () => {
-      window.removeEventListener("deviceorientationabsolute", handler, true);
-      window.removeEventListener("deviceorientation", handler, true);
-      window.clearTimeout(timeout);
-    };
-  }, [on]);
-
-  async function start() {
-    setProblem(null);
-    buf.current = [];
-    setDeg(null);
-    const D = (typeof DeviceOrientationEvent !== "undefined" ? DeviceOrientationEvent : null) as IOSOrientation | null;
-    if (!D) { setProblem("unsupported"); return; }
-    denied.current = false;
-    if (typeof D.requestPermission === "function") {
-      // iOS ต้องขอสิทธิ์; บางเบราว์เซอร์มีฟังก์ชันนี้แต่ยังส่ง event ได้ จึงลองฟังต่อ ถ้าไม่มี event ภายใน 2.5 วินาทีค่อยแจ้งว่าไม่ได้รับอนุญาต
-      try { denied.current = (await D.requestPermission()) !== "granted"; } catch { denied.current = true; }
-    }
-    setOn(true);
-  }
-
+  const { on, deg, problem, start, stop } = useCompass();
+  const setOn = (v: boolean) => { if (!v) stop(); }; // ปุ่ม "หยุด" / "ใช้ค่านี้" ปิดการอ่านค่า
   return (
     <div className="rounded-2xl border border-line bg-surface p-4" data-testid="fs-compass">
       <p className="flex items-center gap-2 text-sm font-semibold"><Compass aria-hidden className="size-4 text-gold-ink" />{t.fs_compass_title}</p>

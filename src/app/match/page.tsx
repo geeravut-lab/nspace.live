@@ -12,6 +12,7 @@ import { mansionTable, SECTORS, type MansionStar } from "@/lib/fengshui/data";
 import { parseSearchParams, searchListings, searchHref } from "@/lib/listings/search";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { PageHeader } from "@/components/PageHeader";
+import { CompassTool } from "@/components/compass/CompassTool";
 import { ProfileForm } from "./ProfileForm";
 import { WishForm, type Wish } from "./WishForm";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -46,6 +47,7 @@ export default async function MatchPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">
       <PageHeader title={t.match_title} desc={t.match_intro} />
       <p className="mb-6 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-primary" data-testid="match-privacy">{t.match_privacy_note}</p>
+      <CompassTool t={t} />
 
       {!user ? (
         <div className="card p-6" data-testid="match-login">

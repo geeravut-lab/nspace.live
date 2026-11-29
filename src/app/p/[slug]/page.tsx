@@ -19,6 +19,7 @@ import { CompareButton, FavoriteButton, ShareButton } from "@/components/listing
 import { ListingCard } from "@/components/listings/ListingCard";
 import { MapViewLazy } from "@/components/listings/MapLazy";
 import { FengShuiPanel } from "@/components/listings/FengShuiPanel";
+import { FacingCheck } from "@/components/compass/FacingCheck";
 import { attachMatch, matchReport } from "@/lib/fengshui/match";
 import { AiAnalysis } from "@/components/listings/AiAnalysis";
 import { featureEnabled } from "@/lib/flags/server";
@@ -117,6 +118,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   if (l.parking != null) facts.push({ icon: Car, label: t.f_parking, value: fmt(t.d_parking_n, { n: l.parking }) });
   if (l.year_built) facts.push({ icon: Calendar, label: t.f_year_built, value: String(l.year_built) });
   const dir = compassLabel(l.facing_deg);
+  const facingCheckOn = dir ? await featureEnabled("feng_shui") : false;
   if (dir) facts.push({ icon: Compass, label: t.f_facing, value: lbl(t, "dir_", dir) });
   if (l.furnished) facts.push({ icon: ShieldCheck, label: t.f_furnished, value: lbl(t, "furnished_", l.furnished) });
   if (l.tenure) facts.push({ icon: ShieldCheck, label: t.f_tenure, value: lbl(t, "tenure_", l.tenure) });
@@ -182,6 +184,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           )}
 
           {report?.hasData && <FengShuiPanel t={t} lang={lang} slug={l.slug} result={report.result} personal={report.personal} signedIn={Boolean(user)} />}
+
+          {facingCheckOn && dir && <FacingCheck t={t} listedDeg={Number(l.facing_deg)} listedLabel={lbl(t, "dir_", dir)} />}
 
           {aiOn && <AiAnalysis t={t} slug={l.slug} signedIn={Boolean(user)} />}
 

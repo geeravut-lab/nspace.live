@@ -171,3 +171,37 @@ test("'My viewings' lists only my own appointments — an admin does not see eve
     await admin.cleanup(); await owner.cleanup(); await buyer.cleanup();
   }
 });
+
+test("an admin who lists a property sees ITS appointments, leads, chats and rental contracts (and only those)", async ({ page }) => {
+  const admin = await createTempUser({ admin: true, roles: ["customer"] });
+  const buyer = await createTempUser({ admin: false });
+  const sb = adminClient();
+  const ids: string[] = [];
+  try {
+    const l = await seedListing({ ownerId: admin.id, title: "QA10 ประกาศโดยแอดมิน", offers: [{ type: "rent", price: 20000 }] });
+    ids.push(l.id);
+    const when = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    expect((await sb.from("viewings").insert({ listing_id: l.id, requester_id: buyer.id, owner_id: admin.id, kind: "onsite", starts_at: when, status: "requested" }).select("id")).error).toBeNull();
+    expect((await sb.from("leads").insert({ listing_id: l.id, owner_id: admin.id, buyer_id: buyer.id, stage: "new", source: "chat" }).select("id")).error).toBeNull();
+    expect((await sb.from("conversations").insert({ listing_id: l.id, buyer_id: buyer.id, owner_id: admin.id }).select("id")).error).toBeNull();
+    expect((await sb.from("contracts").insert({ listing_id: l.id, owner_id: admin.id, tenant_id: buyer.id, rent_thb: 20000, deposit_thb: 40000, start_date: "2026-12-01", end_date: "2027-11-30", status: "sent", terms_hash: "x" }).select("id")).error).toBeNull();
+
+    await signIn(page, admin.email, admin.password);
+    await page.goto("/viewings");
+    await expect(page.getByTestId("viewing")).toHaveCount(1);
+    await expect(page.getByTestId("viewing")).toHaveAttribute("data-role", "owner");
+    await page.goto("/owner/leads");
+    await expect(page.getByTestId("lead")).toHaveCount(1);
+    await page.goto("/messages");
+    await expect(page.getByTestId("conv-item")).toHaveCount(1);
+    await page.goto("/contracts");
+    await expect(page.getByTestId("contract-row")).toHaveCount(1);
+    await page.goto("/owner/income");
+    await expect(page.getByTestId("role-required")).toHaveCount(0);
+    await expect(page.getByTestId("income-cards")).toBeVisible();
+  } finally {
+    for (const t of ["viewings", "leads", "conversations", "contracts"]) await sb.from(t).delete().eq("listing_id", ids[0] ?? "00000000-0000-0000-0000-000000000000");
+    await deleteListings(ids);
+    await admin.cleanup(); await buyer.cleanup();
+  }
+});

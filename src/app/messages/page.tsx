@@ -5,6 +5,7 @@ import { getT } from "@/lib/i18n/server";
 import { getUser } from "@/lib/auth/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { displayNames, listingTitles } from "@/lib/engage/read";
+import { LoadError } from "@/components/LoadError";
 import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,8 @@ export default async function MessagesPage() {
   const user = await getUser();
   if (!user) redirect("/login?next=/messages");
   const { t, lang } = await getT();
-  const { data } = await (await supabaseServer()).from("conversations").select("id, listing_id, buyer_id, owner_id, last_message_at").order("last_message_at", { ascending: false }).limit(60);
+  const { data, error } = await (await supabaseServer()).from("conversations").select("id, listing_id, buyer_id, owner_id, last_message_at").order("last_message_at", { ascending: false }).limit(60);
+  if (error) { console.error("[messages] read failed:", error.code, error.message); return <div className="mx-auto max-w-2xl px-4 py-6 md:px-8 md:py-10"><PageHeader title={t.msg_title} /><LoadError t={t} href="/messages" /></div>; }
   const rows = data ?? [];
   const [names, titles] = await Promise.all([displayNames(rows.map((r) => (r.buyer_id === user.id ? r.owner_id : r.buyer_id))), listingTitles(rows.map((r) => r.listing_id), lang)]);
   return (

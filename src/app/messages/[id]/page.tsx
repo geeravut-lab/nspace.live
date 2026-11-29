@@ -8,6 +8,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { displayNames, listingTitles } from "@/lib/engage/read";
 import { isUuid } from "@/lib/engage/read-guard";
 import { Thread } from "./Thread";
+import { LoadError } from "@/components/LoadError";
 import { markReadByHref } from "@/lib/notify/unread";
 
 export const dynamic = "force-dynamic";
@@ -22,11 +23,15 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   if (!user) redirect(`/login?next=${encodeURIComponent(`/messages/${id}`)}`);
   if (!isUuid(id)) notFound();
   const sb = await supabaseServer();
-  const { data: conv } = await sb.from("conversations").select("id, listing_id, buyer_id, owner_id").eq("id", id).maybeSingle();
+  const { data: conv, error: convErr } = await sb.from("conversations").select("id, listing_id, buyer_id, owner_id").eq("id", id).maybeSingle();
+  if (convErr) { console.error("[chat] conversation read failed:", convErr.code, convErr.message); const { t } = await getT(); return <div className="mx-auto max-w-2xl px-4 py-6 md:px-8 md:py-10"><LoadError t={t} href={`/messages/${id}`} /></div>; }
   if (!conv) notFound(); // RLS: ไม่ใช่ผู้ร่วมสนทนา = เหมือนไม่มี
   await markReadByHref(user.id, `/messages/${id}`);   // เปิดอ่านแชตแล้ว = แจ้งเตือน "มีข้อความใหม่" ของแชตนี้ถือว่าอ่าน
   const { t, lang } = await getT();
-  const { data: msgs } = await sb.from("messages").select("id, sender_id, body, flagged, created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(300);
+  // ล่าสุด 300 ข้อความ (เดิมเรียงเก่า→ใหม่แล้ว limit = แชตยาวเกิน 300 จะไม่เห็นข้อความใหม่เลย)
+  const { data: newest, error: msgErr } = await sb.from("messages").select("id, sender_id, body, flagged, created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(300);
+  if (msgErr) { console.error("[chat] messages read failed:", msgErr.code, msgErr.message); return <div className="mx-auto max-w-2xl px-4 py-6 md:px-8 md:py-10"><LoadError t={t} href={`/messages/${id}`} /></div>; }
+  const msgs = (newest ?? []).slice().reverse();
   const other = conv.buyer_id === user.id ? conv.owner_id : conv.buyer_id;
   const [names, titles] = await Promise.all([displayNames([other]), listingTitles([conv.listing_id], lang)]);
   const l = titles.get(conv.listing_id);
