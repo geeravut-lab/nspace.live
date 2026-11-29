@@ -84,7 +84,7 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
   if (!text || violatesRealEstateGuardrails(text)) {
     console.error("[ai] assistant answer unusable:", text ? "guardrail" : "empty");
     // คำตอบของโมเดลใช้ไม่ได้ → ถ้ามีผลค้นหาจริง แสดงรายการตรง ๆ (ข้อเท็จจริงจากฐานข้อมูล) แทนข้อความ "ตอบไม่ได้"
-    if (fallbackList) return { text: fallbackList, refs, tool: plan.tool };
+    if (fallbackList) return { text: fallbackList + "\n\n" + (i.lang === "th" ? "(ผมสรุปเพิ่มเติมไม่ได้ในตอนนี้ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555)" : "(I can't add more right now — please verify documents yourself or contact the Land Department 02-141-5555)"), refs, tool: plan.tool };
   }
   if (!text || violatesRealEstateGuardrails(text)) return { text: i.lang === "th" ? "ขออภัย ตอบเรื่องนี้ไม่ได้ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555" : "Sorry, I cannot answer that — please verify the documents yourself or ask the Department of Lands (02-141-5555).", refs: [], tool: plan.tool };
   return { text: text.slice(0, 2000), refs, tool: plan.tool };
