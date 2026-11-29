@@ -10,8 +10,9 @@ const FORBIDDEN: RegExp[] = [
 ];
 // คำปฏิเสธนำหน้า: "ไม่สามารถรับประกันผลตอบแทน" / "we cannot guarantee profit" คือคำเตือนที่ดี ไม่ใช่การรับประกัน — ห้ามตีตก
 const NEGATION_BEFORE = /(?:ไม่(?:สามารถ|อาจ|ได้|ขอ|ควร)?|มิได้|ห้าม|no\s*one\s+(?:can|will|could)|nobody\s+(?:can|will|could)|cannot|can't|can not|won't|will not|do not|don't|does not|never|not|no|without)\s*(?:สามารถ|อาจ|ขอ|ควร|ได้|able to|be able to)?\s*$/i;
-export function violatesRealEstateGuardrails(text: string): boolean {
-  return FORBIDDEN.some((r) => {
+/** ลำดับกฎที่ละเมิดข้อแรก (หรือ -1) — ใช้บันทึกเหตุผลโดยไม่เก็บเนื้อหา */
+export function guardrailViolationIndex(text: string): number {
+  return FORBIDDEN.findIndex((r) => {
     const g = new RegExp(r.source, r.flags.includes("g") ? r.flags : r.flags + "g");
     for (let m = g.exec(text); m; m = g.exec(text)) {
       const pre = text.slice(Math.max(0, m.index - 18), m.index);
@@ -20,6 +21,9 @@ export function violatesRealEstateGuardrails(text: string): boolean {
     }
     return false;
   });
+}
+export function violatesRealEstateGuardrails(text: string): boolean {
+  return guardrailViolationIndex(text) >= 0;
 }
 
 const INJECTION: RegExp[] = [

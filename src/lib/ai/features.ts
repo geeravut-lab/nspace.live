@@ -10,7 +10,7 @@ import { livingScore } from "@/lib/living/score";
 import { scamFlag } from "@/lib/chat/scam";
 import { mediaUrl } from "@/lib/listings/server";
 import { AiError, type TaskKind } from "./types";
-import { asData, cleanUserText, violatesRealEstateGuardrails } from "./guard";
+import { asData, cleanUserText, guardrailViolationIndex, violatesRealEstateGuardrails } from "./guard";
 import { SCHEMAS } from "./prompts";
 import { cachedAi, consumeAiQuota, hashKey, runAi, systemFor } from "./server";
 import { codeFindings } from "./code-findings";
@@ -107,7 +107,7 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
     if (!aiDown) {
       console.error("[ai] assistant answer unusable:", text ? "guardrail" : "empty");
       // เก็บเหตุผลให้แอดมินดูได้ที่ ai_events (ไม่เก็บเนื้อหาคำตอบ/คำถาม — เฉพาะผู้ให้บริการ โมเดล และความยาว)
-      await supabaseAdmin().from("ai_events").insert({ provider: answerMeta.split("/")[0] || "unknown", task: "assistant_answer", status: "error", error_code: text ? "answer_guardrail" : "answer_empty", message: answerMeta.slice(0, 280) });
+      await supabaseAdmin().from("ai_events").insert({ provider: answerMeta.split("/")[0] || "unknown", task: "assistant_answer", status: "error", error_code: text ? "answer_guardrail" : "answer_empty", message: `${answerMeta}${text ? ` rule=${guardrailViolationIndex(text)}` : ""}`.slice(0, 280) });
     }
     // คำตอบของโมเดลใช้ไม่ได้ → ถ้ามีผลค้นหาจริง แสดงรายการตรง ๆ (ข้อเท็จจริงจากฐานข้อมูล) แทนข้อความ "ตอบไม่ได้"
     if (fallbackList) return { text: fallbackList + "\n\n" + (i.lang === "th" ? (aiDown ? "(ตอนนี้ผู้ช่วย AI สรุปเพิ่มเติมไม่ได้ จึงแสดงผลค้นหาจากข้อมูลในระบบ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555)" : "(ผมสรุปเพิ่มเติมไม่ได้ในตอนนี้ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555)") : "(I can't add more right now — please verify documents yourself or contact the Land Department 02-141-5555)"), refs, tool: plan.tool };
