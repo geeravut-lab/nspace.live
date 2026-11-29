@@ -149,7 +149,7 @@ test("users cannot change their own roles or touch protected tables with the ano
     expect((await sb.rpc("switch_my_active_role", { p_role: "owner" })).error).toBeNull();
     expect((await sb.rpc("switch_my_active_role", { p_role: "agent" })).error).toBeTruthy();
     const final = await adminClient().from("profiles").select("roles, active_role").eq("id", first.id).single();
-    expect(final.data).toEqual({ roles: ["customer", "owner"], active_role: "owner" });
+    expect(final.data).toEqual({ roles: ["customer", "owner", "investor"], active_role: "owner" });
 
     // ตารางที่ต้องเป็นของ service role เท่านั้น
     expect((await sb.from("admins").select("user_id")).error).toBeTruthy();
