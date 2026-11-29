@@ -17,9 +17,9 @@ export const USERS = [
   { key: "buyer4", name: "ผู้ซื้อ 4 — Mr. Chen (เดโม)", roles: ["customer"] },
   { key: "tenant1", name: "ผู้เช่า 1 — คุณปริญญา (เดโม)", roles: ["customer"] },
   { key: "tenant2", name: "ผู้เช่า 2 — คุณสุดา (เดโม)", roles: ["customer"] },
-  { key: "investor1", name: "ผู้ลงทุน — คุณศักดิ์ชัย (เดโม)", roles: ["customer"] },
-  { key: "expert1", name: "ซินแส 1 — อาจารย์หลี่ (เดโม)", roles: ["customer"] },
-  { key: "expert2", name: "ซินแส 2 — อาจารย์สุรพล (เดโม)", roles: ["customer"] },
+  { key: "investor1", name: "ผู้ลงทุน — คุณศักดิ์ชัย (เดโม)", roles: ["investor"] },
+  { key: "expert1", name: "ซินแส 1 — อาจารย์หลี่ (เดโม)", roles: ["expert", "customer"] },
+  { key: "expert2", name: "ซินแส 2 — อาจารย์สุรพล (เดโม)", roles: ["expert", "customer"] },
 ];
 export const emailOf = (k) => `demo.${k}@${DOMAIN}`;
 

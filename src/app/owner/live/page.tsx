@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getT } from "@/lib/i18n/server";
 import { getUser } from "@/lib/auth/server";
+import { LISTER_ROLES, lacksRole, RoleRequired } from "@/lib/auth/role-gate";
 import { featureEnabled } from "@/lib/flags/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/PageHeader";
@@ -16,6 +17,7 @@ export default async function OwnerLivePage() {
   if (!(await featureEnabled("avatar_live"))) notFound();
   const user = await getUser();
   if (!user) redirect("/login?next=/owner/live");
+  if (await lacksRole(user, LISTER_ROLES)) return <RoleRequired />;
   const { t, lang } = await getT();
   const sb = await supabaseServer();
   const [{ data: ls }, { data: ss }] = await Promise.all([

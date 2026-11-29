@@ -2,6 +2,7 @@
 // ดู docs/NAVIGATION-KNOWLEDGE.md
 import type { DictKey } from "@/lib/i18n/dict";
 import type { FeatureFlag } from "@/lib/flags/flags";
+import type { Role } from "@/lib/auth/roles";
 
 export type NavIcon =
   | "home" | "search" | "compass" | "heart" | "message" | "calendar" | "bell" | "plus" | "building"
@@ -20,7 +21,13 @@ export type NavItem = {
   adminOnly?: boolean;
   signedInOnly?: boolean;
   flag?: FeatureFlag;
+  /** แสดงเฉพาะเมื่อ "บทบาทที่เลือกอยู่" เป็นหนึ่งในนี้ (ไม่ระบุ = ทุกบทบาท) — ซ่อนเมนูไม่ใช่การปิดฟีเจอร์: หน้า/action ตรวจสิทธิ์ที่ server เอง */
+  roles?: readonly Role[];
 };
+
+const BUYERS: readonly Role[] = ["customer", "investor"];
+const LISTERS: readonly Role[] = ["owner", "agent"];
+const RENTERS: readonly Role[] = ["customer", "investor", "owner", "agent"];
 
 export const NAV: readonly NavItem[] = [
   { key: "home", href: "/", label: "navHome", icon: "home", section: "explore", primary: 1 },
@@ -32,23 +39,23 @@ export const NAV: readonly NavItem[] = [
   { key: "compare", href: "/compare", label: "navCompare", icon: "scale", section: "explore" },
   { key: "calculators", href: "/calculators", label: "navCalculators", icon: "calculator", section: "explore" },
   { key: "live", href: "/live", label: "navLive", icon: "video", section: "explore", flag: "avatar_live" },
-  { key: "viewings", href: "/viewings", label: "navViewings", icon: "calendar", section: "mine" },
+  { key: "viewings", href: "/viewings", label: "navViewings", icon: "calendar", section: "mine", roles: RENTERS },
   { key: "messages", href: "/messages", label: "navMessages", icon: "message", section: "mine" },
   { key: "notifications", href: "/notifications", label: "navNotifications", icon: "bell", section: "mine" },
-  { key: "offers", href: "/offers", label: "navOffers", icon: "scale", section: "mine" },
-  { key: "owner", href: "/owner", label: "navMyListings", icon: "building", section: "mine" },
-  { key: "owner-new", href: "/owner/new", label: "navListProperty", icon: "plus", section: "mine" },
-  { key: "owner-leads", href: "/owner/leads", label: "navOwnerLeads", icon: "users", section: "mine" },
-  { key: "owner-reverse", href: "/owner/reverse", label: "navOwnerReverse", icon: "users", section: "mine" },
-  { key: "owner-live", href: "/owner/live", label: "navOwnerLive", icon: "video", section: "mine", flag: "avatar_live" },
-  { key: "owner-stats", href: "/owner/stats", label: "navOwnerStats", icon: "building", section: "mine" },
+  { key: "offers", href: "/offers", label: "navOffers", icon: "scale", section: "mine", roles: BUYERS },
+  { key: "owner", href: "/owner", label: "navMyListings", icon: "building", section: "mine", roles: LISTERS },
+  { key: "owner-new", href: "/owner/new", label: "navListProperty", icon: "plus", section: "mine", roles: LISTERS },
+  { key: "owner-leads", href: "/owner/leads", label: "navOwnerLeads", icon: "users", section: "mine", roles: LISTERS },
+  { key: "owner-reverse", href: "/owner/reverse", label: "navOwnerReverse", icon: "users", section: "mine", roles: LISTERS },
+  { key: "owner-live", href: "/owner/live", label: "navOwnerLive", icon: "video", section: "mine", flag: "avatar_live", roles: LISTERS },
+  { key: "owner-stats", href: "/owner/stats", label: "navOwnerStats", icon: "building", section: "mine", roles: LISTERS },
   { key: "payments", href: "/payments", label: "navPayments", icon: "calculator", section: "mine", signedInOnly: true },
-  { key: "contracts", href: "/contracts", label: "navContracts", icon: "scale", section: "mine", signedInOnly: true },
-  { key: "owner-income", href: "/owner/income", label: "navOwnerIncome", icon: "building", section: "mine", signedInOnly: true },
+  { key: "contracts", href: "/contracts", label: "navContracts", icon: "scale", section: "mine", signedInOnly: true, roles: RENTERS },
+  { key: "owner-income", href: "/owner/income", label: "navOwnerIncome", icon: "building", section: "mine", signedInOnly: true, roles: LISTERS },
   { key: "developers", href: "/developers", label: "navDevelopers", icon: "calculator", section: "app" },
   { key: "plans", href: "/plans", label: "navPlans", icon: "shield", section: "explore" },
   { key: "experts", href: "/experts", label: "navExperts", icon: "users", section: "explore", flag: "feng_shui" },
-  { key: "expert-me", href: "/expert", label: "navExpertMe", icon: "user", section: "mine", signedInOnly: true, flag: "feng_shui" },
+  { key: "expert-me", href: "/expert", label: "navExpertMe", icon: "user", section: "mine", signedInOnly: true, flag: "feng_shui", roles: ["expert"] },
   { key: "account-line", href: "/account/line", label: "navAccountLine", icon: "message", section: "app", signedInOnly: true },
   { key: "verify", href: "/verify", label: "nav_verify", icon: "shield", section: "app" },
   { key: "account", href: "/account", label: "navAccount", icon: "user", section: "app" },
@@ -88,8 +95,9 @@ export const SECTION_LABEL: Record<NavSection, DictKey> = {
 
 export const PRIMARY_MAX = 4;
 
-export function visibleNav(opts: { isAdmin: boolean }): NavItem[] {
-  return NAV.filter((i) => !i.adminOnly || opts.isAdmin);
+/** role: บทบาทที่เลือกอยู่ของผู้ใช้ที่ล็อกอิน · null = ผู้เยี่ยมชม (ไม่เห็นเมนูเฉพาะบทบาท) · undefined = ไม่กรองตามบทบาท */
+export function visibleNav(opts: { isAdmin: boolean; role?: Role | null }): NavItem[] {
+  return NAV.filter((i) => (!i.adminOnly || opts.isAdmin) && (opts.role === undefined || !i.roles || (opts.role !== null && i.roles.includes(opts.role))));
 }
 
 /** เมนูไหน "เปิดอยู่": ตรงทั้งหมด หรือเป็น path ลูก — เลือกตัวที่ยาวที่สุด */

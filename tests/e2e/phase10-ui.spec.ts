@@ -83,6 +83,9 @@ test("contracts: first column is wide enough to read; overflow scrolls sideways 
     }
     expect(await noHorizontalScroll(page)).toBe(true);                             // หน้าไม่เลื่อนแนวนอน มีแต่การ์ดที่เลื่อน
     expect(await serious(page)).toEqual([]);
+    // กดตรงไหนของการ์ดก็เปิดสัญญา (ไม่ต้องกดปุ่ม "เปิด") — กดที่ชื่อทรัพย์
+    await row.locator("p.font-medium").click();
+    await page.waitForURL(/\/contracts\/[0-9a-f-]{36}$/);
   } finally {
     await sb.from("contracts").delete().eq("listing_id", l0(ids));
     await deleteListings(ids);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n/server";
 import { getUser } from "@/lib/auth/server";
+import { LISTER_ROLES, lacksRole, RoleRequired } from "@/lib/auth/role-gate";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -17,6 +18,7 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString
 export default async function StatsPage() {
   const user = await getUser();
   if (!user) redirect("/login?next=/owner/stats");
+  if (await lacksRole(user, LISTER_ROLES)) return <RoleRequired />;
   const { t, lang } = await getT();
   const sb = await supabaseServer();
   const { data: ls } = await sb.from("listings").select("id, slug, title_th, title_en, status").eq("owner_id", user.id).is("deleted_at", null).order("updated_at", { ascending: false }).limit(100);

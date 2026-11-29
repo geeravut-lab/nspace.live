@@ -151,3 +151,7 @@
 
 /* ภาษาจีน: ใช้ฟอนต์ CJK ของระบบ (ไม่ดาวน์โหลดเพิ่ม) */
 :lang(zh) body, :lang(zh) { font-family: "Inter Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", ui-sans-serif, system-ui, sans-serif; }
+
+/* ───────────── ปุ่ม × ล้างข้อความท้ายกล่อง (ClearButton) ───────────── */
+input[data-clearable], textarea[data-clearable] { padding-inline-end: 2.75rem; }
+input[type="search"]::-webkit-search-cancel-button { display: none; }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Check, Search } from "lucide-react";
+import { Building2, Check, Search, TrendingUp } from "lucide-react";
 import { errorText, type Dict } from "@/lib/i18n/dict";
 import { chooseRolesAction } from "@/app/actions/account";
 import type { SelfRole } from "@/lib/auth/roles";
@@ -20,6 +20,7 @@ export function WelcomeForm({ t, next }: { t: Dict; next: string }) {
   const options: { role: SelfRole; icon: typeof Search; title: string; desc: string }[] = [
     { role: "customer", icon: Search, title: t.roleCustomer, desc: t.roleCustomerDesc },
     { role: "owner", icon: Building2, title: t.roleOwner, desc: t.roleOwnerDesc },
+    { role: "investor", icon: TrendingUp, title: t.roleInvestor, desc: t.roleInvestorDesc },
   ];
 
   function toggle(r: SelfRole) {
@@ -82,7 +83,7 @@ export function WelcomeForm({ t, next }: { t: Dict; next: string }) {
       {roles.length > 1 && (
         <div className="mt-5" role="radiogroup" aria-label={t.roleStartWith}>
           <p className="text-sm font-medium">{t.roleStartWith}</p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {roles.map((r) => (
               <button
                 key={r}
@@ -93,7 +94,7 @@ export function WelcomeForm({ t, next }: { t: Dict; next: string }) {
                 onClick={() => setActive(r)}
                 className={`min-h-10 rounded-full px-4 text-sm font-medium ${active === r ? "bg-primary text-on-primary" : "bg-surface-2 hover:bg-primary-soft"}`}
               >
-                {r === "customer" ? t.roleLabel_customer : t.roleLabel_owner}
+                {(t as Record<string, string>)[`roleLabel_${r}`] ?? r}
               </button>
             ))}
           </div>

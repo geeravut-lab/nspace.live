@@ -11,8 +11,8 @@
 | demo.agent1 / agent2 | นายหน้า (agent1 ซื้อแพ็กเกจ Pro) |
 | demo.buyer1–4 | ผู้ซื้อ |
 | demo.tenant1 / tenant2 | ผู้เช่า |
-| demo.investor1 | ผู้ลงทุน |
-| demo.expert1 / expert2 | ซินแส |
+| demo.investor1 | ผู้ลงทุน (บทบาท investor) |
+| demo.expert1 / expert2 | ซินแส (บทบาท expert) |
 
 ## ลำดับการสร้าง (รันซ้ำได้)
 1. `node scripts/demo/seed.mjs` — ผู้ใช้ + ประกาศ 25 รายการ (13 รูปแบบข้อเสนอ, 12 ประเภททรัพย์) + รูป + รายการโปรด + บัญชี PromptPay ตัวอย่าง

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ChevronRight, KeyRound, MessageCircle, ShieldCheck, Lock } from "lucide-react";
+import { ChevronRight, KeyRound, MessageCircle, ShieldCheck, Lock, Briefcase, Compass } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { getUser, isAdminUser } from "@/lib/auth/server";
 import { getProfile } from "@/lib/auth/profile";
@@ -22,7 +22,7 @@ export default async function AccountPage() {
   const method = methods[0];
   const label = method === "aivora" ? t.accountProviderAivora : method === "google" ? t.accountProviderGoogle : t.accountProviderEmail;
   const roleLabels: Record<string, string> = {
-    customer: t.roleLabel_customer, owner: t.roleLabel_owner, agent: t.roleLabel_agent, staff: t.roleLabel_staff,
+    customer: t.roleLabel_customer, owner: t.roleLabel_owner, investor: t.roleLabel_investor, agent: t.roleLabel_agent, expert: t.roleLabel_expert, staff: t.roleLabel_staff,
   };
   const canPassword = methods.includes("email");
   const links = [
@@ -31,6 +31,9 @@ export default async function AccountPage() {
       : { href: null, icon: Lock, title: t.accountPassword, desc: t.accountPasswordNone },
     { href: "/account/privacy", icon: ShieldCheck, title: t.accountPrivacy, desc: t.privacyDesc },
     { href: "/account/line", icon: MessageCircle, title: t.al_title, desc: t.al_desc },
+    // บทบาทที่ต้องยื่นเอกสาร/ใบสมัครให้แอดมินอนุมัติ (เลือกเองไม่ได้)
+    ...((profile?.roles ?? []).includes("agent") ? [] : [{ href: "/verify", icon: Briefcase, title: t.acc_agent_apply, desc: t.acc_agent_apply_desc }]),
+    ...((profile?.roles ?? []).includes("expert") ? [] : [{ href: "/expert", icon: Compass, title: t.acc_expert_apply, desc: t.acc_expert_apply_desc }]),
   ];
 
   return (
@@ -46,7 +49,7 @@ export default async function AccountPage() {
           displayName={profile?.displayName ?? ""}
           roles={(profile?.roles ?? []).map((r) => ({ value: r, label: roleLabels[r] ?? r }))}
           activeRole={profile?.activeRole ?? null}
-          canAdd={(["customer", "owner"] as const).filter((r) => !(profile?.roles ?? []).includes(r)).map((r) => ({ value: r, label: roleLabels[r] }))}
+          canAdd={(["customer", "owner", "investor"] as const).filter((r) => !(profile?.roles ?? []).includes(r)).map((r) => ({ value: r, label: roleLabels[r] }))}
         />
         {isAdmin && <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gold-ink">{t.roleLabel_admin}</p>}
       </section>

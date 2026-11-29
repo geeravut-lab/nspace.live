@@ -9,6 +9,7 @@ import type { Dict, UiLang } from "@/lib/i18n/dict";
 import { NavIcon } from "./NavIcon";
 import { Preferences } from "./Preferences";
 import { InstallMenuButton } from "./InstallPrompt";
+import { RoleSwitcher, type RoleOpt } from "./RoleSwitcher";
 
 export type ShellProps = {
   items: NavItem[];
@@ -23,6 +24,9 @@ export type ShellProps = {
   signedIn: boolean;
   userLabel: string | null;
   unread?: number;
+  /** บทบาทที่ผู้ใช้มี + บทบาทที่เลือกอยู่ (ใช้ตัวสลับในเมนู) */
+  roleOptions?: RoleOpt[];
+  activeRole?: string | null;
   children: ReactNode;
 };
 
@@ -45,6 +49,9 @@ export function AppShell(p: ShellProps) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.logoUrl} alt={p.brandName} className="h-24 w-auto object-contain" />
         </Link>
+        {p.signedIn && (p.roleOptions?.length ?? 0) > 1 && (
+          <div className="border-b border-line px-2 py-3"><RoleSwitcher t={p.t} roles={p.roleOptions ?? []} active={p.activeRole ?? null} testId="role-switcher" /></div>
+        )}
         <nav className="no-scrollbar flex-1 overflow-y-auto overscroll-contain px-3 py-4" data-testid="sidebar-nav">
           <NavList {...p} active={active} />
         </nav>
@@ -286,6 +293,9 @@ function MoreSheet(p: ShellProps & { active: string | null; onClose: () => void 
             <X aria-hidden className="size-5" />
           </button>
         </div>
+        {p.signedIn && (p.roleOptions?.length ?? 0) > 1 && (
+          <div className="border-b border-line px-4 pb-3"><RoleSwitcher t={p.t} roles={p.roleOptions ?? []} active={p.activeRole ?? null} testId="role-switcher-m" /></div>
+        )}
         <div className="relative min-h-0 flex-1">
           {edges.up && (
             <button

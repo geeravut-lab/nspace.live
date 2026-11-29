@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { getUser } from "@/lib/auth/server";
+import { LISTER_ROLES, lacksRole, RoleRequired } from "@/lib/auth/role-gate";
 import { supabaseServer } from "@/lib/supabase/server";
 import { listingPermission, CARD_SELECT, toCard } from "@/lib/listings/server";
 import { PageHeader } from "@/components/PageHeader";
@@ -17,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OwnerPage({ searchParams }: { searchParams: Promise<{ tab?: string; submitted?: string }> }) {
   const user = await getUser();
   if (!user) redirect("/login?next=/owner");
+  if (await lacksRole(user, LISTER_ROLES)) return <RoleRequired />;
   const sp = await searchParams;
   const [{ t, lang }, perm] = await Promise.all([getT(), listingPermission(user)]);
   // ผ่าน RLS ด้วย client ของผู้ใช้เอง: เห็นเฉพาะประกาศของตัวเอง (รวมร่างและในถังขยะ)

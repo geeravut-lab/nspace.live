@@ -358,6 +358,8 @@ test("experts: apply → staff approves → book + pay → complete → review; 
     await page.goto("/admin/experts");
     await page.locator('[data-testid="expert-item"][data-name="QA8 อาจารย์ฮวงจุ้ย"]').getByTestId("expert-approve").click();
     await expect.poll(async () => (await sb.from("experts").select("status, reviewed_by").eq("user_id", expert.id).single()).data?.status).toBe("approved");
+    // อนุมัติใบสมัคร = ได้บทบาทซินแส (เมนู "งานซินแสของฉัน" ขึ้นตามบทบาท)
+    expect((await sb.from("profiles").select("roles").eq("id", expert.id).single()).data?.roles).toContain("expert");
     await cp.goto("/experts");
     await expect(cp.getByTestId("expert-card").filter({ hasText: "QA8 อาจารย์ฮวงจุ้ย" })).toHaveCount(1);
     expect((await (await userClient(client.email, client.password)).from("experts").select("user_id").eq("user_id", expert.id)).data?.length).toBe(1);

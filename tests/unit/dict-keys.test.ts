@@ -6,7 +6,7 @@ import { enP78, thP78 } from "@/lib/i18n/dict-p78";
 
 /** ไฟล์พจนานุกรมถูก spread ต่อกัน — คีย์ซ้ำข้ามไฟล์จะถูกเขียนทับแบบเงียบ ๆ (เคยทำให้ปุ่ม "ส่ง" ในแชตกลายเป็น "ลงนามและส่งให้ผู้เช่า") */
 describe("dictionary parts do not collide", () => {
-  const base = new Set([...readFileSync("src/lib/i18n/dict.ts", "utf8").split("\n").slice(13, 324).join("\n").matchAll(/^\s{2}([A-Za-z0-9_]+):/gm)].map((m) => m[1]));
+  const base = new Set([...readFileSync("src/lib/i18n/dict.ts", "utf8").split("export const en")[0].matchAll(/^\s{2}([A-Za-z0-9_]+):/gm)].map((m) => m[1]));
   const vals: Record<string, [Record<string, string>, Record<string, string>]> = { listings: [thListings, enListings], p34: [thP34, enP34], p78: [thP78, enP78] };
   const parts: [string, Set<string>][] = [["dict.ts", base], ...Object.entries(vals).map(([n, [t]]) => [n, new Set(Object.keys(t))] as [string, Set<string>])];
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {

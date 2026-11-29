@@ -19,7 +19,7 @@ export function NlSearch({ t, ui, signedIn }: { t: Dict; ui: UiLang; signedIn: b
       <label className="sr-only" htmlFor="nl-q">{t.nl_label}</label>
       <input id="nl-q" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder={t.nl_placeholder} className="field min-w-0 flex-1 basis-0" data-testid="nl-q" />
       <VoiceButton t={t} lang={ui} value={text} onChange={setText} max={300} testId="nl-voice" disabled={pending} />
-      <button type="submit" className="btn btn-outline min-h-11 w-full sm:w-auto sm:shrink-0" disabled={pending || !text.trim()} data-testid="nl-go">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <Sparkles aria-hidden className="size-4" />}{t.nl_go}</button>
+      <button type="submit" className="btn btn-primary min-h-11 w-full sm:w-auto sm:shrink-0" disabled={pending || !text.trim()} data-testid="nl-go">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <Sparkles aria-hidden className="size-4" />}{t.nl_go}</button>
       {error && <p role="note" className="w-full text-xs text-danger" data-testid="nl-error">{error}</p>}
     </form>
   );

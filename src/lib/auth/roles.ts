@@ -2,10 +2,22 @@
 // ดู docs/SSO-Aivora-Supabase.md หัวข้อ "ถ้าแอปนี้มีหลาย role"
 
 /** เลือกเองได้ — ไม่ให้สิทธิ์เหนือผู้ใช้คนอื่น */
-export const SELF_ROLES = ["customer", "owner"] as const;
+export const SELF_ROLES = ["customer", "owner", "investor"] as const;
 /** ต้องให้แอดมินตั้ง หรือผ่านการยืนยันก่อน */
-export const GRANTED_ROLES = ["agent", "staff"] as const;
+export const GRANTED_ROLES = ["agent", "expert", "staff"] as const;
 export type SelfRole = (typeof SELF_ROLES)[number];
+export type Role = SelfRole | (typeof GRANTED_ROLES)[number];
+
+export function isRole(v: unknown): v is Role {
+  return typeof v === "string" && ([...SELF_ROLES, ...GRANTED_ROLES] as readonly string[]).includes(v);
+}
+
+/** บทบาทที่ใช้กำหนดเมนู: บทบาทที่เลือกอยู่ (ถ้าไม่มี/ไม่ถูกต้อง → บทบาทแรกที่มี → customer) */
+export function effectiveRole(roles: readonly string[] | null | undefined, active: string | null | undefined): Role {
+  const held = (roles ?? []).filter(isRole);
+  if (active && isRole(active) && held.includes(active)) return active;
+  return held[0] ?? "customer";
+}
 
 export function isSelfRole(v: unknown): v is SelfRole {
   return typeof v === "string" && (SELF_ROLES as readonly string[]).includes(v);

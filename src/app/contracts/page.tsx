@@ -28,7 +28,8 @@ export default async function ContractsPage() {
         {rows.map((c) => (
           <li key={c.id} className="card overflow-hidden" data-testid="contract-row" data-status={c.status}>
             {/* คอลัมน์แรกกว้างพอให้อ่านชื่อทรัพย์ได้; ข้อมูลเกินความกว้างจอ → เลื่อนซ้าย-ขวา */}
-            <div className="overflow-x-auto overscroll-x-contain" tabIndex={0} role="group" aria-label={t.navContracts} data-testid="contract-scroll">
+            {/* ทั้งการ์ดเป็นลิงก์ — กดตรงไหนก็เปิดสัญญา (ปุ่ม "เปิด" เป็นแค่ตัวบอก) */}
+            <Link href={`/contracts/${c.id}`} className="block overflow-x-auto overscroll-x-contain transition-colors hover:bg-primary-soft/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary" data-testid="contract-scroll">
               <div className="flex min-w-max items-center gap-5 p-4 md:min-w-0">
                 <div className="w-72 shrink-0 md:min-w-72 md:flex-1">
                   <p className="font-medium">{(lang === "th" ? c.listings?.title_th : c.listings?.title_en) ?? c.listings?.title_th ?? c.listings?.slug}</p>
@@ -36,9 +37,9 @@ export default async function ContractsPage() {
                 </div>
                 <p className="shrink-0 whitespace-nowrap tabular-nums">{formatThb(Number(c.rent_thb), lang)} / {t.unit_month}</p>
                 <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-2 px-3 py-1 text-xs">{(t as Record<string, string>)[`ct_st_${c.status}`] ?? c.status}</span>
-                <Link href={`/contracts/${c.id}`} className="btn btn-outline min-h-10 shrink-0 whitespace-nowrap text-sm" data-testid="contract-open">{t.pay_open}</Link>
+                <span className="btn btn-outline min-h-10 shrink-0 whitespace-nowrap text-sm" data-testid="contract-open">{t.pay_open}</span>
               </div>
-            </div>
+            </Link>
           </li>
         ))}
       </ul>

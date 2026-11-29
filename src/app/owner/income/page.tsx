@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n/server";
 import { getUser } from "@/lib/auth/server";
+import { LISTER_ROLES, lacksRole, RoleRequired } from "@/lib/auth/role-gate";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/PageHeader";
 import { BackLink } from "@/components/BackLink";
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function IncomePage() {
   const [{ t, lang }, user] = await Promise.all([getT(), getUser()]);
   if (!user) redirect("/login?next=/owner/income");
+  if (await lacksRole(user, LISTER_ROLES)) return <RoleRequired />;
   const sb = await supabaseServer();
   const today = new Date(nowMs() + 7 * 3600_000).toISOString().slice(0, 10);
   const [{ data: contracts }, { data: repairs }, { data: boosts }, { data: pays }] = await Promise.all([

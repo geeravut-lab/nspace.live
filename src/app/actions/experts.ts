@@ -8,6 +8,7 @@ import { notifyUser } from "@/lib/notify/server";
 import { trackEvent } from "@/lib/analytics/server";
 import { createPayment } from "@/lib/pay/server";
 import { platformFee } from "@/lib/pay/rules";
+import { setGrantedRole } from "@/lib/auth/grant";
 
 const SPECIALTIES = ["residential", "condo", "land", "commercial", "renovation", "date_selection", "family_analysis"] as const;
 const MODES = ["online", "onsite", "both"] as const;
@@ -44,8 +45,10 @@ export async function reviewExpertAction(userId: string, decision: "approved" | 
     const up = await supabaseAdmin().from("experts").update({ status: decision, reviewed_by: staff.id, reviewed_at: new Date().toISOString() }).eq("user_id", userId).eq("status", "pending").select("user_id");
     if (up.error) throw up.error;
     if (up.data?.length !== 1) return { ok: false, code: "err_expert_state" };
+    // อนุมัติ = ได้บทบาทซินแส (เมนู "งานซินแสของฉัน"); ไม่อนุมัติ = ถอนบทบาท — ใบสมัครที่ยังไม่ตรวจไม่มีบทบาท
+    if (!(await setGrantedRole(userId, "expert", decision === "approved"))) throw new Error("expert_role_update_failed");
     await notifyUser(userId, { kind: decision === "approved" ? "expert_approved" : "expert_rejected", href: "/expert", dedupeKey: `ex:${userId}:${decision}` });
-    await audit({ by: staff.id, role: "staff", action: decision === "approved" ? "expert.approve" : "expert.reject", entity: "experts", entityId: userId });
+    await audit({ by: staff.id, role: "staff", action: decision === "approved" ? "expert.approve" : "expert.reject", entity: "experts", entityId: userId, detail: { role: "expert", granted: decision === "approved" } });
     revalidatePath("/admin/experts"); revalidatePath("/experts");
     return { ok: true };
   } catch (e) { return fail(e); }

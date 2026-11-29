@@ -324,7 +324,7 @@ export const zhDict: Record<string, string> = {
  "err_sso_hub": "Aivora 暂时无法连接，请重试。",
  "welcomeDesc": "请告诉我们您将如何使用 NSpace。您之后可在账号中更改或添加角色。",
  "roleAgent": "经纪人",
- "roleAgentNote": "经纪人和团队角色需提交文件或由管理员授予，不能自行选择。",
+ "roleAgentNote": "经纪人、风水师和团队角色需提交文件/申请并由管理员批准，不能自行选择。",
  "consentMarketing": "我愿意接收 NSpace 的资讯和优惠（可选，可随时撤回）",
  "err_role_already": "您的角色已设置",
  "accountSignedInAs": "当前登录账号",
@@ -1892,5 +1892,18 @@ export const zhDict: Record<string, string> = {
  "avm_conf_low": "置信度低（样本少）",
  "avm_conf_medium": "置信度中等",
  "avm_conf_high": "置信度高",
- "avm_disclaimer": "根据平台内的挂牌价估算，并非实际成交价，也不是持牌评估师的评估结果——仅供决策参考"
+ "avm_disclaimer": "根据平台内的挂牌价估算，并非实际成交价，也不是持牌评估师的评估结果——仅供决策参考",
+ "roleInvestor": "我想投资房地产",
+ "roleInvestorDesc": "查找投资机会、计算收益、收藏房源并提交报价",
+ "roleLabel_investor": "投资者",
+ "roleLabel_expert": "风水师 / 专家",
+ "roleSwitcherLabel": "当前角色",
+ "roleRequiredTitle": "此页面需要其他角色",
+ "roleRequiredDesc": "您的账户暂无可使用此页面的角色。可在账户页添加业主或投资者角色；经纪人和风水师需先提交文件/申请并经管理员批准。",
+ "roleRequiredBtn": "前往我的账户",
+ "acc_agent_apply": "提交文件成为经纪人",
+ "acc_agent_apply_desc": "提交身份证和经纪人文件供工作人员审核，通过后即获得经纪人角色。",
+ "acc_expert_apply": "申请成为风水师",
+ "acc_expert_apply_desc": "提交申请供管理员审核，批准后获得风水师角色和“我的风水师工作”菜单。",
+ "clearInput": "清除文字"
 };

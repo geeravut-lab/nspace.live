@@ -17,7 +17,8 @@ import { getT } from "@/lib/i18n/server";
 import { brandImageUrl, brandName, BUILTIN } from "@/lib/brand/brand";
 import { getViewer } from "@/lib/auth/server";
 import { getProfile } from "@/lib/auth/profile";
-import { needsRoleSetup } from "@/lib/auth/roles";
+import { ClearButton } from "@/components/ClearButton";
+import { effectiveRole, needsRoleSetup } from "@/lib/auth/roles";
 import { RoleGate } from "@/components/RoleGate";
 import { loadFlags } from "@/lib/flags/server";
 import { visibleNav } from "@/config/nav";
@@ -72,7 +73,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [{ t, lang, ui, brand }, viewer, flags] = await Promise.all([getT(), getViewer(), loadFlags()]);
   const profile = viewer.user ? await getProfile() : null;
   if (viewer.user) { const uid = viewer.user.id; after(async () => { await trackEvent("signup", uid); await trackEvent("active", uid); }); }
-  const items = visibleNav({ isAdmin: viewer.isAdmin });
+  const role = viewer.user ? effectiveRole(profile?.roles, profile?.activeRole) : null;
+  const items = visibleNav({ isAdmin: viewer.isAdmin, role });
+  const roleOptions = (profile?.roles ?? []).map((r) => ({ value: r, label: (t as Record<string, string>)[`roleLabel_${r}`] ?? r }));
   const disabled = items.filter((i) => i.flag && !flags[i.flag]).map((i) => i.key);
   const logoUrl = brandImageUrl("logo", brand);
   const unread = viewer.user ? await unreadCount() : 0;
@@ -94,6 +97,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           tagline={brand.tagline}
           signedIn={Boolean(viewer.user)}
           unread={unread}
+          roleOptions={roleOptions}
+          activeRole={role}
           userLabel={viewer.user ? String(viewer.user.user_metadata?.full_name ?? viewer.user.user_metadata?.name ?? viewer.user.user_metadata?.display_name ?? viewer.user.email ?? "U") : null}
         >
           {children}
@@ -103,6 +108,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </Suspense>
         <RoleGate needsRole={Boolean(profile) && needsRoleSetup(profile?.roles)} />
         {viewer.user && <LiveSync userId={viewer.user.id} isAdmin={viewer.isAdmin} />}
+        <ClearButton label={t.clearInput} />
         <PwaRegister />
         <InstallBanner t={t} enabled={flags.install_prompt} />
       </body>

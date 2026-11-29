@@ -144,7 +144,8 @@ test("users cannot change their own roles or touch protected tables with the ano
     expect(again.error?.message).toMatch(/already set/);
     // เพิ่มบทบาทที่เลือกเองได้ ได้; เพิ่ม agent/staff/admin ไม่ได้; สลับไปบทบาทที่ไม่มี ไม่ได้
     expect((await sb.rpc("add_my_role", { p_role: "owner" })).error).toBeNull();
-    for (const r of ["agent", "staff", "admin"]) expect((await sb.rpc("add_my_role", { p_role: r })).error, r).toBeTruthy();
+    for (const r of ["agent", "expert", "staff", "admin"]) expect((await sb.rpc("add_my_role", { p_role: r })).error, r).toBeTruthy();
+    expect((await sb.rpc("add_my_role", { p_role: "investor" })).error).toBeNull(); // ผู้ลงทุนเลือกเองได้
     expect((await sb.rpc("switch_my_active_role", { p_role: "owner" })).error).toBeNull();
     expect((await sb.rpc("switch_my_active_role", { p_role: "agent" })).error).toBeTruthy();
     const final = await adminClient().from("profiles").select("roles, active_role").eq("id", first.id).single();

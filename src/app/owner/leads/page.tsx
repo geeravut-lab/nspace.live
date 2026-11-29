@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n/server";
 import { getUser } from "@/lib/auth/server";
+import { LISTER_ROLES, lacksRole, RoleRequired } from "@/lib/auth/role-gate";
 import { supabaseServer } from "@/lib/supabase/server";
 import { displayNames, listingTitles } from "@/lib/engage/read";
 import { PageHeader } from "@/components/PageHeader";
@@ -16,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LeadsPage() {
   const user = await getUser();
   if (!user) redirect("/login?next=/owner/leads");
+  if (await lacksRole(user, LISTER_ROLES)) return <RoleRequired />;
   const { t, lang } = await getT();
   const sb = await supabaseServer();
   const [{ data: leads }, { data: offers }, { data: convs }] = await Promise.all([
