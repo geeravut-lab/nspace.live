@@ -189,7 +189,8 @@ test("LINE: admin setup, linking by one-time code, signed webhook, queue deliver
     calls.length = 0;
     await page.getByTestId("tick-now").click();
     await expect.poll(async () => (await sb.from("notification_queue").select("status").eq("user_id", user.id).eq("status", "sent")).data?.length, { timeout: 30_000 }).toBeGreaterThan(0);
-    const push = calls.find((c) => c.path.includes("/push"))!;
+    await expect.poll(() => calls.some((c) => c.path.includes("/push") && String(c.body).includes(LU)), { timeout: 15_000 }).toBe(true);
+    const push = calls.find((c) => c.path.includes("/push") && String(c.body).includes(LU))!;   // คิวทั้งระบบถูกส่งในรอบเดียวกัน (มีข้อมูลเดโม) — เลือกเฉพาะของผู้ใช้ทดสอบ
     const sent = (await sb.from("notification_queue").select("id").eq("user_id", user.id).eq("status", "sent")).data!.map((r) => r.id);
     expect(sent).toContain(push.headers["x-line-retry-key"]);
     const pj = JSON.parse(push.body);
