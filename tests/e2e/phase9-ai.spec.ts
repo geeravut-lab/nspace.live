@@ -3,13 +3,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { adminClient, createTempUser, deleteListings, noHorizontalScroll, seedListing, signIn } from "./helpers";
 
 test.setTimeout(240_000);
+
+/** เทสต์ "AI ใช้ไม่ได้" ต้องไม่ไปลบกุญแจที่แอดมินตั้งไว้ — ถ้ามีกุญแจใน DB หรือในตัวแปรแวดล้อมของเซิร์ฟเวอร์ทดสอบ ให้ข้ามเทสต์นี้ */
+async function requireNoAiKeys(sb: ReturnType<typeof adminClient>) {
+  const keys = (await sb.from("ai_settings").select("keys_enc").eq("id", 1).single()).data?.keys_enc ?? {};
+  test.skip(Object.keys(keys).length > 0 || Boolean(process.env.ANTHROPIC_API_KEY || process.env.GOOGLE_AI_API_KEY), "AI keys are configured here; this test needs an unconfigured provider and will not modify them");
+}
 const serious = async (page: Page) => (await new AxeBuilder({ page }).disableRules(["region"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
 
 test("AI search without any AI key still works from the user's own words (rules), opens the filter drawer, never invents buy/rent or 0 budgets", async ({ page }) => {
   const u = await createTempUser({ admin: false });
   const sb = adminClient();
   try {
-    expect((await sb.from("ai_settings").update({ keys_enc: {} }).eq("id", 1).select("id")).data).toHaveLength(1);
+    await requireNoAiKeys(sb);
     await signIn(page, u.email, u.password);
     await page.goto("/search");
     await expect(page.getByTestId("filters-toggle")).not.toBeChecked();
@@ -61,4 +67,30 @@ test("zero results: the page says which condition to drop and how many listings 
     await expect(page.locator('[data-testid="relax-opt"][data-drop="budget"]')).toBeVisible();
     await expect(page.locator('[data-testid="relax-opt"][data-drop="type"]')).toHaveCount(0);   // ตัดประเภทแล้วก็ยังไม่พบ → ไม่เสนอ
   } finally { await deleteListings(ids); await owner.cleanup(); }
+});
+
+test("assistant still answers from the database when the AI provider is unavailable (no key / credit exhausted); greetings give a clear error", async ({ page }) => {
+  const u = await createTempUser({ admin: false });
+  const owner = await createTempUser({ admin: false, roles: ["owner"] });
+  const sb = adminClient();
+  const ids: string[] = [];
+  try {
+    await requireNoAiKeys(sb);   // ไม่มี key = ผู้ให้บริการใช้ไม่ได้ (ไม่แก้ค่าที่แอดมินตั้งไว้)
+    const l = await seedListing({ ownerId: owner.id, title: "QA9 Assist House", type: "house", province: "nonthaburi", offers: [{ type: "sale", price: 3_500_000 }] });
+    ids.push(l.id);
+    await signIn(page, u.email, u.password);
+    await page.goto("/assistant");
+    await page.getByTestId("as-input").fill("บ้านเดี่ยวนนทบุรี");
+    await page.getByTestId("as-send").click();
+    const answer = page.getByTestId("as-assistant").last();
+    await expect(answer).toContainText("QA9 Assist House", { timeout: 30_000 });
+    await expect(answer).toContainText("02-141-5555");
+    await expect(page.getByTestId("as-ref").filter({ hasText: "QA9 Assist House" })).toHaveCount(1);
+    await expect(page.getByTestId("as-error")).toHaveCount(0);
+    // ไม่มีเงื่อนไขที่กฎจับได้ + AI ใช้ไม่ได้ → แจ้งชัดเจน (ไม่เงียบ ไม่ตอบมั่ว)
+    await page.getByTestId("as-input").fill("สวัสดี");
+    await page.getByTestId("as-send").click();
+    await expect(page.getByTestId("as-error")).toBeVisible({ timeout: 30_000 });
+    expect(await noHorizontalScroll(page)).toBe(true);
+  } finally { await deleteListings(ids); await u.cleanup(); await owner.cleanup(); }
 });

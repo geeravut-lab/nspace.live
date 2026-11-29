@@ -14,7 +14,7 @@ import { asData, cleanUserText, violatesRealEstateGuardrails } from "./guard";
 import { SCHEMAS } from "./prompts";
 import { cachedAi, consumeAiQuota, hashKey, runAi, systemFor } from "./server";
 import { codeFindings } from "./code-findings";
-import { filtersToQuery, mergeFilters, ruleFilters, floorplanSuggestions, mapSuggestions, validateFilters, validateFloorplan, validatePlan, validateScreening, type Filters, type Screening } from "./validate";
+import { filtersToQuery, mergeFilters, ruleFilters, ruleHasAny, floorplanSuggestions, mapSuggestions, validateFilters, validateFloorplan, validatePlan, validateScreening, type Filters, type Plan, type Screening } from "./validate";
 
 type Lang = "th" | "en";
 const schema = (k: keyof typeof SCHEMAS) => SCHEMAS[k] as unknown as Record<string, unknown>;
@@ -59,8 +59,19 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
   const msg = cleanUserText(i.message, 600);
   if (!msg) throw new Error("err_message_invalid");
   const hist = i.history.slice(-6).map((h) => ({ role: h.role, text: cleanUserText(h.text, 500) })).filter((h) => h.text);
-  const planRes = await runAi("assistant_plan", { system: await systemFor("assistant_plan", i.lang), history: hist, prompt: asData("user_message", msg), jsonSchema: schema("assistant_plan"), maxTokens: 300 });
-  const plan = validatePlan(planRes.json);
+  // AI ใช้ไม่ได้ (เครดิตหมด/ล่ม/ไม่มี key) แต่ข้อความมีเงื่อนไขค้นหาที่กฎจับได้ → ยังค้นจากฐานข้อมูลและตอบเป็นรายการ ไม่ปล่อยให้ผู้ใช้เจอข้อผิดพลาดเปล่า ๆ
+  let aiDown = false;
+  let plan: Plan;
+  try {
+    const planRes = await runAi("assistant_plan", { system: await systemFor("assistant_plan", i.lang), history: hist, prompt: asData("user_message", msg), jsonSchema: schema("assistant_plan"), maxTokens: 300 });
+    plan = validatePlan(planRes.json);
+  } catch (e) {
+    const r = ruleFilters(msg);
+    if (!ruleHasAny(r)) throw e;
+    console.error("[ai] assistant plan fell back to rules:", (e as { code?: string })?.code ?? (e as Error)?.message);
+    aiDown = true;
+    plan = { tool: "search", filters: mergeFilters(null, r, msg) };
+  }
   let tool: unknown = { note: "no tool used" };
   const refs: { slug: string; title: string }[] = [];
   let fallbackList: string | null = null;
@@ -79,12 +90,21 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
     tool = { compare: all.map((a) => a.facts) };
     for (const a of all) refs.push({ slug: a.slug, title: a.title });
   }
-  const ans = await runAi("assistant_answer", { system: await systemFor("assistant_answer", i.lang), history: hist, prompt: `${asData("user_message", msg)}\n${asData("tool_result", JSON.stringify(tool).slice(0, 6000))}`, maxTokens: 600 });
-  const text = ans.text.trim();
+  let text = "";
+  if (!aiDown) {
+    try {
+      const ans = await runAi("assistant_answer", { system: await systemFor("assistant_answer", i.lang), history: hist, prompt: `${asData("user_message", msg)}\n${asData("tool_result", JSON.stringify(tool).slice(0, 6000))}`, maxTokens: 600 });
+      text = ans.text.trim();
+    } catch (e) {
+      if (!fallbackList) throw e;      // มีผลค้นหาจริงอยู่แล้ว → แสดงรายการแทนข้อผิดพลาด
+      console.error("[ai] assistant answer fell back to list:", (e as { code?: string })?.code ?? (e as Error)?.message);
+      aiDown = true;
+    }
+  }
   if (!text || violatesRealEstateGuardrails(text)) {
-    console.error("[ai] assistant answer unusable:", text ? "guardrail" : "empty");
+    if (!aiDown) console.error("[ai] assistant answer unusable:", text ? "guardrail" : "empty");
     // คำตอบของโมเดลใช้ไม่ได้ → ถ้ามีผลค้นหาจริง แสดงรายการตรง ๆ (ข้อเท็จจริงจากฐานข้อมูล) แทนข้อความ "ตอบไม่ได้"
-    if (fallbackList) return { text: fallbackList + "\n\n" + (i.lang === "th" ? "(ผมสรุปเพิ่มเติมไม่ได้ในตอนนี้ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555)" : "(I can't add more right now — please verify documents yourself or contact the Land Department 02-141-5555)"), refs, tool: plan.tool };
+    if (fallbackList) return { text: fallbackList + "\n\n" + (i.lang === "th" ? (aiDown ? "(ตอนนี้ผู้ช่วย AI สรุปเพิ่มเติมไม่ได้ จึงแสดงผลค้นหาจากข้อมูลในระบบ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555)" : "(ผมสรุปเพิ่มเติมไม่ได้ในตอนนี้ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555)") : "(I can't add more right now — please verify documents yourself or contact the Land Department 02-141-5555)"), refs, tool: plan.tool };
   }
   if (!text || violatesRealEstateGuardrails(text)) return { text: i.lang === "th" ? "ขออภัย ตอบเรื่องนี้ไม่ได้ — โปรดตรวจเอกสารและข้อมูลด้วยตนเอง หรือสอบถามกรมที่ดิน 02-141-5555" : "Sorry, I cannot answer that — please verify the documents yourself or ask the Department of Lands (02-141-5555).", refs: [], tool: plan.tool };
   return { text: text.slice(0, 2000), refs, tool: plan.tool };

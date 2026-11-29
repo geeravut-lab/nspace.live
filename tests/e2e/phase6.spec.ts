@@ -8,7 +8,15 @@ test.setTimeout(300_000);
 const desktopOnly = (info: { project: { name: string } }) => info.project.name !== "desktop";
 const serious = async (page: Page) => (await new AxeBuilder({ page }).disableRules(["region"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
 
+// ค่า AI ที่แอดมินตั้งไว้จริง (กุญแจ/เส้นทาง/โมเดล/โควตา) ต้องไม่ถูกเทสต์ทิ้ง: เก็บสำเนาก่อนแตะครั้งแรก แล้วคืนค่าเดิมหลังจบไฟล์
+let aiSnapshot: Record<string, unknown> | null = null;
+test.afterAll(async () => {
+  if (!aiSnapshot) return;
+  await adminClient().from("ai_settings").update(aiSnapshot).eq("id", 1);
+  aiSnapshot = null;
+});
 async function resetAi(sb: ReturnType<typeof adminClient>) {
+  if (!aiSnapshot) aiSnapshot = (await sb.from("ai_settings").select("route_overrides, model_overrides, keys_enc, daily_limit_per_user").eq("id", 1).single()).data;
   await sb.from("ai_settings").update({ route_overrides: {}, model_overrides: {}, keys_enc: {}, daily_limit_per_user: 30 }).eq("id", 1);
   await sb.from("ai_events").delete().not("id", "is", null);
   await sb.from("ai_cache").delete().not("key", "is", null);

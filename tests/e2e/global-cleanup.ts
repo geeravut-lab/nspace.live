@@ -1,4 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /** ล้างข้อมูลทดสอบที่ค้างจากการรันที่ล้มกลางคัน (timeout ข้ามบล็อก finally): ผู้ใช้ qa+*@nspace.live, ประกาศ/ไฟล์ของพวกเขา, ประกาศชื่อ "QA…" */
 export default async function cleanup() {
@@ -28,7 +31,28 @@ export default async function cleanup() {
     await sb.from("admins").delete().eq("user_id", u.id);
     await sb.auth.admin.deleteUser(u.id);
   }
-  // ตั้งค่าที่ทดสอบอาจเปลี่ยนค้างไว้ → คืนค่าเริ่มต้น
-  await sb.from("platform_settings").update({ flags: {}, legal: {}, brand: {} }).eq("id", 1);
-  await sb.from("feng_shui_provider").update({ provider: "builtin", mode: "off", endpoint: null, key_enc: null, daily_quota_per_user: 20, cache_hours: 168 }).eq("id", 1);
+  await syncConfigSnapshot(sb);
+}
+
+/** การตั้งค่าจริงของแอดมิน (แพลตฟอร์ม/AI/LINE/แผนที่/TAKRA/ฮวงจุ้ย) ต้องไม่ถูกเทสต์รีเซ็ต:
+ *  รอบแรก (setup) เก็บสำเนา → รอบสอง (teardown) คืนค่าเดิม · ถ้ารอบก่อนล้มกลางคัน (สำเนาค้างอยู่) รอบถัดไปจะคืนค่าเดิมก่อนเก็บสำเนาใหม่ */
+const SNAP = join(tmpdir(), "nspace-e2e-config-snapshot.json");
+const CONFIG_TABLES = ["platform_settings", "feng_shui_provider", "ai_settings", "line_settings", "places_settings", "takra_settings"];
+async function syncConfigSnapshot(sb: ReturnType<typeof createClient>) {
+  if (existsSync(SNAP)) {
+    const saved = JSON.parse(readFileSync(SNAP, "utf8")) as Record<string, Record<string, unknown> | null>;
+    for (const t of CONFIG_TABLES) {
+      const row = saved[t];
+      if (!row) continue;
+      const { id, ...rest } = row;
+      void id;
+      const r = await sb.from(t).update(rest).eq("id", 1).select("id");
+      if (r.error) console.error(`[e2e] restore ${t} failed:`, r.error.message);
+    }
+    unlinkSync(SNAP);
+    return;
+  }
+  const snap: Record<string, unknown> = {};
+  for (const t of CONFIG_TABLES) snap[t] = (await sb.from(t).select("*").eq("id", 1).maybeSingle()).data ?? null;
+  writeFileSync(SNAP, JSON.stringify(snap));
 }
