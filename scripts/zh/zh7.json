@@ -12,5 +12,10 @@
  "acc_expert_apply": "申请成为风水师",
  "acc_expert_apply_desc": "提交申请供管理员审核，批准后获得风水师角色和“我的风水师工作”菜单。",
  "roleAgentNote": "经纪人、风水师和团队角色需提交文件/申请并由管理员批准，不能自行选择。",
- "clearInput": "清除文字"
+ "clearInput": "清除文字",
+ "ex_adm_edit": "编辑风水师资料 / 状态",
+ "ex_adm_saved": "已保存",
+ "ex_adm_commission": "平台佣金（%）",
+ "ex_adm_view": "查看客户看到的页面",
+ "ex_adm_suspend": "暂停 / 不批准"
 }

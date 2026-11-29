@@ -45,9 +45,9 @@ export function Preferences({ t, lang, compact }: { t: Dict; lang: UiLang; compa
     });
   }
 
-  const seg = "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors";
+  const seg = `flex ${compact ? "min-h-9" : "min-h-10"} flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors`;
   return (
-    <div className={compact ? "space-y-2" : "space-y-3 px-1"}>
+    <div className={compact ? "space-y-1.5" : "space-y-3 px-1"}>
       <div role="group" aria-label={t.langLabel} className="flex gap-1 rounded-xl bg-surface-2 p-1">
         {UI_LANGS.map((l) => (
           <button

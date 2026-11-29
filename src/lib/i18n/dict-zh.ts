@@ -1905,5 +1905,10 @@ export const zhDict: Record<string, string> = {
  "acc_agent_apply_desc": "提交身份证和经纪人文件供工作人员审核，通过后即获得经纪人角色。",
  "acc_expert_apply": "申请成为风水师",
  "acc_expert_apply_desc": "提交申请供管理员审核，批准后获得风水师角色和“我的风水师工作”菜单。",
- "clearInput": "清除文字"
+ "clearInput": "清除文字",
+ "ex_adm_edit": "编辑风水师资料 / 状态",
+ "ex_adm_saved": "已保存",
+ "ex_adm_commission": "平台佣金（%）",
+ "ex_adm_view": "查看客户看到的页面",
+ "ex_adm_suspend": "暂停 / 不批准"
 };

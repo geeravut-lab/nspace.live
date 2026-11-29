@@ -119,3 +119,41 @@ export async function reviewConsultationAction(id: string, rating: number, comme
     return { ok: true };
   } catch (e) { return fail(e); }
 }
+
+/** แอดมิน/ทีมงานแก้โปรไฟล์ซินแสได้ทุกสถานะ (ไม่ย้อนกลับไป "รอตรวจ" — ผู้ตรวจเป็นคนแก้เอง) · ตรวจสิทธิ์ที่ server + audit */
+export async function adminUpdateExpertAction(userId: string, input: { headline: string; bio?: string; specialties: string[]; feeThb: number; mode: string; commissionPct: number }): Promise<Result> {
+  try {
+    const staff = await needStaff();
+    if (!isUuid(userId)) return { ok: false, code: "err_unknown" };
+    const headline = cleanText(input.headline, 120);
+    const bio = input.bio ? cleanText(input.bio, 1500) : null;
+    if (!headline || headline.length < 3 || (input.bio && !bio)) return { ok: false, code: "err_message_invalid" };
+    if (!(MODES as readonly string[]).includes(input.mode)) return { ok: false, code: "err_unknown" };
+    if (!Number.isFinite(input.feeThb) || input.feeThb < 0 || input.feeThb > 100000) return { ok: false, code: "err_expert_fee" };
+    if (!Number.isFinite(input.commissionPct) || input.commissionPct < 0 || input.commissionPct > 60) return { ok: false, code: "err_expert_fee" };
+    const spec = [...new Set((input.specialties ?? []).filter((x) => (SPECIALTIES as readonly string[]).includes(x)))].slice(0, 8);
+    const up = await supabaseAdmin().from("experts").update({ headline, bio, specialties: spec, fee_thb: input.feeThb, mode: input.mode, commission_pct: input.commissionPct }).eq("user_id", userId).select("user_id");
+    if (up.error) throw up.error;
+    if (up.data?.length !== 1) return { ok: false, code: "err_expert_notfound" };
+    await audit({ by: staff.id, role: "staff", action: "expert.admin_edit", entity: "experts", entityId: userId, detail: { feeThb: input.feeThb, commissionPct: input.commissionPct, mode: input.mode } });
+    revalidatePath("/admin/experts"); revalidatePath("/experts"); revalidatePath(`/experts/${userId}`);
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** เปลี่ยนสถานะซินแสจากสถานะใดก็ได้ (เช่น ระงับซินแสที่อนุมัติแล้ว / อนุมัติใหม่) — บทบาท expert ตามสถานะ */
+export async function adminSetExpertStatusAction(userId: string, status: "approved" | "rejected"): Promise<Result> {
+  try {
+    const staff = await needStaff();
+    if (!isUuid(userId) || (status !== "approved" && status !== "rejected")) return { ok: false, code: "err_unknown" };
+    if (userId === staff.id) return { ok: false, code: "err_self_review" };
+    const up = await supabaseAdmin().from("experts").update({ status, reviewed_by: staff.id, reviewed_at: new Date().toISOString() }).eq("user_id", userId).select("user_id");
+    if (up.error) throw up.error;
+    if (up.data?.length !== 1) return { ok: false, code: "err_expert_notfound" };
+    if (!(await setGrantedRole(userId, "expert", status === "approved"))) throw new Error("expert_role_update_failed");
+    await notifyUser(userId, { kind: status === "approved" ? "expert_approved" : "expert_rejected", href: "/expert", dedupeKey: `ex:${userId}:${status}:${Date.now()}` });
+    await audit({ by: staff.id, role: "staff", action: status === "approved" ? "expert.approve" : "expert.reject", entity: "experts", entityId: userId, detail: { role: "expert", granted: status === "approved", via: "admin_set" } });
+    revalidatePath("/admin/experts"); revalidatePath("/experts"); revalidatePath(`/experts/${userId}`);
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}

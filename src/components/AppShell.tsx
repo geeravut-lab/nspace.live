@@ -45,25 +45,22 @@ export function AppShell(p: ShellProps) {
     <div className="min-h-dvh md:flex">
       {/* ───────── Desktop sidebar ───────── */}
       <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col border-r border-line bg-surface md:flex" aria-label="sidebar">
-        <Link href="/" className="navy-hero flex flex-col items-center gap-1 px-5 py-5" aria-label={p.brandName}>
+        <Link href="/" className="navy-hero flex flex-col items-center gap-1 px-5 py-5 [@media(max-height:900px)]:py-3" aria-label={p.brandName}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.logoUrl} alt={p.brandName} className="h-24 w-auto object-contain" />
+          <img src={p.logoUrl} alt={p.brandName} className="h-24 w-auto object-contain [@media(max-height:900px)]:h-14" />
         </Link>
         {p.signedIn && (p.roleOptions?.length ?? 0) > 1 && (
           <div className="border-b border-line px-2 py-3"><RoleSwitcher t={p.t} roles={p.roleOptions ?? []} active={p.activeRole ?? null} testId="role-switcher" /></div>
         )}
-        <nav className="no-scrollbar flex-1 overflow-y-auto overscroll-contain px-3 py-4" data-testid="sidebar-nav">
+        <SidebarScroll t={p.t}>
           <NavList {...p} active={active} />
-        </nav>
-        <div className="space-y-2 border-t border-line p-3">
+        </SidebarScroll>
+        <div className="space-y-1.5 border-t border-line p-2.5">
           <Preferences t={p.t} lang={p.ui} compact />
-          {p.signedIn && (
-            <div className="flex items-center gap-2 px-1">
-              <BellLink t={p.t} unread={p.unread ?? 0} testId="sidebar-bell" className="size-10 bg-surface-2 text-navy" />
-              <span className="text-sm text-muted">{p.t.navNotifications}</span>
-            </div>
-          )}
-          <AuthLink t={p.t} signedIn={p.signedIn} />
+          <div className="flex items-center gap-1.5">
+            {p.signedIn && <BellLink t={p.t} unread={p.unread ?? 0} testId="sidebar-bell" className="size-10 shrink-0 bg-surface-2 text-navy" />}
+            <div className="min-w-0 flex-1"><AuthLink t={p.t} signedIn={p.signedIn} /></div>
+          </div>
         </div>
       </aside>
 
@@ -190,6 +187,61 @@ function NavList(p: ShellProps & { active: string | null; onNavigate?: () => voi
   );
 }
 
+/**
+ * รายการเมนูใน sidebar เดสก์ท็อป: เลื่อนในตัว · เปิดหน้าแล้วเลื่อนให้เมนูที่เปิดอยู่เห็น
+ * · ปุ่ม ▲/▼ บอกว่ายังมีเมนูด้านบน/ล่างที่มองไม่เห็น (แตะเพื่อเลื่อน) — เหมือนแผ่น "เพิ่มเติม" บนมือถือ (กฎข้อ 8)
+ */
+function SidebarScroll({ t, children }: { t: Dict; children: ReactNode }) {
+  const scroller = useRef<HTMLElement>(null);
+  const [edges, setEdges] = useState({ up: false, down: false });
+  const pathname = usePathname();
+
+  const measure = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    setEdges({ up: el.scrollTop > 4, down: el.scrollTop + el.clientHeight < el.scrollHeight - 4 });
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const a = el?.querySelector<HTMLElement>('[data-active="true"]');
+    if (el && a) {
+      const target = a.offsetTop - el.clientHeight / 2 + a.offsetHeight / 2;
+      el.scrollTop = Math.max(0, Math.min(target, el.scrollHeight - el.clientHeight));
+    }
+    measure();
+  }, [measure, pathname]);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    window.addEventListener("resize", measure);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", measure); };
+  }, [measure]);
+
+  const nudge = (dir: 1 | -1) => scroller.current?.scrollBy({ top: dir * scroller.current.clientHeight * 0.6, behavior: "smooth" });
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {edges.up && (
+        <button type="button" data-nobusy="true" data-testid="sidebar-up" onClick={() => nudge(-1)} className="absolute inset-x-0 top-0 z-10 flex h-9 items-start justify-center bg-gradient-to-b from-surface via-surface/90 to-transparent text-xs font-medium text-primary">
+          <span className="flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1"><ChevronUp aria-hidden className="size-4" />{t.navMoreUp}</span>
+        </button>
+      )}
+      <nav ref={scroller} onScroll={measure} className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3" data-testid="sidebar-nav">
+        {children}
+      </nav>
+      {edges.down && (
+        <button type="button" data-nobusy="true" data-testid="sidebar-down" onClick={() => nudge(1)} className="absolute inset-x-0 bottom-0 z-10 flex h-10 items-end justify-center bg-gradient-to-t from-surface via-surface/90 to-transparent pb-1 text-xs font-medium text-primary">
+          <span className="flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1"><ChevronDown aria-hidden className="size-4" />{t.navMoreDown}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 function AuthLink({ t, signedIn, onNavigate }: { t: Dict; signedIn: boolean; onNavigate?: (e: React.MouseEvent<HTMLAnchorElement>) => void }) {
   if (signedIn) {
     return (
@@ -296,7 +348,7 @@ function MoreSheet(p: ShellProps & { active: string | null; onClose: () => void 
         {p.signedIn && (p.roleOptions?.length ?? 0) > 1 && (
           <div className="border-b border-line px-4 pb-3"><RoleSwitcher t={p.t} roles={p.roleOptions ?? []} active={p.activeRole ?? null} testId="role-switcher-m" /></div>
         )}
-        <div className="relative min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           {edges.up && (
             <button
               type="button"
@@ -308,7 +360,7 @@ function MoreSheet(p: ShellProps & { active: string | null; onClose: () => void 
               <span className="flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1"><ChevronUp aria-hidden className="size-4" />{p.t.navMoreUp}</span>
             </button>
           )}
-          <div ref={scroller} onScroll={measure} className="no-scrollbar h-full max-h-[calc(85dvh-64px)] overflow-y-auto overscroll-contain px-3 pt-1 pb-4" data-testid="more-scroll">
+          <div ref={scroller} onScroll={measure} className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-4" data-testid="more-scroll">
             <NavList {...p} onNavigate={onNavigate as unknown as () => void} activeRef={(el) => { activeEl.current = el; }} />
             <div className="mt-5 space-y-2 border-t border-line pt-4">
               <InstallMenuButton t={p.t} onNavigate={onNavigate} />
