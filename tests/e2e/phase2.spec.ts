@@ -24,7 +24,8 @@ test("a customer-only user cannot list; admin can switch owner listing off and o
     await page.goto("/owner/new");
     await expect(page.getByTestId("cannot-list")).toContainText("เจ้าของทรัพย์");
     await page.goto("/owner");
-    await expect(page.getByTestId("cannot-list")).toBeVisible();
+    // ผู้ซื้อล้วนเปิดหน้าเจ้าของตรง ๆ → server ตรวจบทบาทแล้วแจ้งสิทธิ์ (ไม่ใช่รายการทรัพย์)
+    await expect(page.getByTestId("role-required")).toBeVisible();
 
     // ยิงตรงด้วย key สาธารณะ: เขียนตารางประกาศไม่ได้
     const c = await userClient(customer.email, customer.password);
