@@ -1,4 +1,4 @@
-// PDF "ข้อมูลเดโมสำหรับนำเสนอผู้ลงทุน" จาก docs/DEMO-DATA.md ในรูปแบบเดียวกับ Infographic
+// PDF "ข้อมูลเดโมสำหรับนำเสนอผู้สนใจ" จาก docs/DEMO-DATA.md ในรูปแบบเดียวกับ Infographic
 // ใช้: node scripts/marketing/demo-pdf.mjs <โฟลเดอร์ภาพหน้าจอ> <โฟลเดอร์ผลลัพธ์>   (ไม่พิมพ์รหัสผ่านเดโมลงเอกสาร)
 import { ROOT, icon as I, prepAssets, phone, pageHtml, render } from "./lib.mjs";
 import { join } from "node:path";
@@ -16,7 +16,7 @@ const step = (n, title, cmd, desc) => `<div class="card" style="padding:11px 12p
 const p1 = `<section class="page">
 <header class="hero" style="height:300px;padding:26px 44px 0;background:linear-gradient(100deg,#0b1f2f 55%,rgba(11,31,47,.8)),url('${img("hero")}') center/cover"><div class="dots"></div>
   <img src="${img("logo-mark-transparent")}" style="position:absolute;right:40px;top:24px;height:84px">
-  <div style="position:relative;max-width:620px"><div style="font-size:12px;letter-spacing:.14em;color:var(--gold-l)">สำหรับนำเสนอผู้ลงทุน · NSpace.live</div>
+  <div style="position:relative;max-width:620px"><div style="font-size:12px;letter-spacing:.14em;color:var(--gold-l)">สำหรับนำเสนอผู้สนใจ · NSpace.live</div>
   <h1 class="serif" style="margin-top:6px;font-size:32px;line-height:1.3;font-weight:700">ข้อมูลเดโม <span class="gold">ผู้ใช้ทุกบทบาท</span><br>จำลองการใช้งานจริงทั้งระบบ</h1>
   <p style="margin-top:8px;font-size:12.6px;color:#dfe6ea;line-height:1.6">ทุกรายการในระบบเดโมติดป้ายชัดเจนและลบได้ทั้งหมดก่อนเปิดตัวจริง</p></div>
   <div style="position:relative;display:flex;gap:10px;margin-top:14px">${kpi("16", "บัญชีเดโมทุกบทบาท", "Users")}${kpi("25", "ประกาศตัวอย่าง", "Building2")}${kpi("13", "รูปแบบข้อเสนอ", "Tag")}${kpi("12", "ประเภททรัพย์", "House")}${kpi("45", "ขั้นตอนจำลองใช้งาน", "ListChecks")}</div>
@@ -44,7 +44,7 @@ ${step(4, "เติมประวัติให้ครบทุกชนิ
 </div><div class="pager">1 / 2</div></section>`;
 
 const p2 = `<section class="page">
-<header class="hero" style="height:136px;padding:30px 44px 0"><div class="dots"></div><img src="${img("logo-mark-transparent")}" style="position:absolute;right:40px;top:22px;height:84px"><div class="serif" style="position:relative;font-size:25px;font-weight:700;line-height:1.25">สิ่งที่ผู้ลงทุนจะเห็น และสิ่งที่ต้องรู้</div><div style="position:relative;margin-top:6px;font-size:12.5px;color:#c9d3db">ภาพจากระบบจริงด้วยข้อมูลตัวอย่าง · วิธีลบก่อนเปิดตัว · ข้อจำกัด</div></header>
+<header class="hero" style="height:136px;padding:30px 44px 0"><div class="dots"></div><img src="${img("logo-mark-transparent")}" style="position:absolute;right:40px;top:22px;height:84px"><div class="serif" style="position:relative;font-size:25px;font-weight:700;line-height:1.25">สิ่งที่ผู้สนใจจะเห็น และสิ่งที่ต้องรู้</div><div style="position:relative;margin-top:6px;font-size:12.5px;color:#c9d3db">ภาพจากระบบจริงด้วยข้อมูลตัวอย่าง · วิธีลบก่อนเปิดตัว · ข้อจำกัด</div></header>
 <div style="padding:0 44px;position:relative;margin-top:-14px">
 ${sec(3, "ภาพจากระบบเดโม")}
 <div style="display:flex;gap:14px;align-items:flex-start">
@@ -67,7 +67,7 @@ ${sec(5, "ลบก่อนเปิดตัวจริง")}
 <div style="border-radius:16px;background:var(--rose-soft);border:1px solid #e3bfb4;padding:14px 16px;display:flex;gap:12px"><div class="ic d" style="background:#fff;flex:none">${I("Trash2", 20)}</div><div><div class="ft" style="color:#7d2a1c">ลบข้อมูลเดโมทั้งหมดด้วยคำสั่งเดียว</div><div style="margin:6px 0">${code("DEMO_PASSWORD=x node scripts/demo/purge.mjs --yes")}</div><div class="fd" style="color:#5a3028">ลบผู้ใช้เดโม ประกาศ ไฟล์ สัญญา และนัดซินแส พร้อมคืนค่าราคาและบัญชีรับเงิน — audit_log เป็น append-only จึงคงอยู่</div></div></div>
 
 <div style="height:16px"></div>
-${sec(6, "ข้อจำกัดที่ควรบอกผู้ลงทุน")}
+${sec(6, "ข้อจำกัดที่ควรบอกผู้สนใจ")}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
   <div class="card" style="padding:13px;display:flex;gap:10px"><div class="ic c" style="flex:none">${I("Image", 20)}</div><div><div class="ft" style="font-size:13px">รูปทรัพย์เป็นภาพประกอบ</div><div class="fd">ภาพเสมือนจริงสร้างด้วย AI ครบทุกประเภททรัพย์ ตัด/ปรับโทนเป็นหลายมุม — ไม่ใช่ทรัพย์จริง</div></div></div>
   <div class="card" style="padding:13px;display:flex;gap:10px"><div class="ic b" style="flex:none">${I("FileText", 20)}</div><div><div class="ft" style="font-size:13px">เอกสารและบัญชีรับเงินเป็นตัวอย่าง</div><div class="fd">สลิป/เอกสารยืนยันเป็นไฟล์ตัวอย่าง บัญชี PromptPay เป็นเลขตัวอย่าง ไม่ใช่เลขจริง</div></div></div>
