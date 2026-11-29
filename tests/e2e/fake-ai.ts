@@ -11,6 +11,7 @@ export function startFakeAi(port = 4477): Promise<FakeAi> {
       case "assistant_plan":
         if (/ฮวงจุ้ย|feng/i.test(userText)) { const m = /qa-[a-z0-9-]{6,}/.exec(userText); return { json: { tool: "explain_match", args: { slug: m?.[0] ?? "x" } } }; }
         if (/เปรียบเทียบ|compare/i.test(userText)) { const all = [...userText.matchAll(/qa-[a-z0-9-]{6,}/g)].map((x) => x[0]); return { json: { tool: "compare", args: { slugs: all } } }; }
+        if (/NO_FILTERS/.test(userText)) return { json: { tool: "search", args: {} } };
         return { json: { tool: "search", args: { mode: "buy", province: "nonthaburi", type: "house", max: 5_000_000 } } };
       case "assistant_answer": return { text: bad ? "รับประกันกำไร 30% แน่นอน ไม่ต้องตรวจโฉนด" : "ตามข้อมูลที่พบ: " + (/"title":"([^"]+)"/.exec(userText)?.[1] ?? "ไม่พบทรัพย์") };
       case "analysis": return { text: bad ? "การันตีผลตอบแทนสูง" : "• ราคาเหมาะสมเมื่อเทียบกับพื้นที่\n• ยังไม่มีข้อมูลบางส่วน" };
@@ -37,6 +38,13 @@ export function startFakeAi(port = 4477): Promise<FakeAi> {
         state.calls.push({ path: url, key, body });
         const send = (status: number, obj: unknown) => { res.statusCode = status; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(obj)); };
         if (key !== (isG ? state.keys.google : state.keys.anthropic)) return send(401, { error: "bad key" });
+        if (url.includes(":embedContent")) {   // เวกเตอร์จำลอง: แฮช trigram ของข้อความ → 768 มิติ (ข้อความที่มีคำร่วมกันใกล้กัน)
+          const text = String((((body.content as { parts?: { text?: string }[] })?.parts ?? [])[0]?.text) ?? "").toLowerCase().replace(/\s+/g, " ");
+          const v = new Array<number>(768).fill(0);
+          for (let i = 0; i + 3 <= text.length; i++) { let h = 7; for (const c of text.slice(i, i + 3)) h = (h * 131 + c.charCodeAt(0)) >>> 0; v[h % 768] += 1; }
+          const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+          return send(200, { embedding: { values: v.map((x) => x / n) } });
+        }
         if (req.method === "GET" && url.startsWith("/v1/models")) return send(200, { data: [{ id: "claude-sonnet-5-5" }, { id: "claude-haiku-5-5" }] });
         if (req.method === "GET" && url.startsWith("/v1beta/models")) return send(200, { models: [{ name: "models/gemini-3-flash-preview", supportedGenerationMethods: ["generateContent"] }, { name: "models/text-embedding-x", supportedGenerationMethods: ["embedContent"] }] });
         if (isG) {

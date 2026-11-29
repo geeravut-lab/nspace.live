@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit/server";
 import { notifyUser } from "@/lib/notify/server";
 import { runLineDelivery } from "@/lib/line/server";
 import { runTakraSync } from "@/lib/takra/server";
+import { runEmbedSync } from "@/lib/ai/embed";
 import { analyze } from "@/lib/fengshui/engine";
 import { hasFengShuiData, listingToInput } from "@/lib/fengshui/match-input";
 import { loadBuyerProfile } from "@/lib/fengshui/profile";
@@ -170,7 +171,7 @@ const STEPS: Record<(typeof RULE_ORDER)[number], (c: Ctx) => Promise<number>> = 
   lead_stale: leadStaleRule, takra_sync: takraSync, boost_expire: boostExpire, rent_reminder: rentReminder, health_watch: healthWatch, queue_expire: queueExpire, cleanup_old: cleanupOld,
 };
 
-export type TickSummary = { rules: Record<string, number>; line?: Awaited<ReturnType<typeof runLineDelivery>>; stoppedEarlyAt?: string };
+export type TickSummary = { rules: Record<string, number>; line?: Awaited<ReturnType<typeof runLineDelivery>>; embedded?: number; stoppedEarlyAt?: string };
 
 /** รันกฎตามลำดับ: แต่ละกฎล้มได้โดยไม่ลากกฎอื่น · งบเวลา 25 วินาที · -1 = ปิดอยู่ · only = โหมดเทส (เฉพาะกฎที่ระบุ ไม่ส่ง LINE) */
 export async function runTick(now = Date.now(), opts: { only?: string[] } = {}): Promise<TickSummary> {
@@ -189,6 +190,7 @@ export async function runTick(now = Date.now(), opts: { only?: string[] } = {}):
     await admin.from("automation_rules").update({ last_run_at: new Date().toISOString(), last_count: summary.rules[key] }).eq("key", key);
   }
   if (!opts.only) { try { summary.line = await runLineDelivery(); } catch (e) { console.error("[tick] line failed:", (e as Error)?.message); } }
+  if (!opts.only) { try { summary.embedded = await runEmbedSync(8); } catch (e) { console.error("[tick] embed failed:", (e as Error)?.message); } }
   await admin.from("cron_ticks").insert({ started_at: new Date(started).toISOString(), finished_at: new Date().toISOString(), summary });
   return summary;
 }

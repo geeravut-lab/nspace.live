@@ -8,7 +8,8 @@ import { matchReport } from "@/lib/fengshui/match";
 import { badgesForListing } from "@/lib/trust/server";
 import { livingScore } from "@/lib/living/score";
 import { scamFlag } from "@/lib/chat/scam";
-import { mediaUrl } from "@/lib/listings/server";
+import { getCardsByIds, mediaUrl } from "@/lib/listings/server";
+import { semanticMatches } from "./embed";
 import { AiError, type TaskKind } from "./types";
 import { asData, cleanUserText, guardrailViolationIndex, violatesRealEstateGuardrails } from "./guard";
 import { SCHEMAS } from "./prompts";
@@ -77,8 +78,15 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
   let fallbackList: string | null = null;
   if (plan.tool === "search" && plan.filters) {
     const merged = mergeFilters(plan.filters, ruleFilters(msg), msg);   // โมเดลใส่ 0/เดาซื้อเช่าบ่อย → กฎจากข้อความผู้ใช้ชนะ
-    const { items, relaxed } = await searchWithRelax(merged, i.lang, i.userId);
-    tool = { search: items.slice(0, 5).map((c) => ({ slug: c.slug, title: c.title, province: c.province, type: c.property_type, bedrooms: c.bedrooms, usable_sqm: c.usable_area_sqm, offers: c.offers.map((o) => ({ type: o.offer_type, price_thb: o.price_thb })), match: c.match?.score ?? null })), exact_match: relaxed.length === 0, relaxed_conditions: relaxed };
+    const structured = Boolean(merged.type || merged.province || merged.mode || merged.min || merged.max || merged.beds || merged.q);
+    let items: Awaited<ReturnType<typeof searchListings>>["items"] = [];
+    let relaxed: string[] = [];
+    let semantic = 0;
+    // ค้นตามความหมาย (embedding): คำถามเชิงบรรยาย ("เงียบ ติดคลอง เหมาะปลูกผัก") ไม่มีเงื่อนไขโครงสร้าง → ใช้ความหมายก่อน; ถ้าค้นแบบตัวกรองได้น้อย (<3) → เติมรายการใกล้เคียงตามความหมาย (ผ่าน RLS ของผู้ใช้)
+    if (!structured) { items = await semanticItems(msg, i.lang, merged, new Set()); semantic = items.length; }
+    if (structured || items.length === 0) { const found = await searchWithRelax(merged, i.lang, i.userId); items = found.items; relaxed = found.relaxed; }
+    if (structured && items.length < 3) { const extra = await semanticItems(msg, i.lang, merged, new Set(items.map((x) => x.id))); semantic = extra.length; items = [...items, ...extra]; }
+    tool = { search: items.slice(0, 5).map((c) => ({ slug: c.slug, title: c.title, province: c.province, type: c.property_type, bedrooms: c.bedrooms, usable_sqm: c.usable_area_sqm, offers: c.offers.map((o) => ({ type: o.offer_type, price_thb: o.price_thb })), match: c.match?.score ?? null })), exact_match: relaxed.length === 0, relaxed_conditions: relaxed, semantic_matches_added: semantic };
     for (const c of items.slice(0, 5)) refs.push({ slug: c.slug, title: c.title });
     if (items.length) fallbackList = (i.lang === "th" ? (relaxed.length ? "ไม่พบทรัพย์ที่ตรงทุกเงื่อนไข แต่พบรายการใกล้เคียง:\n" : "พบทรัพย์ที่ตรงกับคำขอ:\n") : (relaxed.length ? "No exact match, but these are close:\n" : "Matching properties:\n")) + items.slice(0, 5).map((c) => `• ${c.title}`).join("\n");
   } else if ((plan.tool === "details" || plan.tool === "explain_match") && plan.slug) {
@@ -166,6 +174,16 @@ export async function naturalSearch(text: string, lang: Lang): Promise<{ filters
   }
   const filters = mergeFilters(model, rules, clean);
   return { filters, query: filtersToQuery(filters) };
+}
+
+/** ทรัพย์ที่ใกล้เคียงตามความหมายกับข้อความผู้ใช้ — ดึงการ์ดผ่าน RLS ของผู้ใช้ (เห็นเฉพาะที่เผยแพร่แล้ว) และกรองประเภท/จังหวัด/ห้องนอนเมื่อผู้ใช้ระบุ */
+async function semanticItems(text: string, lang: Lang, f: Filters, skip: Set<string>): Promise<Awaited<ReturnType<typeof searchListings>>["items"]> {
+  try {
+    const hits = (await semanticMatches(text, 6)).filter((h) => !skip.has(h.id));
+    if (!hits.length) return [];
+    const cards = await getCardsByIds(hits.map((h) => h.id), lang);
+    return cards.filter((c) => (!f.type || c.property_type === f.type) && (!f.province || c.province === f.province) && (f.beds == null || (c.bedrooms ?? 0) >= f.beds)).slice(0, 5);
+  } catch (e) { console.error("[ai] semantic search failed:", (e as Error)?.message); return []; }
 }
 
 /** ผ่อนเงื่อนไขทีละอย่างจนพบทรัพย์ (ตัดงบ/ห้องนอน → ซื้อเช่า → จังหวัด) — คืนรายการที่ตัดออกเพื่อบอกผู้ใช้ตรง ๆ */

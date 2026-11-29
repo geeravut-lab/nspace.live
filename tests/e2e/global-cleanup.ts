@@ -31,6 +31,7 @@ export default async function cleanup() {
     await sb.from("admins").delete().eq("user_id", u.id);
     await sb.auth.admin.deleteUser(u.id);
   }
+  await sb.from("listing_embeddings").delete().eq("model", "test-fake");   // เวกเตอร์จำลองของเทสต์ (ถ้ารอบก่อนล้มกลางคัน)
   await syncConfigSnapshot(sb);
 }
 
