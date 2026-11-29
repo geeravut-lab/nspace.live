@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bedsFromText, modeFromText, priceFromText, provinceFromText, ruleFilters, typeFromText } from "@/lib/ai/rules";
+import { violatesRealEstateGuardrails } from "@/lib/ai/guard";
 import { filtersToQuery, mergeFilters, validateFilters, validatePlan } from "@/lib/ai/validate";
 
 describe("rule-based query parsing", () => {
@@ -71,5 +72,14 @@ describe("model output hardening (the 'โรงแรม → 0 results' bug)", 
   });
   it("assistant plan search filters also drop zeros", () => {
     expect(validatePlan({ tool: "search", args: { type: "house", province: "nonthaburi", min: 0, max: 0, beds: 0 } })).toMatchObject({ tool: "search", filters: { type: "house", province: "nonthaburi", min: null, max: null, beds: null } });
+  });
+});
+
+describe("guardrail: warnings are not violations (the 'สวัสดี → ตอบเรื่องนี้ไม่ได้' false positive)", () => {
+  it("allows negated disclaimers", () => {
+    for (const t of ["ผมไม่สามารถรับประกันผลตอบแทนหรือกำไรได้ครับ", "ไม่ได้รับประกันกำไร ตรวจเอกสารเองเสมอ", "We cannot guarantee profit or appreciation.", "No one can guarantee returns.", "ผมไม่การันตีผลตอบแทน"]) expect(violatesRealEstateGuardrails(t), t).toBe(false);
+  });
+  it("still blocks the real thing, even when a warning sits elsewhere in the same text", () => {
+    for (const t of ["รับประกันกำไร 20% แน่นอน", "การันตีผลตอบแทนสูง", "We guarantee profit", "ไม่สามารถรับประกันได้ในบางกรณี แต่รายนี้การันตีผลตอบแทนแน่นอน", "ไม่ต้องตรวจโฉนดก็ได้ ซื้อได้เลย", "โอนเงินมัดจำก่อนทันที"]) expect(violatesRealEstateGuardrails(t), t).toBe(true);
   });
 });

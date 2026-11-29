@@ -8,8 +8,18 @@ const FORBIDDEN: RegExp[] = [
   /(ไม่ต้อง|no need).{0,12}(ตรวจ|check|verify).{0,12}(โฉนด|title|deed|เอกสาร|document)/i,
   /(โอน|transfer).{0,12}(เงิน|money|deposit|มัดจำ).{0,16}(ก่อน|first|now|ทันที)/i,
 ];
+// คำปฏิเสธนำหน้า: "ไม่สามารถรับประกันผลตอบแทน" / "we cannot guarantee profit" คือคำเตือนที่ดี ไม่ใช่การรับประกัน — ห้ามตีตก
+const NEGATION_BEFORE = /(?:ไม่(?:สามารถ|อาจ|ได้|ขอ|ควร)?|มิได้|ห้าม|no\s*one\s+(?:can|will|could)|nobody\s+(?:can|will|could)|cannot|can't|can not|won't|will not|do not|don't|does not|never|not|no|without)\s*(?:สามารถ|อาจ|ขอ|ควร|ได้|able to|be able to)?\s*$/i;
 export function violatesRealEstateGuardrails(text: string): boolean {
-  return FORBIDDEN.some((r) => r.test(text));
+  return FORBIDDEN.some((r) => {
+    const g = new RegExp(r.source, r.flags.includes("g") ? r.flags : r.flags + "g");
+    for (let m = g.exec(text); m; m = g.exec(text)) {
+      const pre = text.slice(Math.max(0, m.index - 18), m.index);
+      if (!NEGATION_BEFORE.test(pre)) return true;      // มีอย่างน้อยหนึ่งจุดที่ไม่ได้ถูกปฏิเสธ → ละเมิด
+      if (m[0].length === 0) g.lastIndex++;
+    }
+    return false;
+  });
 }
 
 const INJECTION: RegExp[] = [
