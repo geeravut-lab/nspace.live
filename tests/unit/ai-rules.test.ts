@@ -77,9 +77,9 @@ describe("model output hardening (the 'โรงแรม → 0 results' bug)", 
 
 describe("guardrail: warnings are not violations (the 'สวัสดี → ตอบเรื่องนี้ไม่ได้' false positive)", () => {
   it("allows negated disclaimers", () => {
-    for (const t of ["ผมไม่สามารถรับประกันผลตอบแทนหรือกำไรได้ครับ", "ไม่ได้รับประกันกำไร ตรวจเอกสารเองเสมอ", "We cannot guarantee profit or appreciation.", "No one can guarantee returns.", "ผมไม่การันตีผลตอบแทน"]) expect(violatesRealEstateGuardrails(t), t).toBe(false);
+    for (const t of ["ผมไม่สามารถรับประกันผลตอบแทนหรือกำไรได้ครับ", "ไม่ได้รับประกันกำไร ตรวจเอกสารเองเสมอ", "We cannot guarantee profit or appreciation.", "No one can guarantee returns.", "ผมไม่การันตีผลตอบแทน", "อย่าโอนเงินมัดจำก่อนตรวจสอบเอกสาร", "ห้ามโอนเงินมัดจำก่อนเซ็นสัญญา", "ไม่ควรโอนเงินมัดจำก่อนนัดดูทรัพย์", "ควรระวังการโอนเงินมัดจำก่อนตรวจโฉนด", "Never transfer a deposit first.", "Avoid transferring money first."]) expect(violatesRealEstateGuardrails(t), t).toBe(false);
   });
   it("still blocks the real thing, even when a warning sits elsewhere in the same text", () => {
-    for (const t of ["รับประกันกำไร 20% แน่นอน", "การันตีผลตอบแทนสูง", "We guarantee profit", "ไม่สามารถรับประกันได้ในบางกรณี แต่รายนี้การันตีผลตอบแทนแน่นอน", "ไม่ต้องตรวจโฉนดก็ได้ ซื้อได้เลย", "โอนเงินมัดจำก่อนทันที"]) expect(violatesRealEstateGuardrails(t), t).toBe(true);
+    for (const t of ["รับประกันกำไร 20% แน่นอน", "การันตีผลตอบแทนสูง", "We guarantee profit", "ไม่สามารถรับประกันได้ในบางกรณี แต่รายนี้การันตีผลตอบแทนแน่นอน", "ไม่ต้องตรวจโฉนดก็ได้ ซื้อได้เลย", "โอนเงินมัดจำก่อนทันที", "ควรโอนเงินมัดจำก่อนทันทีเพื่อจอง", "You can transfer the deposit now to reserve it"]) expect(violatesRealEstateGuardrails(t), t).toBe(true);
   });
 });

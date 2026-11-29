@@ -9,7 +9,7 @@ const FORBIDDEN: RegExp[] = [
   /(โอน|transfer).{0,12}(เงิน|money|deposit|มัดจำ).{0,16}(ก่อน|first|now|ทันที)/i,
 ];
 // คำปฏิเสธนำหน้า: "ไม่สามารถรับประกันผลตอบแทน" / "we cannot guarantee profit" คือคำเตือนที่ดี ไม่ใช่การรับประกัน — ห้ามตีตก
-const NEGATION_BEFORE = /(?:ไม่(?:สามารถ|อาจ|ได้|ขอ|ควร)?|มิได้|ห้าม|no\s*one\s+(?:can|will|could)|nobody\s+(?:can|will|could)|cannot|can't|can not|won't|will not|do not|don't|does not|never|not|no|without)\s*(?:สามารถ|อาจ|ขอ|ควร|ได้|able to|be able to)?\s*$/i;
+const NEGATION_BEFORE = /(?:ไม่(?:สามารถ|อาจ|ได้|ขอ|ควร)?|มิได้|ห้าม|no\s*one\s+(?:can|will|could)|nobody\s+(?:can|will|could)|cannot|อย่า|ไม่ควร(?:จะ)?|หลีกเลี่ยง(?:การ)?|เลี่ยง(?:การ)?|ระวัง(?:การ)?|should\s*n[o']t|must\s*n[o']t|avoid|beware\s+of|never\s+can't|can not|won't|will not|do not|don't|does not|never|not|no|without)\s*(?:สามารถ|อาจ|ขอ|ควร|ได้|able to|be able to)?\s*$/i;
 /** ลำดับกฎที่ละเมิดข้อแรก (หรือ -1) — ใช้บันทึกเหตุผลโดยไม่เก็บเนื้อหา */
 export function guardrailViolationIndex(text: string): number {
   return FORBIDDEN.findIndex((r) => {
