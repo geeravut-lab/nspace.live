@@ -12,10 +12,12 @@ export function Thread({ t, conversationId, meId, initial }: { t: Dict; conversa
   const [pending, start] = useTransition();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLOListElement>(null);
 
+  // เปิดแชตหรือมีข้อความใหม่ → เลื่อนกล่องแชท (ไม่ใช่ทั้งหน้า) ไปที่ข้อความล่าสุดเสมอ
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" }); // ห้าม return ค่านี้: บางเบราว์เซอร์คืน Promise → React ถือว่า cleanup ผิด
+    const el = box.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [initial.length]);
 
   function send(e: React.FormEvent) {
@@ -32,8 +34,8 @@ export function Thread({ t, conversationId, meId, initial }: { t: Dict; conversa
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <ol className="card flex max-h-[55vh] min-h-48 flex-col gap-2 overflow-y-auto p-4" data-testid="thread" aria-live="polite">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <ol ref={box} tabIndex={0} aria-label={t.msg_title} className="card flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-4" data-testid="thread" aria-live="polite">
         {initial.map((m) => {
           const mine = m.sender_id === meId;
           return (
@@ -43,14 +45,13 @@ export function Thread({ t, conversationId, meId, initial }: { t: Dict; conversa
             </li>
           );
         })}
-        <div ref={end} />
       </ol>
-      <form onSubmit={send} className="flex gap-2" data-testid="chat-form">
+      <form onSubmit={send} className="flex shrink-0 gap-2" data-testid="chat-form">
         <label className="sr-only" htmlFor="chat-text">{t.ct_message}</label>
         <textarea id="chat-text" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} placeholder={t.msg_placeholder} className="field min-h-12 flex-1 resize-none" data-testid="chat-input" />
         <button type="submit" className="btn btn-primary self-end" disabled={pending || !text.trim()} data-testid="chat-send">{pending && <span className="ns-spinner size-4" aria-hidden />}{t.ct_send}</button>
       </form>
-      {error && <p role="note" className="text-sm text-danger" data-testid="chat-error">{error}</p>}
+      {error && <p role="note" className="shrink-0 text-sm text-danger" data-testid="chat-error">{error}</p>}
     </div>
   );
 }

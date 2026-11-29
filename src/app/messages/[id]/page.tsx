@@ -8,6 +8,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { displayNames, listingTitles } from "@/lib/engage/read";
 import { isUuid } from "@/lib/engage/read-guard";
 import { Thread } from "./Thread";
+import { markReadByHref } from "@/lib/notify/unread";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,17 +24,18 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const sb = await supabaseServer();
   const { data: conv } = await sb.from("conversations").select("id, listing_id, buyer_id, owner_id").eq("id", id).maybeSingle();
   if (!conv) notFound(); // RLS: ไม่ใช่ผู้ร่วมสนทนา = เหมือนไม่มี
+  await markReadByHref(user.id, `/messages/${id}`);   // เปิดอ่านแชตแล้ว = แจ้งเตือน "มีข้อความใหม่" ของแชตนี้ถือว่าอ่าน
   const { t, lang } = await getT();
   const { data: msgs } = await sb.from("messages").select("id, sender_id, body, flagged, created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(300);
   const other = conv.buyer_id === user.id ? conv.owner_id : conv.buyer_id;
   const [names, titles] = await Promise.all([displayNames([other]), listingTitles([conv.listing_id], lang)]);
   const l = titles.get(conv.listing_id);
   return (
-    <div className="mx-auto flex max-w-2xl flex-col px-4 py-4 md:px-8 md:py-8">
-      <Link href="/messages" className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm text-primary"><ChevronLeft aria-hidden className="size-4" />{t.msg_back}</Link>
-      <h1 className="font-display text-2xl font-semibold">{names.get(other) || (conv.buyer_id === user.id ? t.msg_other_owner : t.msg_other_buyer)}</h1>
-      {l && <Link href={`/p/${l.slug}`} className="mb-3 text-sm text-muted hover:underline">{l.title}</Link>}
-      <p className="mb-3 rounded-2xl bg-gold-light/40 px-4 py-3 text-sm text-navy" data-testid="scam-note">{t.msg_scam}</p>
+    <div className="mx-auto flex h-[calc(100dvh-56px-76px-env(safe-area-inset-bottom))] max-w-2xl flex-col px-4 py-3 md:h-dvh md:px-8 md:py-6" data-testid="chat-page">
+      <Link href="/messages" className="mb-1 inline-flex min-h-10 shrink-0 items-center gap-1 text-sm text-primary"><ChevronLeft aria-hidden className="size-4" />{t.msg_back}</Link>
+      <h1 className="shrink-0 font-display text-2xl font-semibold">{names.get(other) || (conv.buyer_id === user.id ? t.msg_other_owner : t.msg_other_buyer)}</h1>
+      {l && <Link href={`/p/${l.slug}`} className="mb-2 shrink-0 truncate text-sm text-muted hover:underline">{l.title}</Link>}
+      <p className="mb-3 shrink-0 rounded-2xl bg-gold-light/40 px-4 py-2.5 text-sm text-navy" data-testid="scam-note">{t.msg_scam}</p>
       <Thread t={t} conversationId={id} meId={user.id} initial={msgs ?? []} />
     </div>
   );

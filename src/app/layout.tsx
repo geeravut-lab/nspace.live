@@ -22,6 +22,7 @@ import { RoleGate } from "@/components/RoleGate";
 import { loadFlags } from "@/lib/flags/server";
 import { visibleNav } from "@/config/nav";
 import { AppShell } from "@/components/AppShell";
+import { unreadCount } from "@/lib/notify/unread";
 import { LiveSync } from "@/components/LiveSync";
 import { BusyFeedback } from "@/components/BusyFeedback";
 import { InstallBanner, PwaRegister } from "@/components/InstallPrompt";
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const items = visibleNav({ isAdmin: viewer.isAdmin });
   const disabled = items.filter((i) => i.flag && !flags[i.flag]).map((i) => i.key);
   const logoUrl = brandImageUrl("logo", brand);
+  const unread = viewer.user ? await unreadCount() : 0;
   return (
     <html lang={ui === "zh" ? "zh-Hans" : ui} data-theme="light" suppressHydrationWarning>
       <head>
@@ -91,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           brandName={brand.shortName}
           tagline={brand.tagline}
           signedIn={Boolean(viewer.user)}
+          unread={unread}
           userLabel={viewer.user ? String(viewer.user.user_metadata?.full_name ?? viewer.user.user_metadata?.name ?? viewer.user.user_metadata?.display_name ?? viewer.user.email ?? "U") : null}
         >
           {children}

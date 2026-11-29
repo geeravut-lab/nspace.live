@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, LogOut, Menu, X } from "lucide-react";
+import { Bell, ChevronDown, ChevronUp, LogOut, Menu, X } from "lucide-react";
 import { activeKey, primaryItems, SECTION_LABEL, type NavItem, type NavSection } from "@/config/nav";
 import type { Dict, UiLang } from "@/lib/i18n/dict";
 import { NavIcon } from "./NavIcon";
@@ -22,6 +22,7 @@ export type ShellProps = {
   tagline: string;
   signedIn: boolean;
   userLabel: string | null;
+  unread?: number;
   children: ReactNode;
 };
 
@@ -49,6 +50,12 @@ export function AppShell(p: ShellProps) {
         </nav>
         <div className="space-y-2 border-t border-line p-3">
           <Preferences t={p.t} lang={p.ui} compact />
+          {p.signedIn && (
+            <div className="flex items-center gap-2 px-1">
+              <BellLink t={p.t} unread={p.unread ?? 0} testId="sidebar-bell" className="size-10 bg-surface-2 text-navy" />
+              <span className="text-sm text-muted">{p.t.navNotifications}</span>
+            </div>
+          )}
           <AuthLink t={p.t} signedIn={p.signedIn} />
         </div>
       </aside>
@@ -61,9 +68,12 @@ export function AppShell(p: ShellProps) {
           <span className="font-display text-xl font-semibold tracking-wide text-gold-light">{p.brandName}</span>
         </Link>
         {p.signedIn ? (
-          <Link href="/account" aria-label={p.t.navAccount} data-testid="header-account" className="grid size-10 place-items-center rounded-full bg-gold-light text-sm font-bold text-navy">
-            {(p.userLabel ?? "U").slice(0, 1).toUpperCase()}
-          </Link>
+          <div className="flex items-center gap-2">
+            <BellLink t={p.t} unread={p.unread ?? 0} testId="header-bell" className="size-10 bg-white/10 text-gold-light" />
+            <Link href="/account" aria-label={p.t.navAccount} data-testid="header-account" className="grid size-10 place-items-center rounded-full bg-gold-light text-sm font-bold text-navy">
+              {(p.userLabel ?? "U").slice(0, 1).toUpperCase()}
+            </Link>
+          </div>
         ) : (
           <Link href="/login" data-testid="header-login" className="inline-flex min-h-10 items-center rounded-full border border-gold/60 px-4 text-sm font-semibold text-gold-light">
             {p.t.navLogin}
@@ -112,7 +122,10 @@ export function AppShell(p: ShellProps) {
                 (!inPrimary && active) || sheetOpen ? "bg-primary text-on-primary shadow-sm" : "text-muted hover:text-ink"
               }`}
             >
-              <Menu aria-hidden className="size-5" strokeWidth={1.75} />
+              <span className="relative">
+                <Menu aria-hidden className="size-5" strokeWidth={1.75} />
+                {(p.unread ?? 0) > 0 && <span aria-hidden className="absolute -right-1.5 -top-1 size-2.5 rounded-full bg-gold ring-2 ring-surface" data-testid="more-dot" />}
+              </span>
               <span>{p.t.navMore}</span>
             </button>
           </li>
@@ -157,6 +170,7 @@ function NavList(p: ShellProps & { active: string | null; onNavigate?: () => voi
                     >
                       <NavIcon name={i.icon} />
                       <span className="truncate">{p.t[i.label]}</span>
+                      {i.key === "notifications" && (p.unread ?? 0) > 0 && <CountBadge n={p.unread ?? 0} testId="nav-unread" className={on ? "ml-auto bg-gold-light text-navy" : "ml-auto bg-primary text-on-primary"} />}
                     </Link>
                   </li>
                 );
@@ -306,5 +320,20 @@ function MoreSheet(p: ShellProps & { active: string | null; onClose: () => void 
         </div>
       </div>
     </div>
+  );
+}
+
+const countText = (n: number) => (n > 99 ? "99+" : String(n));
+function CountBadge({ n, className = "", testId }: { n: number; className?: string; testId?: string }) {
+  return <span className={`grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-5 ${className}`} data-testid={testId} data-count={n}>{countText(n)}</span>;
+}
+/** กระดิ่งแจ้งเตือน: กดไปหน้า "การแจ้งเตือน"; มีเลขจำนวนที่ยังไม่อ่านเมื่อมี */
+function BellLink({ t, unread, testId, className = "" }: { t: Dict; unread: number; testId: string; className?: string }) {
+  return (
+    <Link href="/notifications" data-testid={testId} data-unread={unread} className={`relative grid place-items-center rounded-full ${className}`}>
+      <Bell aria-hidden className="size-5" strokeWidth={1.9} />
+      <span className="sr-only">{unread > 0 ? `${t.navNotifications} ${unread}` : t.navNotifications}</span>
+      {unread > 0 && <span aria-hidden className="absolute -right-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-gold px-1 text-[10px] font-bold leading-[18px] text-navy-deep ring-2 ring-navy" data-testid={`${testId}-count`}>{countText(unread)}</span>}
+    </Link>
   );
 }

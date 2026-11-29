@@ -6,6 +6,7 @@ import { getUser } from "@/lib/auth/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/PageHeader";
 import { MarkAllRead } from "./MarkAllRead";
+import { OpenRead } from "./OpenRead";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +36,11 @@ export default async function NotificationsPage() {
                 <time className="text-xs text-muted" dateTime={r.created_at}>{new Date(r.created_at).toLocaleString(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "short", timeStyle: "short" })}</time>
               </span>
             );
-            return <li key={r.id} data-unread={r.read_at ? "0" : "1"}>{r.href ? <Link href={r.href} className="block min-h-12 hover:bg-surface-2">{inner}</Link> : inner}</li>;
+            return (
+              <li key={r.id} data-unread={r.read_at ? "0" : "1"} data-testid="nt-item">
+                {r.href ? <Link href={`/notifications/open/${r.id}`} prefetch={false} className="block min-h-12 hover:bg-surface-2" data-testid="nt-open">{inner}</Link> : r.read_at ? inner : <OpenRead id={r.id}>{inner}</OpenRead>}
+              </li>
+            );
           })}
         </ul>
       )}
