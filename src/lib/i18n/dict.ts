@@ -5,6 +5,7 @@
 import { thListings, enListings } from "./dict-listings";
 import { thP34, enP34 } from "./dict-p34";
 import { thP78, enP78 } from "./dict-p78";
+import { thP11, enP11 } from "./dict-p11";
 import { zhDict } from "./dict-zh";
 
 export const LANGS = ["th", "en"] as const;
@@ -360,6 +361,7 @@ export const th = {
   ...thListings,
   ...thP34,
   ...thP78,
+  ...thP11,
 } as const;
 
 export type DictKey = keyof typeof th;
@@ -714,6 +716,7 @@ export const en = {
   ...enListings,
   ...enP34,
   ...enP78,
+  ...enP11,
 } as const satisfies Dict;
 
 export const DICTS: Record<Lang, Dict> = { th, en };

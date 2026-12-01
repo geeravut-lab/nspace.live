@@ -18,6 +18,7 @@ import { brandImageUrl, brandName, BUILTIN } from "@/lib/brand/brand";
 import { getViewer } from "@/lib/auth/server";
 import { getProfile } from "@/lib/auth/profile";
 import { ClearButton } from "@/components/ClearButton";
+import { UsageBeacon } from "@/components/UsageBeacon";
 import { effectiveRole, needsRoleSetup } from "@/lib/auth/roles";
 import { RoleGate } from "@/components/RoleGate";
 import { loadFlags } from "@/lib/flags/server";
@@ -109,6 +110,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <RoleGate needsRole={Boolean(profile) && needsRoleSetup(profile?.roles)} />
         {viewer.user && <LiveSync userId={viewer.user.id} isAdmin={viewer.isAdmin} />}
         <ClearButton label={t.clearInput} />
+        <UsageBeacon />
         <PwaRegister />
         <InstallBanner t={t} enabled={flags.install_prompt} />
       </body>

@@ -35,7 +35,7 @@ export function FacingCheck({ t, listedDeg, listedLabel }: { t: Dict; listedDeg:
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {!c.on ? (
-            <button type="button" className="btn btn-primary min-h-11" onClick={() => void c.start()} data-testid="fc-start"><Compass aria-hidden className="size-4" />{t.fs_compass_start}</button>
+            <button type="button" className="btn btn-primary min-h-11" onClick={() => void c.start()} data-track-tool="compass_listing" data-testid="fc-start"><Compass aria-hidden className="size-4" />{t.fs_compass_start}</button>
           ) : (
             <button type="button" className="btn btn-outline min-h-11" onClick={c.stop} data-testid="fc-stop">{t.fs_compass_stop}</button>
           )}

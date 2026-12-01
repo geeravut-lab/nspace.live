@@ -14,6 +14,10 @@ import { fengShuiOn } from "@/lib/fengshui/match";
 import { NlSearch } from "./NlSearch";
 import { featureEnabled } from "@/lib/flags/server";
 import { PageHeader } from "@/components/PageHeader";
+import { after } from "next/server";
+import { headers } from "next/headers";
+import { trackImpressions, trackUsage } from "@/lib/usage/server";
+import { priceBand } from "@/lib/usage/keys";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -34,6 +38,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     favs = new Set((data ?? []).map((f) => f.listing_id));
   }
   const pages = Math.max(1, Math.ceil(total / pageSize));
+  // สถิติ (ไม่ระบุตัวตน): การค้นหาที่มีเงื่อนไข + จำนวนผลลัพธ์ (0 = ค้นแล้วไม่พบ) + การแสดงทรัพย์ในผลค้นหา
+  const searched = Boolean(sp.mode || sp.type || sp.source || sp.province || sp.q || sp.min != null || sp.max != null || sp.beds != null);
+  if (sp.page <= 1) {
+    const ua = (await headers()).get("user-agent"); // อ่านก่อนเข้า after() (ใน after อ่าน headers ไม่ได้)
+    const uid = user?.id ?? null;
+    const ids = items.map((i) => i.id);
+    after(async () => {
+      if (searched) await trackUsage({ kind: "search", key: sp.type ?? "any", key2: sp.mode ?? "any", key3: sp.province ?? "any", band: priceBand(sp.mode, sp.max ?? sp.min), n: total }, uid, ua);
+      await trackImpressions(ids, uid, ua);
+    });
+  }
   const hasFilters = Boolean(sp.mode || sp.type || sp.source || sp.province || sp.q || sp.min != null || sp.max != null || sp.beds != null || sp.minMatch != null);
   const here = searchHref(sp);
   // ไม่พบรายการ: ลองตัดเงื่อนไขทีละอย่าง บอกผู้ใช้ตรง ๆ ว่าตัดอะไรแล้วจะพบกี่รายการ (ส่วนมากเกิดจากเงื่อนไขที่ซ่อนอยู่ เช่น ซื้อ/เช่า หรืองบ)

@@ -1,5 +1,6 @@
 "use server";
 
+import { trackUsage } from "@/lib/usage/server";
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth/server";
 import { audit } from "@/lib/audit/server";
@@ -39,6 +40,7 @@ export async function saveBuyerProfileAction(raw: unknown, consent: boolean): Pr
     await audit({ by: user.id, role: "customer", action: "fengshui.profile_save", entity: "buyer_profiles", entityId: user.id, detail: { members: parsed.data.members.length } });
     revalidatePath("/match");
     revalidatePath("/search");
+    void trackUsage({ kind: "tool", key: "match_profile" }, user.id);
     return { ok: true };
   } catch (e) {
     return fail(e);

@@ -10,6 +10,9 @@ import { DISCLAIMER } from "@/lib/fengshui/data";
 import { PageHeader } from "@/components/PageHeader";
 import { bangkokDate } from "@/lib/automation/rules";
 import { fixedNow } from "./now";
+import { after } from "next/server";
+import { headers } from "next/headers";
+import { trackUsage } from "@/lib/usage/server";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,6 +25,7 @@ export default async function AuspiciousPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const { t, lang } = await getT();
   const user = await getUser();
+  if (sp.purpose || sp.from || sp.days) { const ua = (await headers()).get("user-agent"); const uid = user?.id ?? null; after(async () => { await trackUsage({ kind: "tool", key: "auspicious" }, uid, ua); }); }
   const purpose: Purpose = sp.purpose === "move_in" ? "move_in" : "transfer";
   const today = bangkokDate(fixedNow());
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") && !Number.isNaN(Date.parse(sp.from!)) ? sp.from! : today;

@@ -1,3 +1,4 @@
+import { trackUsage } from "@/lib/usage/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,6 +57,7 @@ export default async function ReportPage({ params }: { params: Promise<{ slug: s
     );
   }
   if (user && hasData) await trackEvent("report_viewed", user.id);
+  if (hasData) void trackUsage({ kind: "tool", key: "fs_report" }, user?.id ?? null);
   const ext = hasData && user ? await externalReport(d.listing.id, user.id, listingToInput(row, null, null)) : null;
 
   // ครอบครัว: คำนวณรายคน (ไม่แสดงวันเกิด)

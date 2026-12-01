@@ -28,7 +28,7 @@ function CompassCapture({ t, onUse }: { t: Dict; onUse: (deg: number) => void })
       {problem && <p role="note" className="mt-2 text-xs text-danger" data-testid="fs-compass-problem">{problem === "denied" ? t.fs_compass_denied : t.fs_compass_unsupported}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {!on ? (
-          <button type="button" className="btn btn-outline min-h-11" onClick={() => void start()} data-testid="fs-compass-start">{t.fs_compass_start}</button>
+          <button type="button" className="btn btn-outline min-h-11" onClick={() => void start()} data-track-tool="compass_owner" data-testid="fs-compass-start">{t.fs_compass_start}</button>
         ) : (
           <>
             <button type="button" className="btn btn-primary min-h-11" disabled={deg == null} onClick={() => { if (deg != null) { onUse(deg); setOn(false); } }} data-testid="fs-compass-use">{t.fs_compass_use}</button>

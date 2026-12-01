@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { trackTool } from "@/lib/usage/client";
 import type { Dict } from "@/lib/i18n/dict";
 import { mortgage, rentVsBuy, rentalYield, transferCosts, type Rates } from "@/lib/calc/finance";
 
@@ -28,6 +29,7 @@ function Out({ label, value, big, testId }: { label: string; value: string; big?
 
 export function Calculators({ t, lang, rates, initialPrice }: { t: Dict; lang: "th" | "en"; rates: Rates; initialPrice: number }) {
   const [tab, setTab] = useState<Tab>("mortgage");
+  useEffect(() => { trackTool("calc_mortgage"); }, []); // เปิดเครื่องคำนวณ = ใช้แบบแรกเป็นค่าเริ่มต้น (แบบอื่นนับเมื่อกดแท็บ)
   const fmt = (n: number, d = 0) => n.toLocaleString(lang === "th" ? "th-TH" : "en-US", { maximumFractionDigits: d });
   const baht = (n: number) => `฿${fmt(n)}`;
 
@@ -69,7 +71,7 @@ export function Calculators({ t, lang, rates, initialPrice }: { t: Dict; lang: "
     <div data-testid="calculators">
       <div role="tablist" aria-label={t.calc_title} className="mb-5 flex gap-1 overflow-x-auto rounded-full bg-surface-2 p-1">
         {tabs.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} data-nobusy="true" onClick={() => setTab(k)} data-testid={`calc-tab-${k}`}
+          <button key={k} type="button" role="tab" aria-selected={tab === k} data-nobusy="true" onClick={() => setTab(k)} data-track-tool={`calc_${k}`} data-testid={`calc-tab-${k}`}
             className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${tab === k ? "bg-primary text-on-primary" : ""}`}>{label}</button>
         ))}
       </div>

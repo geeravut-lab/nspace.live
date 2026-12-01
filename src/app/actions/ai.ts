@@ -1,5 +1,6 @@
 "use server";
 
+import { trackUsage } from "@/lib/usage/server";
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth/server";
 import { audit } from "@/lib/audit/server";
@@ -18,7 +19,9 @@ export async function askAssistantAction(message: string, history: { role: "user
     const u = await needUser();
     await aiGate(u.id);
     const h = (Array.isArray(history) ? history : []).filter((x) => x && (x.role === "user" || x.role === "assistant") && typeof x.text === "string").slice(-6);
-    return { ok: true, ...(await assistantReply({ userId: u.id, lang: await getLang(), message: String(message ?? ""), history: h })) };
+    const out = { ok: true as const, ...(await assistantReply({ userId: u.id, lang: await getLang(), message: String(message ?? ""), history: h })) };
+    void trackUsage({ kind: "tool", key: "ai_assistant" }, u.id);
+    return out;
   } catch (e) { return fail(e); }
 }
 
@@ -27,10 +30,12 @@ export async function aiAnalysisAction(slug: string): Promise<R<{ text: string; 
     const u = await needUser();
     const lang = await getLang();
     // ผลที่แคชไว้ไม่เสียโควตา: ตรวจแคชก่อนผ่านด่าน (analysisFor ใช้แคชเอง) — ด่านโควตาเฉพาะเมื่อต้องเรียกโมเดลจริง
-    try { return { ok: true, ...(await analysisFor(slug, lang, u.id)) }; }
+    try { const r = { ok: true as const, ...(await analysisFor(slug, lang, u.id)) }; void trackUsage({ kind: "tool", key: "ai_analysis" }, u.id); return r; }
     catch (e) { if ((e as Error)?.message === "err_listing_notfound") throw e; }
     await aiGate(u.id);
-    return { ok: true, ...(await analysisFor(slug, lang, u.id)) };
+    const r = { ok: true as const, ...(await analysisFor(slug, lang, u.id)) };
+    void trackUsage({ kind: "tool", key: "ai_analysis" }, u.id);
+    return r;
   } catch (e) { return fail(e); }
 }
 
@@ -39,7 +44,9 @@ export async function aiWriteDescriptionAction(listingId: string, lang: "th" | "
     const u = await needUser();
     if (!UUID_RE.test(listingId) || (lang !== "th" && lang !== "en")) return { ok: false, code: "err_unknown" };
     await aiGate(u.id);
-    return { ok: true, text: await writeDescription(listingId, u.id, lang) };
+    const text = await writeDescription(listingId, u.id, lang);
+    void trackUsage({ kind: "tool", key: "ai_write" }, u.id);
+    return { ok: true, text };
   } catch (e) { return fail(e); }
 }
 export async function aiTranslateAction(text: string, to: "th" | "en" | "zh"): Promise<R<{ text: string }>> {
@@ -47,14 +54,18 @@ export async function aiTranslateAction(text: string, to: "th" | "en" | "zh"): P
     const u = await needUser();
     if (to !== "th" && to !== "en" && to !== "zh") return { ok: false, code: "err_unknown" };
     await aiGate(u.id);
-    return { ok: true, text: await translateText(String(text ?? ""), to) };
+    const out = await translateText(String(text ?? ""), to);
+    void trackUsage({ kind: "tool", key: "ai_translate" }, u.id);
+    return { ok: true, text: out };
   } catch (e) { return fail(e); }
 }
 export async function aiNaturalSearchAction(text: string): Promise<R<{ query: string }>> {
   try {
     const u = await needUser();
     await aiGate(u.id);
-    return { ok: true, query: (await naturalSearch(String(text ?? ""), await getLang())).query };
+    const q = (await naturalSearch(String(text ?? ""), await getLang())).query;
+    void trackUsage({ kind: "tool", key: "ai_nl_search" }, u.id);
+    return { ok: true, query: q };
   } catch (e) { return fail(e); }
 }
 

@@ -26,7 +26,7 @@ export function AvatarPanel({ t, ui, title, embedUrl, assistant, signedIn, slug 
                 <iframe src={embedUrl} title={t.av_title} className="aspect-video w-full" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" allow="autoplay; fullscreen; microphone" />
               </div>
             ) : (
-              <button type="button" className="btn btn-primary mt-4 min-h-11" onClick={() => setOpen(true)} data-testid="avatar-start"><Bot aria-hidden className="size-4" />{t.av_start}</button>
+              <button type="button" className="btn btn-primary mt-4 min-h-11" onClick={() => setOpen(true)} data-track-tool="avatar_open" data-testid="avatar-start"><Bot aria-hidden className="size-4" />{t.av_start}</button>
             )}
           </>
         ) : !assistant ? null : signedIn ? (

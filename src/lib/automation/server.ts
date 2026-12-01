@@ -1,3 +1,4 @@
+import { USAGE_RETENTION_DAYS } from "@/lib/usage/keys";
 import { collectHealth } from "@/lib/ops/health.server";
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -120,6 +121,8 @@ async function cleanupOld(c: Ctx): Promise<number> {
     admin.from("cron_ticks").delete().lt("started_at", new Date(c.now - 30 * 86_400_000).toISOString()).select("id"),
   ]);
   await admin.from("line_log").delete().lt("at", cut);
+  // สถิติการใช้งาน (เฟส 11): เก็บ 13 เดือน (≈396 วัน) แล้วลบ — ไม่ขึ้นกับพารามิเตอร์ days ของกฎ
+  await admin.from("usage_events").delete().lt("day", new Date(c.now - USAGE_RETENTION_DAYS * 86_400_000).toISOString().slice(0, 10));
   return (a.data?.length ?? 0) + (b.data?.length ?? 0) + (d.data?.length ?? 0);
 }
 

@@ -51,7 +51,7 @@ export default async function LivePage() {
                 <p className="text-sm text-muted"><time dateTime={r.starts_at}>{new Date(r.starts_at).toLocaleString(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "full", timeStyle: "short" })}</time> · {(t as Record<string, string>)[`lv_p_${r.platform}`]}</p>
                 <div className="mt-2 flex flex-wrap gap-3 text-sm">
                   {l && <Link href={`/p/${l.slug}`} className="font-medium text-primary underline">{l.title}</Link>}
-                  {r.url && <a href={r.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline" data-testid="live-join">{t.lv_join}</a>}
+                  {r.url && <a href={r.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline" data-track-tool="live_watch" data-testid="live-join">{t.lv_join}</a>}
                 </div>
               </li>
             );

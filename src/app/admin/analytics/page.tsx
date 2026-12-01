@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { buildFunnel, parseAnalytics, retentionRate, SUPPLY_FUNNEL, DEMAND_FUNNEL, REVENUE_FUNNEL, type FunnelStep } from "@/lib/analytics/events";
 import { PageHeader } from "@/components/PageHeader";
 import { BackLink } from "@/components/BackLink";
+import { AnalyticsTabs } from "@/components/admin/UsageUi";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -44,6 +45,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     <>
       <BackLink pathname="/admin/analytics" t={t} />
       <PageHeader title={t.an_title} desc={t.an_desc} />
+      <AnalyticsTabs t={t} active="overview" />
       <nav className="mb-4 flex gap-2" aria-label={t.an_range}>
         {[7, 30, 90].map((d) => <Link key={d} href={`/admin/analytics?days=${d}`} aria-current={d === days ? "page" : undefined} className={`btn min-h-11 ${d === days ? "btn-primary" : "btn-outline"}`}>{d} {t.an_days}</Link>)}
       </nav>

@@ -7,6 +7,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/engage/server";
 import { PageHeader } from "@/components/PageHeader";
 import { BackLink } from "@/components/BackLink";
+import { trackUsage } from "@/lib/usage/server";
 import { formatThb } from "@/lib/listings/format";
 import { BookForm, ReviewBox } from "./BookForm";
 
@@ -27,6 +28,7 @@ export default async function ExpertPage({ params }: { params: Promise<{ id: str
     admin.from("profiles").select("display_name").eq("id", id).maybeSingle(),
     user ? admin.from("consultations").select("id, rating").eq("expert_id", id).eq("client_id", user.id).eq("status", "completed") : Promise.resolve({ data: [] }),
   ]);
+  void trackUsage({ kind: "tool", key: "expert_open" }, user?.id ?? null);
   const pending = (done ?? []).find((c) => c.rating == null);
   return (
     <>

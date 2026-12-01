@@ -23,7 +23,7 @@ export function CompassTool({ t }: { t: Dict }) {
           )}
           {c.problem && <p role="note" className="text-xs text-danger" data-testid="ct-problem">{c.problem === "denied" ? t.fs_compass_denied : t.fs_compass_unsupported}</p>}
           {!c.on ? (
-            <button type="button" className="btn btn-primary min-h-11" onClick={() => void c.start()} data-testid="ct-start">{t.fs_compass_start}</button>
+            <button type="button" className="btn btn-primary min-h-11" onClick={() => void c.start()} data-track-tool="compass_tool" data-testid="ct-start">{t.fs_compass_start}</button>
           ) : (
             <button type="button" className="btn btn-outline min-h-11" onClick={c.stop} data-testid="ct-stop">{t.fs_compass_stop}</button>
           )}

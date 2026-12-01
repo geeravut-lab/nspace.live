@@ -7,6 +7,7 @@ import type { Dict } from "@/lib/i18n/dict";
 import type { CardData } from "@/lib/listings/types";
 import { clearCompare, COMPARE_KEY, removeCompare, useStored } from "@/lib/client-store";
 import { getCardsAction } from "@/app/actions/listings";
+import { trackTool } from "@/lib/usage/client";
 import { formatThb, pickDisplayOffer, priceLabel } from "@/lib/listings/format";
 import { lbl, units } from "@/lib/listings/labels";
 import { provinceName } from "@/lib/geo/provinces";
@@ -19,7 +20,7 @@ export function CompareTable({ t }: { t: Dict }) {
   useEffect(() => {
     if (!key) return;
     let live = true;
-    getCardsAction(key.split(",")).then((r) => live && setData({ key, ...r }));
+    getCardsAction(key.split(",")).then((r) => { if (live) { setData({ key, ...r }); if (r.cards.length >= 2) trackTool("compare"); } });
     return () => { live = false; };
   }, [key]);
 
