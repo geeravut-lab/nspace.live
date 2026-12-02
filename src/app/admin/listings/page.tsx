@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AdminListingsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   const sp = await searchParams;
   const { t, lang } = await getT();
-  const filter = sp.status === "trash" || (STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as string) : "pending_review";
+  const filter = sp.status === "trash" || sp.status === "all" || (STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as string) : "pending_review";   // "all" ต้องอยู่ในรายการที่รับ ไม่งั้นแท็บ "ทั้งหมด" ตกไปแสดงคิวรอตรวจ (ว่าง)
   const admin = supabaseAdmin();
   let q = admin.from("listings").select(`${CARD_SELECT},owner_id,deleted_at,review_note,submitted_at`).order("submitted_at", { ascending: true, nullsFirst: false }).order("updated_at", { ascending: false }).limit(100);
   if (filter === "trash") q = q.not("deleted_at", "is", null);
