@@ -22,8 +22,13 @@ if (ids.length) {
   await sb.from("service_referrals").delete().in("user_id", ids);
   await sb.from("referral_partners").delete().eq("is_demo", true);
   await sb.from("service_pilot_users").delete().in("user_id", ids);
-  // คืนแค็ตตาล็อกที่ตั้งเป็นราคา/โหมดทดลองตัวอย่าง
-  await sb.from("service_types").update({ audience: "public", active: false, price_mode: "quote", base_price: null, options: [], warranty_days: 90 }).in("code", ["inspect_property", "inspect_handover", "move_in_clean", "loan_referral", "insurance_referral"]);
+  // คืนแค็ตตาล็อกที่ตั้งเป็นราคา/โหมดทดลองตัวอย่างทั้งหมด (เฉพาะแถวที่ยังเป็น "โหมดทดลอง" — แถวที่เจ้าของเปลี่ยนเป็นสาธารณะพร้อมราคาจริงแล้วไม่ถูกแตะ)
+  const KEEP_ACTIVE = ["renovation", "landscape", "land_fill"];
+  const { data: pilots } = await sb.from("service_types").select("code").eq("audience", "pilot");
+  for (const { code } of pilots ?? []) {
+    const reset = { audience: "public", price_mode: "quote", base_price: null, options: [], unit_th: null, unit_en: null, warranty_days: ["renovation", "landscape"].includes(code) ? 365 : 90, visits: ["pool_care", "garden_care", "housekeeping", "vacant_watch"].includes(code) ? 4 : 1, visit_every_days: ["aircon_care", "pest_control"].includes(code) ? 1 : 7 };
+    await sb.from("service_types").update(KEEP_ACTIVE.includes(code) ? { audience: "public" } : { ...reset, active: false }).eq("code", code);
+  }
   await sb.from("contracts").delete().or(`owner_id.in.(${ids.join(",")}),tenant_id.in.(${ids.join(",")})`);
   await sb.from("consultations").delete().or(`expert_id.in.(${ids.join(",")}),client_id.in.(${ids.join(",")})`);
   const { data: ls } = await sb.from("listings").select("id").in("owner_id", ids);

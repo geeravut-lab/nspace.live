@@ -62,10 +62,16 @@ test("services: request → match → survey → quote → contract → deposit 
     await cp.goto("/services");
     await expect(cp.getByTestId("svc-card").first()).toBeVisible();
     for (const code of ["renovation", "landscape", "land_fill"]) await expect(cp.locator(`[data-testid="svc-card"][data-code="${code}"]`)).toBeVisible();
-    await expect(cp.locator('[data-testid="svc-card-soon"][data-code="tax_advice"]')).toBeVisible();   // ยังไม่เปิด = "เร็วๆ นี้" ไม่ใช่ลิงก์
-    await expect(cp.locator('a[href="/services/tax_advice"]')).toHaveCount(0);
-    await cp.goto("/services/tax_advice");
-    await expect(cp.getByTestId("svc-soon")).toBeVisible();
+    // บริการที่ปิดอยู่ (และเป็นสาธารณะ) = "เร็วๆ นี้" ไม่ใช่ลิงก์ — ตั้งสถานะเองชั่วคราว เพราะแค็ตตาล็อกจริงมีข้อมูลทดลองที่เปิดอยู่
+    const taxOrig = (await sb.from("service_types").select("active, audience").eq("code", "tax_advice").single()).data!;
+    await sb.from("service_types").update({ active: false, audience: "public" }).eq("code", "tax_advice");
+    try {
+      await cp.goto("/services");
+      await expect(cp.locator('[data-testid="svc-card-soon"][data-code="tax_advice"]')).toBeVisible();
+      await expect(cp.locator('a[href="/services/tax_advice"]')).toHaveCount(0);
+      await cp.goto("/services/tax_advice");
+      await expect(cp.getByTestId("svc-soon")).toBeVisible();
+    } finally { await sb.from("service_types").update({ active: taxOrig.active, audience: taxOrig.audience }).eq("code", "tax_advice"); }
     await cp.goto("/services/renovation");
 
     // ───────── ขอบริการ ─────────

@@ -40,11 +40,15 @@ test("listing page offers services that fit the listing, and the request form is
     await expect(page.getByTestId("svc-req-address")).toHaveValue(/หมู่บ้านทดสอบบริการ/);
     await expect(page.getByTestId("svc-req-province")).toHaveValue("nonthaburi");
 
-    // ผู้เช่า (ประกาศเช่า): เสนอบริการย้ายเข้า ไม่ใช่ตรวจก่อนซื้อ
-    await page.goto(`/p/${rent.slug}`);
-    const codes = await page.getByTestId("listing-services").getByTestId("ls-item").evaluateAll((els) => els.map((e) => e.getAttribute("data-code")));
-    expect(codes).toContain("moving");   // บริการย้ายบ้าน (ยังไม่เปิด) — move_in_clean เป็นบริการนำร่อง เห็นเฉพาะผู้ทดลอง
-    expect(codes).not.toContain("inspect_property");
+    // ผู้เช่า (ประกาศเช่า): เสนอบริการย้ายเข้า ไม่ใช่ตรวจก่อนซื้อ — ตั้งสถานะ "ย้ายบ้าน" เองชั่วคราว (สาธารณะ/ปิดอยู่ = เร็วๆ นี้)
+    const mv = (await adminClient().from("service_types").select("active, audience").eq("code", "moving").single()).data!;
+    await adminClient().from("service_types").update({ active: false, audience: "public" }).eq("code", "moving");
+    try {
+      await page.goto(`/p/${rent.slug}`);
+      const codes = await page.getByTestId("listing-services").getByTestId("ls-item").evaluateAll((els) => els.map((e) => e.getAttribute("data-code")));
+      expect(codes).toContain("moving");
+      expect(codes).not.toContain("inspect_property");
+    } finally { await adminClient().from("service_types").update({ active: mv.active, audience: mv.audience }).eq("code", "moving"); }
 
     // ประกาศที่ยังไม่เผยแพร่ ไม่ใช่ของตัวเอง → ไม่เติมข้อมูลจากทรัพย์ (ไม่รั่วข้อมูล)
     await page.goto(`/services/renovation?listing=${draft.id}`);

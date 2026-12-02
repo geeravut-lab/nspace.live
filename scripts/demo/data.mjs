@@ -21,6 +21,12 @@ export const USERS = [
   { key: "provider1", name: "[DEMO] ทีมตรวจบ้าน NSpace (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
   { key: "provider2", name: "[DEMO] วิศวกรอิสระ คุณสมชาย (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
   { key: "provider3", name: "[DEMO] คลีนนิ่งเซอร์วิส (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider4", name: "[DEMO] สำนักงานกฎหมายตัวอย่าง (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider5", name: "[DEMO] ที่ปรึกษาภาษีและแปลเอกสาร (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider6", name: "[DEMO] ผู้ประเมิน รังวัด และสำรวจ (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider7", name: "[DEMO] สถาปนิก-ผู้รับเหมา (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider8", name: "[DEMO] ดูแลบ้านครบวงจร (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider9", name: "[DEMO] สตูดิโอภาพและจัดบ้าน (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
   { key: "expert1", name: "ซินแส 1 — อาจารย์หลี่ (เดโม)", roles: ["expert", "customer"] },
   { key: "expert2", name: "ซินแส 2 — อาจารย์สุรพล (เดโม)", roles: ["expert", "customer"] },
 ];

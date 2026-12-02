@@ -4,10 +4,10 @@
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
-import { randomBytes } from "node:crypto";
 import { emailOf, PASSWORD as ENV_PASSWORD, USERS } from "./data.mjs";
 // รหัสผ่านของผู้ให้บริการเดโมใหม่: ใช้ DEMO_PASSWORD ถ้ามี ไม่งั้นสุ่มให้และพิมพ์ครั้งเดียวตอนท้าย (ไม่เก็บใน repo; ผู้ใช้เดโมเดิมไม่ถูกแตะ)
-const PASSWORD = ENV_PASSWORD || randomBytes(9).toString("base64url");
+const PASSWORD = process.env.DEMO_PROVIDER_PASSWORD || ENV_PASSWORD;   // รหัสผ่านผู้ให้บริการเดโม: ตั้งผ่านตัวแปรสภาพแวดล้อมเท่านั้น (ไม่เก็บรหัสใน repo)
+if (!PASSWORD) throw new Error("ตั้ง DEMO_PROVIDER_PASSWORD (หรือ DEMO_PASSWORD) ก่อน");
 
 const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 const must = (r, w) => { if (r.error) throw new Error(`${w}: ${r.error.message}`); return r.data; };
@@ -23,15 +23,22 @@ for (const u of USERS) {
   }
   if (user) idOf[u.key] = user.id;
 }
-for (const k of ["staff", "admin", "buyer1", "buyer2", "tenant1", "provider1", "provider2", "provider3"]) if (!idOf[k]) throw new Error(`ไม่พบผู้ใช้เดโม ${k} — รัน scripts/demo/seed.mjs ก่อน`);
+for (const k of ["staff", "admin", "buyer1", "buyer2", "tenant1", ...Array.from({ length: 9 }, (_, i) => `provider${i + 1}`)]) if (!idOf[k]) throw new Error(`ไม่พบผู้ใช้เดโม ${k} — รัน scripts/demo/seed.mjs ก่อน`);
 
 // ───────── 1) ผู้ให้บริการ + เอกสารตัวอย่าง (ตรวจโดย demo.staff ซึ่งไม่ใช่เจ้าของบัญชี) ─────────
 const png = (label) => sharp({ create: { width: 640, height: 400, channels: 3, background: "#e8eef2" } }).composite([{ input: Buffer.from(`<svg width="640" height="400" xmlns="http://www.w3.org/2000/svg"><text x="320" y="190" font-size="40" text-anchor="middle" fill="#0b1f2f" font-family="sans-serif">DEMO</text><text x="320" y="240" font-size="22" text-anchor="middle" fill="#5b6670" font-family="sans-serif">${label}</text></svg>`) }]).png().toBuffer();
 const today = new Date().toISOString().slice(0, 10), nextYear = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+const WIDE = ["bangkok", "nonthaburi", "pathum_thani", "samut_prakan", "samut_sakhon", "nakhon_pathom", "chon_buri", "rayong", "chiang_mai", "phuket", "khon_kaen", "prachuap_khiri_khan"];
 const PROV = [
   { key: "provider1", name: "[DEMO] ทีมตรวจบ้าน NSpace", kind: "company", is_house: true, provinces: ["bangkok", "nonthaburi", "pathum_thani"], codes: ["inspect_property", "inspect_handover"], bio: "ทีมตรวจสภาพบ้าน/คอนโดของ NSpace (ข้อมูลตัวอย่างสำหรับทดลองระบบ)" },
   { key: "provider2", name: "[DEMO] วิศวกรอิสระ คุณสมชาย", kind: "individual", is_house: false, provinces: ["bangkok", "nonthaburi"], codes: ["inspect_property"], bio: "วิศวกรโยธาอิสระ รับตรวจโครงสร้างและรอยร้าว (ข้อมูลตัวอย่าง)" },
   { key: "provider3", name: "[DEMO] คลีนนิ่งเซอร์วิส", kind: "company", is_house: false, provinces: ["bangkok", "nonthaburi", "samut_prakan"], codes: ["move_in_clean"], bio: "ทีมทำความสะอาดหลังรีโนเวต/ก่อนเข้าอยู่ (ข้อมูลตัวอย่าง)" },
+  { key: "provider4", name: "[DEMO] สำนักงานกฎหมายตัวอย่าง", kind: "company", is_house: false, provinces: WIDE, codes: ["legal_dd", "contract_review", "transfer_agent", "foreign_buyer_pack"], bio: "ทนายความและตัวแทนดำเนินการโอน (ข้อมูลตัวอย่าง)" },
+  { key: "provider5", name: "[DEMO] ที่ปรึกษาภาษีและแปลเอกสาร", kind: "company", is_house: false, provinces: WIDE, codes: ["tax_advice", "translation"], bio: "นักบัญชี/ที่ปรึกษาภาษี และนักแปลรับรองเอกสาร (ข้อมูลตัวอย่าง)" },
+  { key: "provider6", name: "[DEMO] ผู้ประเมิน รังวัด และสำรวจ", kind: "company", is_house: false, provinces: WIDE, codes: ["appraisal", "land_survey", "flood_risk", "repair_estimate", "proxy_visit", "tenant_screening"], bio: "ผู้ประเมินราคา ผู้รังวัด และทีมลงพื้นที่แทนผู้ซื้อ (ข้อมูลตัวอย่าง)" },
+  { key: "provider7", name: "[DEMO] สถาปนิก-ผู้รับเหมา", kind: "company", is_house: false, provinces: WIDE, codes: ["renovation", "landscape", "land_fill", "interior_design", "extension_build", "roof_waterproof", "paint_floor", "mep_upgrade", "solar", "ev_charger", "cctv_smart", "pool_build", "fence_gate", "demolition", "presale_makeover", "furnish_to_rent", "fengshui_adjust"], bio: "สถาปนิก วิศวกร และผู้รับเหมาครบวงจร (ข้อมูลตัวอย่าง)" },
+  { key: "provider8", name: "[DEMO] ดูแลบ้านครบวงจร", kind: "company", is_house: false, provinces: WIDE, codes: ["pool_care", "garden_care", "aircon_care", "pest_control", "housekeeping", "home_checkup", "vacant_watch", "handyman", "assembly", "moving", "move_in_concierge", "rental_mgmt"], bio: "ทีมดูแลบ้านรายครั้ง/รายเดือน ช่าง และย้ายบ้าน (ข้อมูลตัวอย่าง)" },
+  { key: "provider9", name: "[DEMO] สตูดิโอภาพและจัดบ้าน", kind: "team", is_house: false, provinces: WIDE, codes: ["photo_drone", "staging", "housewarming"], bio: "ช่างภาพ/โดรน 360° และสไตลิสต์จัดบ้าน-พิธีขึ้นบ้านใหม่ (ข้อมูลตัวอย่าง)" },
 ];
 const pid = {};
 for (const P of PROV) {
@@ -60,7 +67,41 @@ const TYPES = {
   move_in_clean: { price_mode: "per_sqm", base_price: 80, fee_pct: 20, warranty_days: 7, options: [
     { code: "aircon_2", th: "ล้างแอร์ 2 เครื่อง", en: "Clean 2 air-con units", price: 1600 }, { code: "floor_polish", th: "ขัดเคลือบพื้น", en: "Floor polishing", price: 2400 }, { code: "window_ext", th: "เช็ดกระจกภายนอก", en: "Exterior window cleaning", price: 1200 }] },
 };
+// บริการที่เหลือทั้งหมด: ราคาประเมินตัวอย่าง (ไม่ใช่ราคาตลาดที่ตรวจสอบแล้ว) — ชนิดโปรเจกต์ใช้ "ขอใบเสนอราคา" จึงไม่ต้องมีราคา
+const opt = (code, th, en, price) => ({ code, th, en, price });
+Object.assign(TYPES, {
+  legal_dd: { price_mode: "fixed", base_price: 9500, options: [opt("juristic", "ตรวจนิติบุคคลอาคารชุด", "Condo juristic-person check", 2500)] },
+  proxy_visit: { price_mode: "fixed", base_price: 3500, options: [opt("night", "ไปดูช่วงกลางคืนเพิ่ม", "Add a night visit", 1000), opt("video4k", "วิดีโอ 4K", "4K video", 1500)] },
+  repair_estimate: { price_mode: "fixed", base_price: 4500, options: [opt("boq", "BOQ ละเอียด (ไฟล์)", "Detailed BOQ file", 2500)] },
+  appraisal: { price_mode: "fixed", base_price: 12000, options: [] },
+  land_survey: { price_mode: "fixed", base_price: 15000, options: [opt("soil", "ทดสอบดิน", "Soil test", 6000)] },
+  flood_risk: { price_mode: "fixed", base_price: 5500, options: [] },
+  contract_review: { price_mode: "fixed", base_price: 7500, options: [opt("draft", "ร่างสัญญาฉบับใหม่", "Draft a new contract", 5000)] },
+  translation: { price_mode: "per_unit", base_price: 450, unit_th: "หน้า", unit_en: "page", options: [opt("cert", "หนังสือรับรองคำแปล", "Certificate of translation", 500)] },
+  tax_advice: { price_mode: "fixed", base_price: 3500, options: [] },
+  photo_drone: { price_mode: "fixed", base_price: 6900, options: [opt("drone", "ถ่ายโดรน", "Drone shots", 3500), opt("tour360", "ทัวร์ 360°", "360° tour", 4500), opt("video", "วิดีโอพาชม", "Walkthrough video", 5500)] },
+  transfer_agent: { price_mode: "fixed", base_price: 12000, options: [] },
+  assembly: { price_mode: "per_unit", base_price: 350, unit_th: "ชิ้น", unit_en: "item", options: [] },
+  move_in_concierge: { price_mode: "fixed", base_price: 4900, options: [] },
+  housewarming: { price_mode: "fixed", base_price: 15900, options: [opt("shrine", "ศาลพระภูมิ", "Spirit house", 8000)] },
+  moving: { price_mode: "fixed", base_price: 8500, options: [opt("packing", "แพ็กของให้", "Packing service", 3500)] },
+  handyman: { price_mode: "per_unit", base_price: 600, unit_th: "ชั่วโมง", unit_en: "hour", options: [] },
+  staging: { price_mode: "fixed", base_price: 19000, options: [] },
+  tenant_screening: { price_mode: "fixed", base_price: 1500, options: [] },
+  pool_care: { price_mode: "fixed", base_price: 3200, visits: 4, visit_every_days: 7, options: [] },
+  garden_care: { price_mode: "fixed", base_price: 2800, visits: 4, visit_every_days: 7, options: [] },
+  aircon_care: { price_mode: "per_unit", base_price: 700, unit_th: "เครื่อง", unit_en: "unit", options: [] },
+  pest_control: { price_mode: "fixed", base_price: 3900, visits: 4, visit_every_days: 90, options: [] },
+  housekeeping: { price_mode: "fixed", base_price: 2400, visits: 4, visit_every_days: 7, options: [] },
+  home_checkup: { price_mode: "fixed", base_price: 4500, options: [] },
+  vacant_watch: { price_mode: "fixed", base_price: 2000, visits: 4, visit_every_days: 7, options: [] },
+  rental_mgmt: { price_mode: "fixed", base_price: 3000, visits: 4, visit_every_days: 7, options: [] },
+});
 for (const [code, v] of Object.entries(TYPES)) must(await sb.from("service_types").update({ ...v, audience: "pilot", active: true }).eq("code", code).select("code"), `type ${code}`);
+
+// ประเภทที่เหลือ (โปรเจกต์ ฯลฯ) ที่ยังไม่ได้เปิด → เปิดเป็นโหมดทดลอง (ไม่แตะบริการสาธารณะ 3 อย่างเดิม)
+const rest = must(await sb.from("service_types").select("code, flow, active").eq("active", false).not("flow", "eq", "referral"), "types");
+for (const r of rest) must(await sb.from("service_types").update({ audience: "pilot", active: true }).eq("code", r.code).select("code"), `activate ${r.code}`);
 
 // ───────── 3) พันธมิตรตัวอย่าง + บริการส่งต่อ (โหมดทดลอง) ─────────
 const PARTNERS = [
@@ -112,5 +153,5 @@ if (!exist) {
 const T2 = "[ตัวอย่าง] ทำความสะอาดหลังรีโนเวต — คอนโด 45 ตร.ม.";
 const { data: e2 } = await sb.from("service_orders").select("id").eq("customer_id", idOf.buyer2).eq("title", T2).maybeSingle();
 if (!e2) must(await sb.from("service_orders").insert({ customer_id: idOf.buyer2, service_code: "move_in_clean", title: T2, province: "bangkok", area_sqm: 45, total_thb: 3600, status: "requested" }).select("id"), "order2");
-if (!ENV_PASSWORD) console.log("รหัสผ่านผู้ให้บริการเดโมที่สร้างใหม่ (provider1-3):", PASSWORD);
+console.log("เปิดโหมดทดลองเพิ่ม:", rest.length, "บริการ");
 console.log("ok: providers", Object.keys(pid).length, "· pilot services:", Object.keys(TYPES).join(", "), "+ loan_referral, insurance_referral");

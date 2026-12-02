@@ -142,7 +142,8 @@ test("admin catalogue: switch a service on/off, template totals must be 100%; in
   const admin = await createTempUser({ admin: true, roles: ["customer"] });
   const cust = await createTempUser({ admin: false, roles: ["customer"] });
   const orig = (await sb.from("service_types").select("active, price_mode, base_price, audience").eq("code", "land_survey").single()).data!;
-  const before = orig.active as boolean;
+  await sb.from("service_types").update({ active: false, audience: "public", price_mode: "quote", base_price: null }).eq("code", "land_survey");   // เริ่มจากสถานะที่รู้แน่ (แค็ตตาล็อกจริงอาจเปิดเป็นข้อมูลทดลองอยู่)
+  const before = false;
   try {
     const ap = await sess(browser, admin);
     await ap.goto("/admin/services/catalog");
@@ -170,7 +171,7 @@ test("admin catalogue: switch a service on/off, template totals must be 100%; in
     await expect(cp.getByTestId("svc-soon")).toBeVisible();
     expect((await sb.from("service_orders").select("id", { count: "exact", head: true }).eq("customer_id", cust.id)).count).toBe(0);
   } finally {
-    await sb.from("service_types").update({ active: before, price_mode: orig.price_mode, base_price: orig.base_price, audience: orig.audience }).eq("code", "land_survey");
+    await sb.from("service_types").update({ active: orig.active, price_mode: orig.price_mode, base_price: orig.base_price, audience: orig.audience }).eq("code", "land_survey");
     for (const u of [cust, admin]) await u.cleanup();
   }
 });
