@@ -15,7 +15,8 @@ export function LiveSync({ userId, isAdmin }: { userId: string; isAdmin: boolean
   useEffect(() => { pathRef.current = pathname; });
 
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_LIVE_REALTIME === "0") return;
+    // NEXT_PUBLIC_LIVE_REALTIME=0 ปิดเฉพาะชั้น socket (ไม่ subscribe) — ยังถามลายนิ้วมือ /api/live ตามเอกสาร; ใช้กับ build ของชุดทดสอบเพื่อลดโหลดฐานข้อมูล
+    const socketEnabled = process.env.NEXT_PUBLIC_LIVE_REALTIME !== "0";
     let stopped = false;
     let timer: number | null = null;
     let refreshTimer: number | null = null;
@@ -85,7 +86,7 @@ export function LiveSync({ userId, isAdmin }: { userId: string; isAdmin: boolean
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
     mark();
-    void connect();
+    if (socketEnabled) void connect();
     void poll(); // baseline ทันที (ไม่รอรอบแรก) — ครั้งแรกเป็นแค่ baseline ไม่ refresh
     return () => {
       stopped = true;
