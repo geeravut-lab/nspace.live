@@ -137,3 +137,53 @@ export function rentVsBuy(i: RentVsBuyInput) {
   }
   return { rows, breakEven, monthlyPayment: pmt };
 }
+
+// ───────── เครื่องมือ "วางแผนการเงินบ้านหลังใหม่" (เฟส 12 ชุดเล็ก) — ประมาณการเท่านั้น ─────────
+export type MonthSplit = { month: number; payment: number; interest: number; principal: number; balance: number; interestPct: number; principalPct: number };
+
+/** แยกงวดที่ k (1..n) ว่าเป็นเงินต้นเท่าไร/ดอกเบี้ยเท่าไร (ดอกเบี้ยคงที่ ผ่อนเท่ากันทุกงวด) */
+export function splitAt(principal: number, annualPct: number, years: number, month: number): MonthSplit {
+  const n = Math.round(years * 12);
+  const m = Math.min(Math.max(1, Math.round(month)), Math.max(1, n));
+  const payment = monthlyPayment(principal, annualPct, years);
+  if (!(principal > 0) || n <= 0) return { month: m, payment: 0, interest: 0, principal: 0, balance: 0, interestPct: 0, principalPct: 0 };
+  const before = balanceAfter(principal, annualPct, years, m - 1);
+  const interest = (before * annualPct) / 100 / 12;
+  const prin = Math.min(before, payment - interest);
+  const balance = Math.max(0, before - prin);
+  return { month: m, payment, interest, principal: prin, balance, interestPct: payment > 0 ? (interest / payment) * 100 : 0, principalPct: payment > 0 ? (prin / payment) * 100 : 0 };
+}
+
+export type YearRow = { year: number; balance: number; cumPrincipal: number; cumInterest: number };
+/** ตารางรายปี (ปีที่ 0 = เริ่มกู้) — ยอดคงเหลือ + เงินต้น/ดอกเบี้ยสะสม */
+export function yearlySchedule(principal: number, annualPct: number, years: number): YearRow[] {
+  const yrs = Math.min(60, Math.max(0, Math.round(years)));
+  if (!(principal > 0) || yrs <= 0) return [];
+  const pay = monthlyPayment(principal, annualPct, yrs);
+  const rows: YearRow[] = [{ year: 0, balance: principal, cumPrincipal: 0, cumInterest: 0 }];
+  for (let y = 1; y <= yrs; y++) {
+    const bal = y === yrs ? 0 : balanceAfter(principal, annualPct, yrs, y * 12);
+    const cumPrincipal = principal - bal;
+    rows.push({ year: y, balance: bal, cumPrincipal, cumInterest: Math.max(0, pay * y * 12 - cumPrincipal) });
+  }
+  return rows;
+}
+
+/** เงินก้อนแรก = ดาวน์ + ค่าจดจำนอง + ค่าโอนฝั่งผู้ซื้อ (ค่าตั้งต้นแบ่งจ่ายครึ่งหนึ่ง — ตามตกลงได้) */
+export function upfrontCosts(i: { price: number; loan: number; rates: Rates; transferBuyerShare?: number }) {
+  const share = Math.min(1, Math.max(0, i.transferBuyerShare ?? 0.5));
+  const down = Math.max(0, i.price - i.loan);
+  const mortgageFee = i.loan > 0 ? Math.min(i.rates.mortgage_fee_cap, (i.loan * i.rates.mortgage_fee_pct) / 100) : 0;
+  const transferFee = (Math.max(0, i.price) * i.rates.transfer_fee_pct) / 100;
+  const buyerTransfer = transferFee * share;
+  return { down, mortgageFee, transferFee, buyerTransfer, total: down + mortgageFee + buyerTransfer };
+}
+
+export type AffordZone = "good" | "caution" | "high";
+/** สัดส่วนค่างวดต่อรายได้: ≤30% เขียว · ≤40% เหลือง · มากกว่านั้นแดง (แนวทางทั่วไป ไม่ใช่เกณฑ์ธนาคาร) */
+export function affordability(monthly: number, income: number) {
+  if (!(income > 0) || !(monthly >= 0)) return null;
+  const pct = (monthly / income) * 100;
+  const zone: AffordZone = pct <= 30 ? "good" : pct <= 40 ? "caution" : "high";
+  return { pct, zone, incomeNeeded40: monthly / 0.4 };
+}

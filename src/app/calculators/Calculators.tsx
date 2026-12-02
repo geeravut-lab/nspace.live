@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { trackTool } from "@/lib/usage/client";
 import type { Dict } from "@/lib/i18n/dict";
-import { mortgage, rentVsBuy, rentalYield, transferCosts, type Rates } from "@/lib/calc/finance";
+import { rentVsBuy, rentalYield, transferCosts, type Rates } from "@/lib/calc/finance";
+import { MortgagePanel } from "@/components/calc/MortgagePanel";
 
 type Tab = "mortgage" | "transfer" | "yield" | "rvb";
 const num = (s: string) => {
@@ -38,7 +39,6 @@ export function Calculators({ t, lang, rates, initialPrice }: { t: Dict; lang: "
   const [down, setDown] = useState(String(100 - rates.default_ltv_pct));
   const [rate, setRate] = useState(String(rates.default_interest_pct));
   const [years, setYears] = useState("30");
-  const m = useMemo(() => mortgage({ price: num(price), downPct: num(down), annualPct: num(rate), years: num(years) }), [price, down, rate, years]);
 
   // ค่าโอน/ภาษี
   const [appraised, setAppraised] = useState("");
@@ -77,11 +77,15 @@ export function Calculators({ t, lang, rates, initialPrice }: { t: Dict; lang: "
       </div>
 
       <section className="card p-5 md:p-6">
-        <div className="grid gap-4 sm:grid-cols-2">
+        {tab === "mortgage" && (
+          <MortgagePanel t={t} lang={lang} rates={rates} price={price} setPrice={setPrice} down={down} setDown={setDown} rate={rate} setRate={setRate} years={years} setYears={setYears}
+            onReset={() => { setPrice(String(initialPrice)); setDown(String(100 - rates.default_ltv_pct)); setRate(String(rates.default_interest_pct)); setYears("30"); }} />
+        )}
+        {tab !== "mortgage" && <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t.calc_price} value={price} onChange={setPrice} testId="calc-price" />
-          {(tab === "mortgage" || tab === "rvb") && <Field label={t.calc_down_pct} value={down} onChange={setDown} testId="calc-down" />}
-          {(tab === "mortgage" || tab === "rvb") && <Field label={t.calc_rate} value={rate} onChange={setRate} testId="calc-rate" />}
-          {(tab === "mortgage" || tab === "rvb") && <Field label={t.calc_years} value={years} onChange={setYears} testId="calc-years" />}
+          {tab === "rvb" && <Field label={t.calc_down_pct} value={down} onChange={setDown} testId="calc-down" />}
+          {tab === "rvb" && <Field label={t.calc_rate} value={rate} onChange={setRate} testId="calc-rate" />}
+          {tab === "rvb" && <Field label={t.calc_years} value={years} onChange={setYears} testId="calc-years" />}
           {tab === "transfer" && <Field label={t.calc_appraised} value={appraised} onChange={setAppraised} testId="calc-appraised" />}
           {tab === "transfer" && <Field label={t.calc_years_held} value={held} onChange={setHeld} testId="calc-held" />}
           {tab === "transfer" && <Field label={t.calc_loan_for_fee} value={loan} onChange={setLoan} testId="calc-loan" />}
@@ -97,19 +101,12 @@ export function Calculators({ t, lang, rates, initialPrice }: { t: Dict; lang: "
             <Field label={t.calc_closing} value={cl} onChange={setCl} testId="calc-cl" />
             <Field label={t.calc_horizon} value={hz} onChange={setHz} testId="calc-hz" />
           </>}
-        </div>
+        </div>}
         {tab === "transfer" && (
           <label className="mt-3 flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={household} onChange={(e) => setHousehold(e.target.checked)} className="size-5 accent-[var(--color-primary)]" />{t.calc_household}</label>
         )}
 
-        <dl className="mt-6 grid gap-3 sm:grid-cols-2" aria-live="polite" data-testid="calc-output">
-          {tab === "mortgage" && <>
-            <Out label={t.calc_monthly} value={baht(m.monthly)} big testId="out-monthly" />
-            <Out label={t.calc_loan} value={baht(m.loan)} />
-            <Out label={t.calc_down} value={baht(m.down)} />
-            <Out label={t.calc_total_interest} value={baht(m.totalInterest)} testId="out-interest" />
-            <Out label={t.calc_total_paid} value={baht(m.totalPaid)} />
-          </>}
+        {tab !== "mortgage" && <dl className="mt-6 grid gap-3 sm:grid-cols-2" aria-live="polite" data-testid="calc-output">
           {tab === "transfer" && <>
             <Out label={t.calc_fee} value={baht(tc.fee)} testId="out-fee" />
             <Out label={tc.sbtApplies ? t.calc_sbt : t.calc_stamp} value={baht(tc.sbtApplies ? tc.sbt : tc.stamp)} testId="out-sbt" />
@@ -126,7 +123,7 @@ export function Calculators({ t, lang, rates, initialPrice }: { t: Dict; lang: "
             <Out label={t.calc_monthly} value={baht(rvb.monthlyPayment)} />
             <Out label={rvb.breakEven ? t.calc_breakeven : t.calc_no_breakeven} value={rvb.breakEven ? String(rvb.breakEven) : "—"} big testId="out-breakeven" />
           </>}
-        </dl>
+        </dl>}
 
         {tab === "transfer" && <p className="mt-3 text-xs text-muted">{t.calc_seller_side}: {baht(tc.sellerSide)}</p>}
         {tab === "rvb" && (

@@ -32,6 +32,7 @@ import { AvatarPanel } from "@/components/listings/AvatarPanel";
 import { loadTakra } from "@/lib/takra/server";
 import { estimate, type Comp } from "@/lib/avm";
 import { LivingBurden } from "@/components/listings/LivingBurden";
+import { ListingMortgage } from "@/components/calc/ListingMortgage";
 import { badgesForListing } from "@/lib/trust/server";
 import { getSurroundings } from "@/lib/living/server";
 import { livingScore, type LivingInput } from "@/lib/living/score";
@@ -198,6 +199,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               {salePrice != null && <LivingBurden t={t} base={livingBase} price={Number(salePrice)} rate={rates.default_interest_pct} />}
             </LivingPanel>
           )}
+
+          {isLive && salePrice != null && Number(salePrice) > 0 && <ListingMortgage t={t} lang={lang} rates={rates} price={Number(salePrice)} />}
 
           <EmbedTabs items={embeds} t={t} />
 
