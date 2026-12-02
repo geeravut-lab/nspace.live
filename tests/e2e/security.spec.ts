@@ -7,7 +7,7 @@ const URL_ = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const anon = () => createClient(URL_(), process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
 
 // ตารางที่ anon อ่านได้โดยตั้งใจ (ทุกตัวมี policy จำกัดแถว) — เพิ่มตารางใหม่ที่เปิดสาธารณะต้องมาแก้ที่นี่โดยตั้งใจ
-const PUBLIC_READ = ["experts", "listing_media", "listing_offers", "listing_price_history", "listing_reviews", "listing_surroundings", "listings", "live_sessions", "price_list"];
+const PUBLIC_READ = ["experts", "listing_media", "listing_offers", "listing_price_history", "listing_reviews", "listing_surroundings", "listings", "live_sessions", "price_list", "service_types"];
 const AUTH_WRITE = ["favorites"];
 const AUTH_UPDATE_COLS = ["notification_prefs.line_reminders", "notification_prefs.line_transactional", "notifications.read_at", "profiles.avatar_url", "profiles.display_name", "profiles.lang"];
 

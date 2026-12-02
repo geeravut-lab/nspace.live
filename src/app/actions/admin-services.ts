@@ -178,9 +178,11 @@ export async function saveServiceTypeAction(code: string, p: TypePatch): Promise
     const visits = Math.round(Number(p.visits)), every = Math.round(Number(p.visit_every_days));
     if (!Number.isFinite(visits) || visits < 1 || visits > 52 || !Number.isFinite(every) || every < 1 || every > 90) return { ok: false, code: "err_svc_numbers" };
     // เปิดบริการนัดเข้าทำได้ต่อเมื่อตั้งราคา (ไม่ตั้งราคาแทนแอดมิน) — ราคาตายตัวต้องมีค่า; บริการ referral ยังเปิดไม่ได้
-    const { data: cur } = await supabaseAdmin().from("service_types").select("flow").eq("code", code).maybeSingle();
+    const { data: cur } = await supabaseAdmin().from("service_types").select("flow, checklist").eq("code", code).maybeSingle();
     if (!cur) return { ok: false, code: "err_svc_notfound" };
     if (p.active && cur.flow === "referral") return { ok: false, code: "err_svc_activate_flow" };
+    // บริการแบบ "รายงาน" ต้องมีหัวข้อตรวจในแม่แบบก่อน (ผู้ตรวจต้องลงผลครบทุกหัวข้อ) — ที่ยังไม่มีแม่แบบ (เช่น ถ่ายภาพ/โดรน ประเมินราคา) ยังเปิดไม่ได้
+    if (p.active && cur.flow === "report" && !(Array.isArray(cur.checklist) && cur.checklist.length > 0)) return { ok: false, code: "err_svc_activate_template" };
     if (p.active && isVisitFlow(cur.flow) && (!["fixed", "per_sqm"].includes(p.price_mode) || !(base != null && base > 0))) return { ok: false, code: "err_svc_activate_price" };
     const up = await supabaseAdmin().from("service_types").update({
       visits, visit_every_days: every,

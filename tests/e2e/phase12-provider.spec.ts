@@ -141,7 +141,8 @@ test("admin catalogue: switch a service on/off, template totals must be 100%; in
   const sb = adminClient();
   const admin = await createTempUser({ admin: true, roles: ["customer"] });
   const cust = await createTempUser({ admin: false, roles: ["customer"] });
-  const before = (await sb.from("service_types").select("active").eq("code", "inspect_property").single()).data!.active as boolean;
+  const orig = (await sb.from("service_types").select("active, price_mode, base_price").eq("code", "inspect_property").single()).data!;
+  const before = orig.active as boolean;
   try {
     const ap = await sess(browser, admin);
     await ap.goto("/admin/services/catalog");
@@ -150,18 +151,34 @@ test("admin catalogue: switch a service on/off, template totals must be 100%; in
     await row.getByTestId("svc-type-deposit_pct").fill("90");
     await expect(row.getByTestId("svc-type-save")).toBeDisabled();             // 90+40+20+10 ≠ 100
     await row.getByTestId("svc-type-deposit_pct").fill("30");
+    // เปิดบริการ "นัดเข้าทำ" โดยไม่ตั้งราคาไม่ได้ (ระบบไม่ตั้งราคาแทนแอดมิน)
     await row.getByTestId("svc-type-active").check();
     await row.getByTestId("svc-type-save").click();
-    await expect.poll(async () => (await sb.from("service_types").select("active").eq("code", "inspect_property").single()).data?.active).toBe(true);
-    // ใบงานของบริการที่ไม่ใช่ "โปรเจกต์" ยังขอไม่ได้ (เฟส 12-A..C เปิดโฟลว์โปรเจกต์) — ตรวจที่ server
+    await expect(row.getByTestId("svc-err")).toBeVisible();
+    expect((await sb.from("service_types").select("active").eq("code", "inspect_property").single()).data?.active).toBe(before);
+    // บริการส่งต่อพันธมิตร (referral) ยังเปิดไม่ได้เลย
+    const ref = ap.locator('[data-testid="svc-type-row"][data-code="loan_referral"]');
+    await ref.locator("summary").click();
+    await ref.getByTestId("svc-type-active").check();
+    await ref.getByTestId("svc-type-save").click();
+    await expect(ref.getByTestId("svc-err")).toBeVisible();
+    expect((await sb.from("service_types").select("active").eq("code", "loan_referral").single()).data?.active).toBe(false);
+    // ตั้งราคาตายตัวแล้วเปิดได้ → ลูกค้าเห็นราคาและขอได้
+    await row.getByTestId("svc-type-mode").selectOption("fixed");
+    await row.getByTestId("svc-type-price").fill("4200");
+    await row.getByTestId("svc-type-save").click();
+    await expect.poll(async () => (await sb.from("service_types").select("active, base_price").eq("code", "inspect_property").single()).data?.active, { timeout: 60_000 }).toBe(true);
     const cp = await sess(browser, cust);
     await cp.goto("/services/inspect_property");
-    await cp.getByTestId("svc-req-title").fill("QA ขอบริการที่ยังไม่รองรับ");
-    await cp.getByTestId("svc-req-submit").click();
-    await expect(cp.getByTestId("svc-err")).toBeVisible();
+    await expect(cp.getByTestId("svc-req-total")).toContainText("4,200");
+    // ปิดกลับ → ขอไม่ได้อีก
+    await sb.from("service_types").update({ active: false }).eq("code", "inspect_property");
+    await cp.goto("/services/inspect_property");
+    await expect(cp.getByTestId("svc-soon")).toBeVisible();
     expect((await sb.from("service_orders").select("id", { count: "exact", head: true }).eq("customer_id", cust.id)).count).toBe(0);
   } finally {
-    await sb.from("service_types").update({ active: before }).eq("code", "inspect_property");
+    await sb.from("service_types").update({ active: before, price_mode: orig.price_mode, base_price: orig.base_price }).eq("code", "inspect_property");
+    await sb.from("service_types").update({ active: false }).eq("code", "loan_referral");
     for (const u of [cust, admin]) await u.cleanup();
   }
 });

@@ -95,7 +95,7 @@ test("dispute: customer opens it, the job pauses, the coordinator resolves it ba
     await expect(pp.getByTestId("svc-order")).toHaveAttribute("data-status", "disputed");
     await expect(pp.getByTestId("svc-log-form")).toHaveCount(0);                 // งานพักระหว่างไกล่เกลี่ย ลงรายงานไม่ได้
     expect((await sb.from("notifications").select("id").eq("user_id", pu.id).eq("kind", "svc_dispute")).data).toHaveLength(1);
-    expect((await sb.from("notifications").select("id").eq("user_id", admin.id).eq("kind", "svc_dispute")).data).toHaveLength(1);
+    await expect.poll(async () => (await sb.from("notifications").select("id").eq("user_id", admin.id).eq("kind", "svc_dispute")).data?.length, { timeout: 30_000 }).toBe(1);
 
     const ap = await sess(browser, admin);
     await ap.goto(`/admin/services/${oid}`);

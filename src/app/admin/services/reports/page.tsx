@@ -17,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const baht = (n: number, lang: string) => `฿${Number(n).toLocaleString(lang === "th" ? "th-TH" : "en-US", { maximumFractionDigits: 0 })}`;
 const pct = (v: number | null) => (v == null ? "—" : `${v}%`);
 const RANGES = [30, 90, 365] as const;
+const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 function Kpi({ k, v, sub, id }: { k: string; v: string; sub?: string; id: string }) {
   return <div className="card p-4"><p className="text-xs text-muted">{k}</p><p className="mt-1 text-2xl font-semibold tabular-nums" data-testid={id}>{v}</p>{sub && <p className="mt-1 text-xs text-muted">{sub}</p>}</div>;
 }
@@ -26,7 +27,7 @@ export default async function AdminServiceReportsPage({ searchParams }: { search
   const days = (RANGES as readonly number[]).includes(Number(sp.days)) ? Number(sp.days) : 90;
   const { t, lang, ui } = await getT();
   const admin = supabaseAdmin();
-  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const since = daysAgo(days);
   const { data: orders, error } = await admin.from("service_orders").select("id, service_code, provider_id, status, total_thb, fee_thb, created_at, matched_at, signed_at, started_at, ready_at, accepted_at, start_date, end_date").gte("created_at", since).limit(5000);
   if (error) return <LoadError t={t} href="/admin/services/reports" />;
   const ids = (orders ?? []).map((o) => o.id as string);

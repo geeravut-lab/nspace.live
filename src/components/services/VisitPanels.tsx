@@ -51,7 +51,7 @@ export function VisitBooking({ t, orderId, preview }: { t: Dict; orderId: string
 }
 
 const SEV_CLS: Record<string, string> = {
-  ok: "border-success text-success", minor: "border-line text-ink", major: "border-warning text-warning", critical: "border-danger text-danger",
+  ok: "border-success text-ink", minor: "border-line text-ink", major: "border-warning text-ink", critical: "border-danger text-ink",
 };
 
 /** ผู้ให้บริการ: เพิ่มข้อพบ (หัวข้อ + ความรุนแรง + ค่าซ่อมโดยประมาณ) */

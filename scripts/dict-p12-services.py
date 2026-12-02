@@ -330,6 +330,7 @@ S([
  ("err_svc_report_empty", "ยังไม่มีข้อพบในรายงาน — ลงผลอย่างน้อยหนึ่งรายการ", "The report has no findings yet — add at least one", "报告尚无检查结果——请至少添加一项"),
  ("err_svc_report_incomplete", "ยังลงผลไม่ครบทุกหัวข้อ — หัวข้อที่ปกติให้ลงว่า \"ปกติ\"", "Not every section has a result yet — record \"OK\" for sections that are fine", "尚有项目未填写结果——正常的项目请记为“正常”"),
  ("err_svc_activate_price", "เปิดบริการนี้ไม่ได้ — ต้องตั้งรูปแบบราคา (คงที่/ต่อ ตร.ม.) และราคาก่อน", "Cannot activate — set a fixed or per-sqm price first", "无法启用——请先设置固定价或每平方米价格"),
+ ("err_svc_activate_template", "เปิดบริการนี้ไม่ได้ — ยังไม่มีแม่แบบหัวข้อตรวจของรายงาน (ต้องกำหนดหัวข้อก่อน)", "Cannot activate — this report service has no section template yet", "无法启用——此报告类服务尚无检查项目模板"),
  ("err_svc_activate_flow", "บริการแบบส่งต่อพาร์ตเนอร์ยังเปิดไม่ได้ในเวอร์ชันนี้", "Referral-type services cannot be activated in this version yet", "转介类服务在此版本暂不能启用"),
  ("nt_svc_visit_accepted", "ผู้ให้บริการรับนัดแล้ว — ยืนยันการจองและชำระเพื่อล็อกวัน", "The provider accepted — confirm the booking and pay to lock the date", "服务商已接单——请确认预订并付款以锁定日期"),
  ("nt_svc_visit_confirmed", "ลูกค้ายืนยันการจองแล้ว รอชำระเงิน", "The customer confirmed the booking — payment pending", "客户已确认预订，等待付款"),

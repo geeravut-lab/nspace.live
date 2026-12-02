@@ -113,8 +113,8 @@ export function TypeEditor({ t, row }: { t: Dict; row: TypeRow }) {
         <Field label="TH"><input className="field" value={f.name_th} onChange={set("name_th")} maxLength={160} data-testid="svc-type-th" /></Field>
         <Field label="EN"><input className="field" value={f.name_en} onChange={set("name_en")} maxLength={160} /></Field>
         <Field label="中文"><input className="field" value={f.name_zh} onChange={set("name_zh")} maxLength={160} /></Field>
-        <Field label={t.s12_type_price_mode}><select className="field" value={f.price_mode} onChange={set("price_mode")}><option value="quote">{t.s12_price_quote}</option><option value="fixed">{t.s12_price_fixed}</option><option value="per_sqm">{t.s12_price_sqm}</option></select></Field>
-        <Field label={t.s12_type_base_price}><input className="field" inputMode="decimal" value={f.base_price} onChange={set("base_price")} /></Field>
+        <Field label={t.s12_type_price_mode}><select className="field" value={f.price_mode} onChange={set("price_mode")} data-testid="svc-type-mode"><option value="quote">{t.s12_price_quote}</option><option value="fixed">{t.s12_price_fixed}</option><option value="per_sqm">{t.s12_price_sqm}</option></select></Field>
+        <Field label={t.s12_type_base_price}><input className="field" inputMode="decimal" value={f.base_price} onChange={set("base_price")} data-testid="svc-type-price" /></Field>
         <Field label={t.s12_type_fee}><input className="field" inputMode="decimal" value={f.fee_pct} onChange={set("fee_pct")} data-testid="svc-type-fee" /></Field>
         <Field label={t.s12_type_warranty}><input className="field" inputMode="numeric" value={f.warranty_days} onChange={set("warranty_days")} data-testid="svc-type-warranty" /></Field>
         <Field label={t.s12_type_photos}><input className="field" inputMode="numeric" value={f.min_photos} onChange={set("min_photos")} data-testid="svc-type-photos" /></Field>
