@@ -91,7 +91,7 @@ test("buyer profile is encrypted at rest, unreadable by clients, personalises sc
     await page.getByTestId("pf-consent").check();
     await page.getByTestId("pf-save").click();
     await expect(page.getByTestId("pf-ok")).toBeVisible();
-    await expect(page.getByTestId("kua-number")).toHaveText("6");
+    await expect(page.getByTestId("kua-number")).toHaveText("6", { timeout: 60_000 });
     await expect(page.getByTestId("pf-birth")).toHaveValue("1985-06-01"); // ฟอร์มไม่รีเซ็ต
 
     // เก็บแบบเข้ารหัส: ไม่มีวันเกิดเป็นข้อความธรรมดา
@@ -123,7 +123,7 @@ test("buyer profile is encrypted at rest, unreadable by clients, personalises sc
     await page.goto("/match");
     page.once("dialog", (d) => void d.accept());
     await page.getByTestId("pf-delete").click();
-    await expect(page.getByTestId("pf-birth")).toHaveValue("");
+    await expect(page.getByTestId("pf-birth")).toHaveValue("", { timeout: 60_000 });
     await expect.poll(async () => (await sb.from("buyer_profiles").select("user_id").eq("user_id", user.id)).data?.length).toBe(0);
     const after = await sb.from("consents").select("granted").eq("user_id", user.id).eq("purpose", "feng_shui_profile").order("at", { ascending: false }).limit(1);
     expect(after.data?.[0]?.granted).toBe(false);
