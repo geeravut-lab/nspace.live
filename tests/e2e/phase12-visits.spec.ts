@@ -1,43 +1,11 @@
-import { expect as baseExpect, test, type Browser, type Page } from "@playwright/test";
-import sharp from "sharp";
-import { adminClient, createTempUser, signIn, userClient } from "./helpers";
+import { test } from "@playwright/test";
+import { adminClient, createTempUser, userClient } from "./helpers";
 
-// รอบสลับระหว่าง server action บนเครือข่ายทดสอบใช้ ~5 วินาทีต่อครั้ง (ผ่านพร็อกซี) → เพิ่มเวลารอ ไม่ใช่ลดการตรวจ
-const expect = baseExpect.configure({ timeout: 60_000 });
+import { approve, desktopOnly, expect, file, lastPayment, log, paySlip, persona, photo, status } from "./svc-helpers";
 test.use({ actionTimeout: 45_000 });
 test.setTimeout(1_500_000);
-const t0 = Date.now();
-const log = (m: string) => console.log(`[+${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
-const desktopOnly = (info: { project: { name: string } }) => info.project.name !== "desktop";
-const photo = (c: string) => sharp({ create: { width: 640, height: 420, channels: 3, background: c } }).jpeg().toBuffer();
-const file = async (name: string, c = "#9db8a6") => ({ name, mimeType: "image/jpeg", buffer: await photo(c) });
-type SB = ReturnType<typeof adminClient>;
 
-async function persona(browser: Browser, u: { email: string; password: string }) {
-  const ctx = await browser.newContext({ locale: "th-TH", viewport: { width: 1280, height: 900 } });
-  const page = await ctx.newPage();
-  await signIn(page, u.email, u.password);
-  return page;
-}
-const status = (p: Page, s: string) => expect(p.getByTestId("svc-order")).toHaveAttribute("data-status", s);
-const lastPayment = async (sb: SB, userId: string) => (await sb.from("payments").select("id, status, amount_thb, ref_code, kind, ref_id").eq("user_id", userId).eq("kind", "service").order("created_at", { ascending: false }).limit(1).single()).data!;
-async function paySlip(page: Page, paymentId: string) {
-  await page.goto(`/pay/${paymentId}`);
-  await page.getByTestId("slip-file").setInputFiles({ name: "slip.jpg", mimeType: "image/jpeg", buffer: await photo("#e8f0ff") });
-  const resp = page.waitForResponse((r) => r.url().includes("/slip") && r.request().method() === "POST");
-  await page.getByTestId("slip-submit").click();
-  const r = await resp;
-  if (!r.ok()) console.log("slip upload failed", r.status(), await r.text());
-  await expect(page.getByTestId("pay-wait")).toBeVisible();
-}
-async function approve(adminPage: Page, ref: string) {
-  await adminPage.goto("/admin/payments");
-  const item = adminPage.locator(`[data-testid="pay-item"][data-ref="${ref}"]`);
-  await item.getByTestId("pay-approve").click();
-  await expect(item).toHaveCount(0, { timeout: 60_000 });
-}
-
-const CODE = "inspect_handover";   // โฟลว์ report · 8 หัวข้อตรวจ · ต้องใช้ใบอนุญาต — ไม่มีเทสต์อื่นอ้างถึง
+const CODE = "flood_risk";   // โฟลว์ report · 4 หัวข้อตรวจ — ไม่มีเทสต์อื่นอ้างถึง และไม่ใช่บริการนำร่องของข้อมูลทดลอง
 const PRICE = 3500;
 
 test("visit flow (inspection report): fixed price → accept → sign → pay → findings → report dashboard → receive → payout → business report", async ({ browser }, info) => {
@@ -47,11 +15,11 @@ test("visit flow (inspection report): fixed price → accept → sign → pay �
   const cust = await createTempUser({ admin: false, roles: ["customer"] });
   const provUser = await createTempUser({ admin: false, roles: ["customer", "provider"] });
   const payer = await createTempUser({ admin: true, roles: ["customer"] });          // เจ้าหน้าที่คนละคนกับเจ้าของผู้ให้บริการ
-  const orig = (await sb.from("service_types").select("active, price_mode, base_price, warranty_days, fee_pct").eq("code", CODE).single()).data!;
+  const orig = (await sb.from("service_types").select("active, price_mode, base_price, warranty_days, fee_pct, audience").eq("code", CODE).single()).data!;
   let orderId = "";
   try {
     // แคตตาล็อกยังไม่มีราคา → ยังขอไม่ได้ (เปิดใช้งานแต่ไม่ตั้งราคา = "เร็วๆ นี้")
-    await sb.from("service_types").update({ active: true, price_mode: "quote", base_price: null }).eq("code", CODE).select("code");
+    await sb.from("service_types").update({ active: true, audience: "public", price_mode: "quote", base_price: null }).eq("code", CODE).select("code");
     const cp = await persona(browser, cust);
     await cp.goto(`/services/${CODE}`);
     await expect(cp.getByTestId("svc-soon")).toBeVisible();
@@ -59,7 +27,7 @@ test("visit flow (inspection report): fixed price → accept → sign → pay �
     await expect(cp.locator(`[data-testid="svc-card-soon"][data-code="${CODE}"]`)).toBeVisible();
 
     // แอดมินตั้งราคา + ไม่มีประกัน → เปิดจริง
-    await sb.from("service_types").update({ active: true, price_mode: "fixed", base_price: PRICE, warranty_days: 0, fee_pct: 20 }).eq("code", CODE).select("code");
+    await sb.from("service_types").update({ active: true, audience: "public", price_mode: "fixed", base_price: PRICE, warranty_days: 0, fee_pct: 20 }).eq("code", CODE).select("code");
     const provRow = await sb.from("service_providers").insert({ owner_user: provUser.id, name: "QA ผู้ตรวจบ้านทดสอบ", kind: "company", status: "approved", provinces: ["nonthaburi"], service_codes: [CODE], reviewed_by: admin.id, reviewed_at: new Date().toISOString() }).select("id");
     expect(provRow.error).toBeNull();
     const providerId = provRow.data![0].id as string;
@@ -132,7 +100,7 @@ test("visit flow (inspection report): fixed price → accept → sign → pay �
     await expect(cp.getByTestId("svc-report-section")).toHaveCount(0);           // ลูกค้ายังไม่เห็นรายงานฉบับร่าง
     await expect(pp.getByTestId("svc-findings-section")).toBeVisible();
     const sections = (await sb.from("service_types").select("checklist").eq("code", CODE).single()).data!.checklist as { th: string; en: string }[];
-    expect(sections.length).toBe(8);
+    expect(sections.length).toBe(4);
     const add = async (idx: number, sev: string, title: string, extra: { cmin?: string; cmax?: string } = {}) => {
       await pp.getByTestId("svc-fnd-section").selectOption(sections[idx].th);
       await pp.getByTestId(`svc-fnd-sev-${sev}`).check();
@@ -143,21 +111,17 @@ test("visit flow (inspection report): fixed price → accept → sign → pay �
       await pp.getByTestId("svc-fnd-add").click();
       await expect(pp.getByTestId("svc-finding")).toHaveCount(n + 1);
     };
-    await add(0, "ok", "สีผนังเรียบร้อยดี");
-    await add(1, "minor", "กระเบื้องห้องนอนมีรอยบิ่นเล็กน้อย", { cmin: "500", cmax: "800" });
-    await add(2, "ok", "ประตู-หน้าต่างปิดสนิท");
-    await add(3, "major", "ก๊อกน้ำห้องน้ำชั้นล่างรั่วซึม", { cmin: "4000", cmax: "9000" });
-    await add(4, "ok", "สวิตช์และปลั๊กใช้งานได้ครบ");
-    await add(5, "ok", "แรงดันน้ำปกติ");
-    await add(6, "critical", "พบรอยร้าวโครงสร้างที่ผนังครัว", { cmin: "12000", cmax: "20000" });
-    // ครบ 7 จาก 8 หัวข้อ → ส่งมอบไม่ได้ (บอกว่าขาดหัวข้อไหน)
-    await expect(pp.getByTestId("svc-rep-missing")).toContainText(sections[7].th);
+    await add(0, "ok", "ประวัติน้ำท่วมของพื้นที่ไม่น่ากังวล");
+    await add(1, "minor", "ระดับพื้นต่ำกว่าถนนเล็กน้อย", { cmin: "500", cmax: "800" });
+    await add(2, "major", "ระบบระบายน้ำหน้าบ้านอุดตันบางส่วน", { cmin: "4000", cmax: "9000" });
+    // ครบ 3 จาก 4 หัวข้อ → ส่งมอบไม่ได้ (บอกว่าขาดหัวข้อไหน)
+    await expect(pp.getByTestId("svc-rep-missing")).toContainText(sections[3].th);
     await expect(pp.getByTestId("svc-deliver-btn")).toBeDisabled();
+    await add(3, "critical", "พบแนวน้ำท่วมสูงที่ผนังรั้ว (คราบระดับ 80 ซม.)", { cmin: "12000", cmax: "20000" });
     // รูปหลักฐานของข้อพบเร่งด่วน
     const crit = pp.locator('[data-testid="svc-finding"][data-severity="critical"]');
     await crit.getByTestId("svc-fnd-photo-input").setInputFiles(await file("crack.jpg", "#a65b4a"));
     await expect(crit.getByTestId("svc-fnd-photo-pending").locator("li")).toHaveCount(1, { timeout: 60_000 });
-    await add(7, "ok", "ระบบทางเข้าและส่วนกลางเรียบร้อย");
     await expect(pp.getByTestId("svc-rep-missing")).toHaveCount(0);
 
     log("รายงานตรวจ/ส่งมอบ");
@@ -182,17 +146,17 @@ test("visit flow (inspection report): fixed price → accept → sign → pay �
     await status(cp, "ready_for_inspection");
     await expect(cp.getByTestId("rep-dashboard")).toBeVisible();
     await expect(cp.getByTestId("rep-score")).toHaveAttribute("data-score", String(100 - 2 - 7 - 15));
-    for (const [sev, n] of [["ok", 5], ["minor", 1], ["major", 1], ["critical", 1]] as const) await expect(cp.getByTestId(`rep-count-${sev}`)).toHaveAttribute("data-n", String(n));
+    for (const [sev, n] of [["ok", 1], ["minor", 1], ["major", 1], ["critical", 1]] as const) await expect(cp.getByTestId(`rep-count-${sev}`)).toHaveAttribute("data-n", String(n));
     await expect(cp.getByTestId("rep-cost")).toContainText("16,500");           // 500+4000+12000
     await expect(cp.getByTestId("rep-cost")).toContainText("29,800");           // 800+9000+20000
-    await expect(cp.getByTestId("rep-sections").getByTestId("rep-section-row")).toHaveCount(8);
+    await expect(cp.getByTestId("rep-sections").getByTestId("rep-section-row")).toHaveCount(4);
     await expect(cp.getByTestId("rep-important").getByTestId("rep-finding")).toHaveCount(2);
     await expect(cp.getByTestId("rep-important").locator("img")).toHaveCount(1);   // รูปหลักฐานข้อเร่งด่วน
     // กฎความเป็นส่วนตัว: ลูกค้าอ่านรายงานผ่าน RLS ได้หลังส่งมอบเท่านั้น; คนนอกอ่านไม่ได้
     const cc = await userClient(cust.email, cust.password);
-    expect((await cc.from("service_findings").select("id").eq("order_id", orderId)).data).toHaveLength(8);
+    expect((await cc.from("service_findings").select("id").eq("order_id", orderId)).data).toHaveLength(4);
     const oc = await userClient(payer.email, payer.password);                   // แอดมิน(เจ้าหน้าที่) อ่านได้
-    expect((await oc.from("service_findings").select("id").eq("order_id", orderId)).data).toHaveLength(8);
+    expect((await oc.from("service_findings").select("id").eq("order_id", orderId)).data).toHaveLength(4);
     const stranger = await createTempUser({ admin: false, roles: ["customer"] });
     try {
       const sc = await userClient(stranger.email, stranger.password);
@@ -206,8 +170,8 @@ test("visit flow (inspection report): fixed price → accept → sign → pay �
     await expect(cta).toHaveAttribute("href", `/services/renovation?from=${orderId}`);
     await cta.click();
     await expect(cp.getByTestId("svc-req-from-report")).toBeVisible();
-    await expect(cp.getByTestId("svc-req-desc")).toHaveValue(/รอยร้าวโครงสร้าง/);
-    await expect(cp.getByTestId("svc-req-desc")).not.toHaveValue(/สีผนังเรียบร้อย/);
+    await expect(cp.getByTestId("svc-req-desc")).toHaveValue(/น้ำท่วม/);
+    await expect(cp.getByTestId("svc-req-desc")).not.toHaveValue(/ประวัติน้ำท่วม/);
     // รายงานของคนอื่นเติมให้ไม่ได้
     const op = await persona(browser, provUser);
     await op.goto(`/services/renovation?from=${orderId}`);
@@ -243,7 +207,7 @@ test("visit flow (inspection report): fixed price → accept → sign → pay �
     await expect(pp2.getByTestId("rp-funnel").locator('[data-step="accepted"]')).not.toHaveAttribute("data-n", "0");
     await expect(pp2.getByTestId("rp-by-type")).toContainText("3,500");
   } finally {
-    await sb.from("service_types").update({ active: orig.active, price_mode: orig.price_mode, base_price: orig.base_price, warranty_days: orig.warranty_days, fee_pct: orig.fee_pct }).eq("code", CODE).select("code");
+    await sb.from("service_types").update({ active: orig.active, price_mode: orig.price_mode, base_price: orig.base_price, warranty_days: orig.warranty_days, fee_pct: orig.fee_pct, audience: orig.audience }).eq("code", CODE).select("code");
     if (orderId) await sb.from("service_payouts").delete().eq("order_id", orderId);
     for (const u of [cust, provUser, admin, payer]) { const { purgeServices } = await import("./helpers"); await purgeServices(u.id); }
     for (const u of [cust, provUser, admin, payer]) await u.cleanup();

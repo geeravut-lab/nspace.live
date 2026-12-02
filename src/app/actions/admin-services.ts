@@ -8,7 +8,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cleanText, fail, isUuid, needStaff, type Result } from "@/lib/engage/server";
 import { notifyUser } from "@/lib/notify/server";
 import { createPayout, getType, providerUser, settleAfterAccept, transition } from "@/lib/services/server";
-import { isOrderStatus, isVisitFlow, payoutReady } from "@/lib/services/rules";
+import { isOrderStatus, isVisitFlow, parseOptions, payoutReady } from "@/lib/services/rules";
 
 const rv = (id?: string) => { revalidatePath("/admin/services"); revalidatePath("/admin/services/providers"); revalidatePath("/provider"); revalidatePath("/my-services"); if (id) { revalidatePath(`/admin/services/${id}`); revalidatePath(`/my-services/${id}`); revalidatePath(`/provider/${id}`); } };
 
@@ -160,6 +160,7 @@ export async function staffCancelOrderAction(orderId: string, reason: string): P
 export type TypePatch = {
   active: boolean; name_th: string; name_en: string; name_zh?: string; desc_th?: string; desc_en?: string; price_mode: string; base_price?: number | null;
   fee_pct: number; deposit_pct: number; progress_pct: number; handover_pct: number; retention_pct: number; warranty_days: number; min_photos: number; requires_license: boolean; visits: number; visit_every_days: number;
+  audience: string; report_mode: string; recheck: boolean; options: unknown; unit_th?: string; unit_en?: string;
 };
 export async function saveServiceTypeAction(code: string, p: TypePatch): Promise<Result> {
   try {
@@ -168,7 +169,12 @@ export async function saveServiceTypeAction(code: string, p: TypePatch): Promise
     const th = cleanText(p.name_th, 160), en = cleanText(p.name_en, 160);
     const zh = p.name_zh ? cleanText(p.name_zh, 160) : null, dth = p.desc_th ? cleanText(p.desc_th, 600) : null, den = p.desc_en ? cleanText(p.desc_en, 600) : null;
     if (!th || th.length < 2 || !en || en.length < 2 || (p.name_zh && !zh) || (p.desc_th && !dth) || (p.desc_en && !den)) return { ok: false, code: "err_message_invalid" };
-    if (!["fixed", "per_sqm", "quote"].includes(p.price_mode)) return { ok: false, code: "err_unknown" };
+    if (!["fixed", "per_sqm", "per_unit", "quote"].includes(p.price_mode) || !["public", "pilot"].includes(p.audience) || !["findings", "files", "both"].includes(p.report_mode)) return { ok: false, code: "err_unknown" };
+    const rawOpts = Array.isArray(p.options) ? p.options : [];
+    const opts = parseOptions(rawOpts);
+    if (opts.length !== rawOpts.length) return { ok: false, code: "err_svc_options" };
+    const uth = p.unit_th ? cleanText(p.unit_th, 30) : null, uen = p.unit_en ? cleanText(p.unit_en, 30) : null;
+    if ((p.unit_th && !uth) || (p.unit_en && !uen) || (p.price_mode === "per_unit" && !uth)) return { ok: false, code: "err_svc_unit" };
     const nums = [p.fee_pct, p.deposit_pct, p.progress_pct, p.handover_pct, p.retention_pct].map(Number);
     if (!nums.every((n) => Number.isFinite(n) && n >= 0 && n <= 100) || nums[0] > 60 || Math.abs(nums[1] + nums[2] + nums[3] + nums[4] - 100) > 1e-6) return { ok: false, code: "err_svc_split" };
     const wd = Math.round(Number(p.warranty_days)), mp = Math.round(Number(p.min_photos));
@@ -178,14 +184,16 @@ export async function saveServiceTypeAction(code: string, p: TypePatch): Promise
     const visits = Math.round(Number(p.visits)), every = Math.round(Number(p.visit_every_days));
     if (!Number.isFinite(visits) || visits < 1 || visits > 52 || !Number.isFinite(every) || every < 1 || every > 90) return { ok: false, code: "err_svc_numbers" };
     // เปิดบริการนัดเข้าทำได้ต่อเมื่อตั้งราคา (ไม่ตั้งราคาแทนแอดมิน) — ราคาตายตัวต้องมีค่า; บริการ referral ยังเปิดไม่ได้
-    const { data: cur } = await supabaseAdmin().from("service_types").select("flow, checklist").eq("code", code).maybeSingle();
+    const { data: cur } = await supabaseAdmin().from("service_types").select("code, flow, checklist").eq("code", code).maybeSingle();
     if (!cur) return { ok: false, code: "err_svc_notfound" };
-    if (p.active && cur.flow === "referral") return { ok: false, code: "err_svc_activate_flow" };
     // บริการแบบ "รายงาน" ต้องมีหัวข้อตรวจในแม่แบบก่อน (ผู้ตรวจต้องลงผลครบทุกหัวข้อ) — ที่ยังไม่มีแม่แบบ (เช่น ถ่ายภาพ/โดรน ประเมินราคา) ยังเปิดไม่ได้
-    if (p.active && cur.flow === "report" && !(Array.isArray(cur.checklist) && cur.checklist.length > 0)) return { ok: false, code: "err_svc_activate_template" };
-    if (p.active && isVisitFlow(cur.flow) && (!["fixed", "per_sqm"].includes(p.price_mode) || !(base != null && base > 0))) return { ok: false, code: "err_svc_activate_price" };
+    if (p.active && cur.flow === "report" && p.report_mode !== "files" && !(Array.isArray(cur.checklist) && cur.checklist.length > 0)) return { ok: false, code: "err_svc_activate_template" };
+    if (p.active && cur.flow === "referral") {
+      const { count } = await supabaseAdmin().from("referral_partners").select("id", { count: "exact", head: true }).eq("active", true).eq("kind", cur.code === "insurance_referral" ? "insurance" : "loan");
+      if (!count) return { ok: false, code: "err_svc_activate_partner" };
+    } else if (p.active && isVisitFlow(cur.flow) && (!["fixed", "per_sqm", "per_unit"].includes(p.price_mode) || !(base != null && base > 0))) return { ok: false, code: "err_svc_activate_price" };
     const up = await supabaseAdmin().from("service_types").update({
-      visits, visit_every_days: every,
+      visits, visit_every_days: every, audience: p.audience, report_mode: p.report_mode, recheck: Boolean(p.recheck), options: opts, unit_th: uth, unit_en: uen,
       active: Boolean(p.active), name_th: th, name_en: en, name_zh: zh, desc_th: dth, desc_en: den, price_mode: p.price_mode, base_price: base,
       fee_pct: nums[0], deposit_pct: nums[1], progress_pct: nums[2], handover_pct: nums[3], retention_pct: nums[4], warranty_days: wd, min_photos: mp, requires_license: Boolean(p.requires_license),
       updated_at: new Date().toISOString(), updated_by: me.id,
@@ -221,6 +229,35 @@ export async function markPayoutPaidAction(payoutId: string, reference: string, 
     if (prov?.owner_user) await notifyUser(prov.owner_user, { kind: "svc_payout_paid", href: "/provider", dedupeKey: `svcpo:${p.id}`, data: { title: o.title } });
     await audit({ by: staff.id, role: "staff", action: "service.payout_paid", entity: "service_payouts", entityId: p.id, detail: { net: Number(p.net_thb), ref } });
     revalidatePath("/admin/services/payouts"); revalidatePath("/provider");
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+// ───────────────────────── ผู้ทดลอง (โหมด pilot) ─────────────────────────
+export async function addPilotUserAction(email: string): Promise<Result> {
+  try {
+    const me = await requireAdmin();
+    const e = String(email ?? "").trim().toLowerCase();
+    if (!/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(e)) return { ok: false, code: "err_message_invalid" };
+    const admin = supabaseAdmin();
+    const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const id = data.users.find((u) => (u.email ?? "").toLowerCase() === e)?.id;
+    if (!id) return { ok: false, code: "err_pilot_user_notfound" };
+    const up = await admin.from("service_pilot_users").upsert({ user_id: id, added_by: me.id }, { onConflict: "user_id" }).select("user_id");
+    if (up.error || up.data?.length !== 1) throw up.error ?? new Error("pilot_failed");
+    await audit({ by: me.id, role: "admin", action: "settings.pilot_add", entity: "service_pilot_users", entityId: id });
+    revalidatePath("/admin/services/pilot");
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function removePilotUserAction(userId: string): Promise<Result> {
+  try {
+    const me = await requireAdmin();
+    if (!isUuid(userId)) return { ok: false, code: "err_unknown" };
+    const del = await supabaseAdmin().from("service_pilot_users").delete().eq("user_id", userId).select("user_id");
+    if (del.error || del.data?.length !== 1) return { ok: false, code: "err_svc_notfound" };
+    await audit({ by: me.id, role: "admin", action: "settings.pilot_remove", entity: "service_pilot_users", entityId: userId });
+    revalidatePath("/admin/services/pilot");
     return { ok: true };
   } catch (e) { return fail(e); }
 }

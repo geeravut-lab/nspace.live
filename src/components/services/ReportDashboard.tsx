@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n/dict";
 import { fmt } from "@/lib/i18n/dict";
-import { SEVERITIES, sectionStats, severityCounts, type Severity } from "@/lib/services/rules";
+import { SEVERITIES, recheckProgress, sectionStats, severityCounts, type Severity } from "@/lib/services/rules";
 import type { SignedMedia } from "@/lib/services/server";
 
-type Finding = { id: string; seq: number; section: string; severity: string; title: string; detail: string | null; cost_min: number | null; cost_max: number | null };
+type Finding = { id: string; seq: number; section: string; severity: string; title: string; detail: string | null; cost_min: number | null; cost_max: number | null; fix_status?: string | null; fix_note?: string | null };
 const T = (t: Dict, k: string) => (t as Record<string, string>)[k] ?? k;
 const COLOR: Record<Severity, string> = { ok: "var(--c-success)", minor: "var(--c-gold-deep)", major: "var(--c-warning)", critical: "var(--c-danger)" };
 const TEXT: Record<Severity, string> = { ok: "text-success", minor: "text-ink", major: "text-warning", critical: "text-danger" };
@@ -49,10 +49,11 @@ function SeverityDonut({ t, counts }: { t: Dict; counts: Record<Severity, number
 }
 
 /** แดชบอร์ดรายงานตรวจ: คะแนน · สัดส่วนข้อพบ · รายหัวข้อ · ค่าซ่อมโดยประมาณ · ข้อสำคัญพร้อมรูป · ปุ่มขอใบเสนอราคาซ่อม */
-export function ReportDashboard({ t, lang, findings, report, photos, sectionLabel, repairHref }: {
+export function ReportDashboard({ t, lang, findings, report, photos, sectionLabel, repairHref, recheck, printHref }: {
   t: Dict; lang: "th" | "en"; findings: Finding[]; report: { summary: string; score: number; repair_min: number; repair_max: number };
-  photos: Map<string, SignedMedia[]>; sectionLabel: (s: string) => string; repairHref: string | null;
+  photos: Map<string, SignedMedia[]>; sectionLabel: (s: string) => string; repairHref: string | null; recheck?: boolean; printHref?: string | null;
 }) {
+  const rc = recheckProgress(findings);
   const counts = severityCounts(findings);
   const stats = sectionStats(findings);
   const important = findings.filter((f) => f.severity === "critical" || f.severity === "major");
@@ -73,6 +74,13 @@ export function ReportDashboard({ t, lang, findings, report, photos, sectionLabe
         </div>
       </div>
 
+      {recheck && rc.total > 0 && (rc.fixed + rc.notFixed > 0) && (
+        <div className="rounded-xl border border-line p-3" data-testid="rep-recheck" data-fixed={rc.fixed} data-total={rc.total}>
+          <p className="text-sm font-semibold">{fmt(t.s12_rc_progress, { fixed: rc.fixed, total: rc.total })}</p>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line" aria-hidden><div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((rc.fixed / rc.total) * 100)}%` }} /></div>
+          {rc.pending > 0 && <p className="mt-1 text-xs text-muted">{fmt(t.s12_rc_pending, { n: rc.pending })}</p>}
+        </div>
+      )}
       <div className="grid gap-5 md:grid-cols-2">
         <SeverityDonut t={t} counts={counts} />
         <figure data-testid="rep-sections">
@@ -114,6 +122,7 @@ export function ReportDashboard({ t, lang, findings, report, photos, sectionLabe
           <Link href={repairHref} className="btn btn-primary mt-3 min-h-11" data-testid="rep-cta-link">{t.s12_rep_cta}</Link>
         </div>
       )}
+      {printHref && <p><Link href={printHref} className="btn btn-outline min-h-11" data-testid="rep-print-link">{t.s12_rep_print}</Link></p>}
       <p className="text-xs text-muted">{t.s12_rep_disclaimer}</p>
     </div>
   );
@@ -130,6 +139,7 @@ function FindingCard({ t, lang, f, photos, sectionLabel, compact }: { t: Dict; l
       </div>
       {!compact && <p className="text-xs text-muted">{sectionLabel(f.section)}</p>}
       {f.detail && <p className="mt-1 whitespace-pre-line">{f.detail}</p>}
+      {f.fix_status && <p className="mt-1 text-xs font-semibold" data-testid="rep-fix" data-fix={f.fix_status}>{f.fix_status === "fixed" ? "✔ " : "✗ "}{T(t, `s12_fix_${f.fix_status}`)}{f.fix_note ? ` — ${f.fix_note}` : ""}</p>}
       {cost && <p className="mt-1 text-xs">{t.s12_rep_cost_item}: <b>{cost}</b></p>}
       {photos.length > 0 && (
         <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5" data-testid="svc-photos">

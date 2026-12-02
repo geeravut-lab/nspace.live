@@ -4,7 +4,8 @@ import { getT } from "@/lib/i18n/server";
 import { featureEnabled } from "@/lib/flags/server";
 import { fmt } from "@/lib/i18n/dict";
 import { PageHeader } from "@/components/PageHeader";
-import { loadTypes, typeDesc, typeName } from "@/lib/services/server";
+import { getUser } from "@/lib/auth/server";
+import { loadTypes, typeDesc, typeName, visibleTypes } from "@/lib/services/server";
 import { notFound } from "next/navigation";
 import { isRequestable, isVisitFlow } from "@/lib/services/rules";
 
@@ -15,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ServicesPage() {
   if (!(await featureEnabled("services"))) notFound();
-  const [{ t, ui }, types] = await Promise.all([getT(), loadTypes()]);
+  const [{ t, ui }, user, all] = await Promise.all([getT(), getUser(), loadTypes()]);
+  const types = await visibleTypes(all, user?.id ?? null);
   const groups = [1, 2, 3, 4, 5, 6].map((g) => ({ g, items: types.filter((x) => x.group_no === g) }));
   const flowLabel = (f: string) => (t as Record<string, string>)[`s12_flow_${f}`] ?? f;
   return (
@@ -31,7 +33,7 @@ export default async function ServicesPage() {
             {items.map((x) => {
               const body = (
                 <>
-                  <div className="flex items-start justify-between gap-2"><span className="text-xs text-muted">{x.num}</span>{isRequestable(x) ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">{t.s12_open}</span> : <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t.s12_coming_soon}</span>}</div>
+                  <div className="flex items-start justify-between gap-2"><span className="text-xs text-muted">{x.num}{x.audience === "pilot" ? <> · <b className="text-gold-ink" data-testid="svc-pilot-badge">{t.s12_pilot_badge}</b></> : null}</span>{isRequestable(x) ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">{t.s12_open}</span> : <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t.s12_coming_soon}</span>}</div>
                   <p className="mt-1 font-semibold">{typeName(x, ui)}</p>
                   {typeDesc(x, ui) && <p className="mt-1 line-clamp-3 text-sm text-muted">{typeDesc(x, ui)}</p>}
                   <p className="mt-2 text-xs text-muted">{flowLabel(x.flow)}{isRequestable(x) && isVisitFlow(x.flow) && x.base_price ? <> · <b className="text-ink" data-testid="svc-card-price">{x.price_mode === "per_sqm" ? fmt(t.s12_price_per_sqm_short, { rate: `฿${x.base_price.toLocaleString("en-US")}` }) : `฿${x.base_price.toLocaleString("en-US")}`}</b></> : null}</p>

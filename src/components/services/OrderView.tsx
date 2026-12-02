@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Dict } from "@/lib/i18n/dict";
 import { fmt } from "@/lib/i18n/dict";
 import { PROVINCES } from "@/lib/geo/provinces";
-import { canLog, contactsHidden, hasReport, isFinal, isVisitFlow, parseChecklist, reportCoverage, STEPPER, stepIndex, VISIT_STEPPER, visitStepIndex } from "@/lib/services/rules";
+import { canLog, contactsHidden, hasReport, isFinal, isVisitFlow, needsSummary, usesFiles, parseChecklist, reportCoverage, STEPPER, stepIndex, VISIT_STEPPER, visitStepIndex } from "@/lib/services/rules";
 import { buildContractBody, buildVisitContractBody } from "@/lib/services/contract";
 import type { Bundle } from "@/lib/services/bundle";
 import { typeName, type OrderRow, type SignedMedia, type Viewer } from "@/lib/services/server";
@@ -11,7 +11,8 @@ import { CommentForm } from "./CommentForm";
 import { PhotoUploader } from "./PhotoUploader";
 import { CancelOrder, ChangeDecision, DisputeForm, InspectionChecklist, QuoteDecision, ReviewForm, SignOff, WarrantyForm } from "./CustomerPanels";
 import { ReportDashboard } from "./ReportDashboard";
-import { ConfirmDelivery, DeliverVisit, FindingForm, FindingTools, VisitAccept, VisitBooking } from "./VisitPanels";
+import { DeliverableDelete } from "./VisitPanels";
+import { DeliverablesPanel, RecheckRow, RequestRecheck, ConfirmDelivery, DeliverVisit, FindingForm, FindingTools, VisitAccept, VisitBooking } from "./VisitPanels";
 import { ChangeForm, CancelChange, ClaimResolve, DefectFix, LogForm, QuoteForm, ReadyButton, ResubmitButton, StartWork, SurveyForm } from "./ProviderPanels";
 
 const baht = (n: number, lang: "th" | "en") => `฿${Number(n).toLocaleString(lang === "th" ? "th-TH" : "en-US", { maximumFractionDigits: 2 })}`;
@@ -117,6 +118,8 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName,
 
   const visit = !!b.type && isVisitFlow(b.type.flow);
   const withReport = !!b.type && hasReport(b.type);
+  const withFiles = !!b.type && usesFiles(b.type);
+  const summaryNeeded = !!b.type && needsSummary(b.type);
   const tplRows = b.type ? parseChecklist(b.type.checklist) : [];
   const secLabel = (sec: string) => { const r = tplRows.find((x) => x.th === sec); return r ? (ui === "th" ? r.th : r.en) : sec; };
   const vKey = `s12_vnext_${viewer}_${order.status}`;
@@ -150,6 +153,8 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName,
           {order.survey_at && <Fact k={t.s12_f_survey} v={dt(order.survey_at, lang)} />}
           {order.start_date && <Fact k={t.s12_f_period} v={`${day(order.start_date, lang)} → ${day(order.end_date, lang)}`} />}
           {total > 0 && <Fact k={t.s12_f_total} v={`${baht(total, lang)} · ${t.s12_paid}: ${baht(paid, lang)}`} testId="svc-total" />}
+          {order.options?.length > 0 && <Fact k={t.s12_f_options} v={order.options.map((o) => (lang === "en" ? o.en : o.th)).join(" · ")} testId="svc-options" />}
+          {order.units != null && <Fact k={t.s12_f_units} v={String(order.units)} />}
           {order.warranty_until && <Fact k={t.s12_f_warranty_until} v={day(order.warranty_until, lang)} />}
           {order.desired_date && stepIdx < 3 && <Fact k={t.s12_f_desired} v={day(order.desired_date, lang)} />}
         </dl>
@@ -303,16 +308,42 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName,
           <FindingForm t={t} orderId={order.id} sections={tplRows.map((r) => ({ value: r.th, label: ui === "th" ? r.th : r.en }))} />
         </Section>
       )}
+      {withFiles && ((viewer === "provider" && order.status === "in_progress") || b.deliverables.length > 0) && (
+        <Section id="svc-deliverables" title={t.s12_dlv_title} testId="svc-deliverables-section">
+          <ul className="space-y-2" data-testid="svc-deliverables">
+            {b.deliverables.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm" data-testid="svc-deliverable" data-kind={d.kind}>
+                {d.kind === "file" && d.mime?.startsWith("image/") ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={d.url ?? ""} alt={d.label ?? ""} loading="lazy" className="size-16 rounded-lg border border-line object-cover" /> : <span className="grid size-10 place-items-center rounded-lg bg-surface-2" aria-hidden>{d.kind === "link" ? "🔗" : "📄"}</span>}
+                <span className="min-w-0 flex-1"><a href={d.url ?? "#"} target="_blank" rel="noreferrer noopener" className="font-medium text-primary underline">{d.label || (d.kind === "link" ? t.s12_dlv_link : t.s12_dlv_file)}</a>{d.size != null && <span className="ml-2 text-xs text-muted">{(d.size / 1048576).toFixed(1)} MB</span>}</span>
+                {viewer === "provider" && order.status === "in_progress" && <DeliverableDelete t={t} id={d.id} />}
+              </li>
+            ))}
+            {b.deliverables.length === 0 && <li className="text-sm text-muted">{t.s12_dlv_none}</li>}
+          </ul>
+          {viewer === "provider" && order.status === "in_progress" && <div className="mt-4"><DeliverablesPanel t={t} orderId={order.id} /></div>}
+        </Section>
+      )}
       {viewer === "provider" && order.status === "in_progress" && (
         <Section id="svc-ready" title={visit ? t.s12_visit_deliver_title : t.s12_ready_title} testId="svc-ready-section">
           {visit
-            ? <DeliverVisit t={t} orderId={order.id} ready={order.progress >= 100 && b.phases.length > 0 && b.phases.every((p) => p.status === "done")} needsReport={withReport} missing={reportCoverage(tplRows.map((r) => r.th), b.findings).map(secLabel)} />
+            ? <DeliverVisit t={t} orderId={order.id} ready={order.progress >= 100 && b.phases.length > 0 && b.phases.every((p) => p.status === "done")} needsReport={summaryNeeded} missing={withReport ? reportCoverage(tplRows.map((r) => r.th), b.findings).map(secLabel) : []} fileCount={withFiles ? b.deliverables.length : null} />
             : <ReadyButton t={t} orderId={order.id} ready={order.progress >= 100 && b.phases.length > 0 && b.phases.every((p) => p.status === "done")} />}
         </Section>
       )}
-      {withReport && b.report && (
+      {(withReport || withFiles) && b.report && (
         <Section id="svc-report" title={t.s12_rep_title} testId="svc-report-section" tone="gold">
-          <ReportDashboard t={t} lang={lang} findings={b.findings} report={b.report} photos={b.photosByRef} sectionLabel={secLabel} repairHref={viewer === "customer" ? repairHref : null} />
+          {b.report.score != null
+            ? <ReportDashboard t={t} lang={lang} findings={b.findings} report={{ ...b.report, score: b.report.score }} photos={b.photosByRef} sectionLabel={secLabel} repairHref={viewer === "customer" ? repairHref : null} recheck={!!b.type?.recheck} printHref={`/my-services/${order.id}/print`} />
+            : <p className="whitespace-pre-line text-sm" data-testid="rep-summary">{b.report.summary}</p>}
+        </Section>
+      )}
+      {!!b.type?.recheck && order.status === "warranty" && viewer === "customer" && (
+        <Section id="svc-recheck" title={t.s12_rc_title} testId="svc-recheck-section"><RequestRecheck t={t} orderId={order.id} /></Section>
+      )}
+      {!!b.type?.recheck && order.status === "warranty" && viewer === "provider" && (
+        <Section id="svc-recheck" title={t.s12_rc_title} testId="svc-recheck-section">
+          <p className="mb-3 text-sm text-muted">{t.s12_rc_provider_hint}</p>
+          <ul className="space-y-3">{b.findings.filter((f) => f.severity !== "ok").map((f) => <RecheckRow key={f.id} t={t} orderId={order.id} f={f} photos={(b.photosByRef.get(f.id) ?? []).filter((m) => m.stage === "after").map((m) => ({ id: m.id, url: m.url }))} />)}</ul>
         </Section>
       )}
       {visit && viewer === "customer" && order.status === "ready_for_inspection" && (

@@ -141,12 +141,12 @@ test("admin catalogue: switch a service on/off, template totals must be 100%; in
   const sb = adminClient();
   const admin = await createTempUser({ admin: true, roles: ["customer"] });
   const cust = await createTempUser({ admin: false, roles: ["customer"] });
-  const orig = (await sb.from("service_types").select("active, price_mode, base_price").eq("code", "inspect_property").single()).data!;
+  const orig = (await sb.from("service_types").select("active, price_mode, base_price, audience").eq("code", "land_survey").single()).data!;
   const before = orig.active as boolean;
   try {
     const ap = await sess(browser, admin);
     await ap.goto("/admin/services/catalog");
-    const row = ap.locator('[data-testid="svc-type-row"][data-code="inspect_property"]');
+    const row = ap.locator('[data-testid="svc-type-row"][data-code="land_survey"]');
     await row.locator("summary").click();
     await row.getByTestId("svc-type-deposit_pct").fill("90");
     await expect(row.getByTestId("svc-type-save")).toBeDisabled();             // 90+40+20+10 ≠ 100
@@ -155,30 +155,22 @@ test("admin catalogue: switch a service on/off, template totals must be 100%; in
     await row.getByTestId("svc-type-active").check();
     await row.getByTestId("svc-type-save").click();
     await expect(row.getByTestId("svc-err")).toBeVisible();
-    expect((await sb.from("service_types").select("active").eq("code", "inspect_property").single()).data?.active).toBe(before);
-    // บริการส่งต่อพันธมิตร (referral) ยังเปิดไม่ได้เลย
-    const ref = ap.locator('[data-testid="svc-type-row"][data-code="loan_referral"]');
-    await ref.locator("summary").click();
-    await ref.getByTestId("svc-type-active").check();
-    await ref.getByTestId("svc-type-save").click();
-    await expect(ref.getByTestId("svc-err")).toBeVisible();
-    expect((await sb.from("service_types").select("active").eq("code", "loan_referral").single()).data?.active).toBe(false);
+    expect((await sb.from("service_types").select("active").eq("code", "land_survey").single()).data?.active).toBe(before);
     // ตั้งราคาตายตัวแล้วเปิดได้ → ลูกค้าเห็นราคาและขอได้
     await row.getByTestId("svc-type-mode").selectOption("fixed");
     await row.getByTestId("svc-type-price").fill("4200");
     await row.getByTestId("svc-type-save").click();
-    await expect.poll(async () => (await sb.from("service_types").select("active, base_price").eq("code", "inspect_property").single()).data?.active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await sb.from("service_types").select("active, base_price").eq("code", "land_survey").single()).data?.active, { timeout: 60_000 }).toBe(true);
     const cp = await sess(browser, cust);
-    await cp.goto("/services/inspect_property");
+    await cp.goto("/services/land_survey");
     await expect(cp.getByTestId("svc-req-total")).toContainText("4,200");
     // ปิดกลับ → ขอไม่ได้อีก
-    await sb.from("service_types").update({ active: false }).eq("code", "inspect_property");
-    await cp.goto("/services/inspect_property");
+    await sb.from("service_types").update({ active: false }).eq("code", "land_survey");
+    await cp.goto("/services/land_survey");
     await expect(cp.getByTestId("svc-soon")).toBeVisible();
     expect((await sb.from("service_orders").select("id", { count: "exact", head: true }).eq("customer_id", cust.id)).count).toBe(0);
   } finally {
-    await sb.from("service_types").update({ active: before, price_mode: orig.price_mode, base_price: orig.base_price }).eq("code", "inspect_property");
-    await sb.from("service_types").update({ active: false }).eq("code", "loan_referral");
+    await sb.from("service_types").update({ active: before, price_mode: orig.price_mode, base_price: orig.base_price, audience: orig.audience }).eq("code", "land_survey");
     for (const u of [cust, admin]) await u.cleanup();
   }
 });

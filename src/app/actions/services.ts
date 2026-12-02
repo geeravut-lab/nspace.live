@@ -9,8 +9,8 @@ import { getT } from "@/lib/i18n/server";
 import { notifyUser } from "@/lib/notify/server";
 import { trackEvent } from "@/lib/analytics/server";
 import { buildContractBody } from "@/lib/services/contract";
-import { contactsHidden, endDateOf, inspectionOutcome, isVisitFlow, visitPrice, maskContacts, MAX_REWORK_ROUNDS, parsePhases, parseRatings, platformFee, schedulePhases, type Split } from "@/lib/services/rules";
-import { createMilestones, createPayout, dueMilestone, getType, settleAfterAccept, needOrder, notifyStaff, providerUser, recomputeProviderRating, sha256, todayBkk, transition, typeName } from "@/lib/services/server";
+import { parseOptions, contactsHidden, endDateOf, inspectionOutcome, isVisitFlow, visitPrice, maskContacts, MAX_REWORK_ROUNDS, parsePhases, parseRatings, platformFee, schedulePhases, type Split } from "@/lib/services/rules";
+import { canUseType, createMilestones, createPayout, dueMilestone, getType, settleAfterAccept, needOrder, notifyStaff, providerUser, recomputeProviderRating, sha256, todayBkk, transition, typeName } from "@/lib/services/server";
 
 const revalidate = (id: string) => { revalidatePath(`/my-services/${id}`); revalidatePath(`/provider/${id}`); revalidatePath("/my-services"); revalidatePath("/provider"); revalidatePath("/admin/services"); };
 const money = (n: number) => Math.round(n * 100) / 100;
@@ -21,13 +21,13 @@ const optNum = (v: unknown, max: number): number | null => {
 };
 
 // ───────────────────────── ลูกค้า: ขอบริการ ─────────────────────────
-export type NewOrderInput = { code: string; title: string; description?: string; address?: string; province?: string; areaSqm?: string; budgetMin?: string; budgetMax?: string; desiredDate?: string; listingId?: string };
+export type NewOrderInput = { code: string; title: string; description?: string; address?: string; province?: string; areaSqm?: string; budgetMin?: string; budgetMax?: string; desiredDate?: string; listingId?: string; units?: string; optionCodes?: string[] };
 export async function createServiceOrderAction(input: NewOrderInput): Promise<Result<{ id: string }>> {
   try {
     const user = await needUser();
     if (!(await featureEnabled("services"))) return { ok: false, code: "err_svc_off" };
     const type = await getType(String(input.code));
-    if (!type || !type.active || !(type.flow === "project" || isVisitFlow(type.flow))) return { ok: false, code: "err_svc_unavailable" };
+    if (!type || !type.active || !(type.flow === "project" || isVisitFlow(type.flow)) || !(await canUseType(type, user.id))) return { ok: false, code: "err_svc_unavailable" };
     const title = cleanText(input.title, 140);
     const description = input.description ? cleanText(input.description, 2000) : null;
     const address = input.address ? cleanText(input.address, 240) : null;
@@ -38,10 +38,15 @@ export async function createServiceOrderAction(input: NewOrderInput): Promise<Re
     const desired = input.desiredDate && /^\d{4}-\d{2}-\d{2}$/.test(input.desiredDate) && input.desiredDate >= todayBkk() ? input.desiredDate : null;
     if (input.desiredDate && !desired) return { ok: false, code: "err_svc_date" };
     // บริการนัดเข้าทำ: ราคาตายตัวตั้งแต่ตอนขอ (ราคา/พื้นที่) — ไม่มีราคา = ยังไม่เปิดให้ขอ
-    let fixedTotal: number | null = null;
+    let fixedTotal: number | null = null, chosenUnits: number | null = null, chosenOptions: ReturnType<typeof parseOptions> = [];
     if (isVisitFlow(type.flow)) {
-      fixedTotal = visitPrice(type, area);
-      if (fixedTotal == null) return { ok: false, code: type.price_mode === "per_sqm" && type.base_price ? "err_svc_need_area" : "err_svc_unavailable" };
+      const units = optNum(input.units, 999_999);
+      if (Number.isNaN(units)) return { ok: false, code: "err_svc_numbers" };
+      const optionCodes = [...new Set((input.optionCodes ?? []).map(String))].slice(0, 12);
+      fixedTotal = visitPrice(type, area, { units, optionCodes });
+      if (fixedTotal == null) return { ok: false, code: type.price_mode === "per_sqm" && type.base_price ? "err_svc_need_area" : type.price_mode === "per_unit" && type.base_price ? "err_svc_need_units" : "err_svc_unavailable" };
+      chosenUnits = type.price_mode === "per_unit" ? units : null;
+      chosenOptions = parseOptions(type.options).filter((o) => optionCodes.includes(o.code));
     }
     const admin = supabaseAdmin();
     let listingId: string | null = null;
@@ -52,7 +57,7 @@ export async function createServiceOrderAction(input: NewOrderInput): Promise<Re
     }
     const { count } = await admin.from("service_orders").select("id", { count: "exact", head: true }).eq("customer_id", user.id).in("status", ["requested", "matched", "survey", "quoted"]);
     if ((count ?? 0) >= 10) return { ok: false, code: "err_svc_too_many" };
-    const ins = await admin.from("service_orders").insert({ customer_id: user.id, service_code: type.code, listing_id: listingId, title, description, address, province, area_sqm: area, budget_min: bmin, budget_max: bmax, desired_date: desired, total_thb: fixedTotal }).select("id");
+    const ins = await admin.from("service_orders").insert({ customer_id: user.id, service_code: type.code, listing_id: listingId, title, description, address, province, area_sqm: area, budget_min: bmin, budget_max: bmax, desired_date: desired, total_thb: fixedTotal, units: chosenUnits, options: chosenOptions }).select("id");
     if (ins.error || ins.data?.length !== 1) throw ins.error ?? new Error("order_failed");
     const id = ins.data[0].id as string;
     await notifyStaff("svc_new_request", `/admin/services/${id}`, `svcnew:${id}`, { title });

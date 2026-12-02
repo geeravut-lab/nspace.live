@@ -26,7 +26,7 @@ describe("visit flows", () => {
     expect(isRequestable({ active: true, flow: "report", base_price: null })).toBe(false);
     expect(isRequestable({ active: true, flow: "report", base_price: 3000 })).toBe(true);
     expect(isRequestable({ active: false, flow: "once", base_price: 3000 })).toBe(false);
-    expect(isRequestable({ active: true, flow: "referral", base_price: 3000 })).toBe(false);
+    expect(isRequestable({ active: true, flow: "referral", base_price: null })).toBe(true);   // ส่งต่อพันธมิตร: เปิดได้เมื่อมีพันธมิตร (ตรวจตอนเปิด)
   });
   it("plans sum to 100% for every flow and visit count", () => {
     for (const flow of ["report", "once", "recurring"]) for (const visits of [1, 2, 3, 4, 7, 52]) {
@@ -143,5 +143,60 @@ describe("business report", () => {
     const r = rep([], { payouts: [{ status: "pending", gross_thb: 100, fee_thb: 10, net_thb: 90, provider_id: "p1" }, { status: "paid", gross_thb: 200, fee_thb: 20, net_thb: 180, provider_id: "p1" }] });
     expect(r.payouts).toEqual({ pendingN: 1, pendingNet: 90, paidN: 1, paidNet: 180 });
     expect([r.gmv, r.daysToAccept, r.onTimeRate, r.logRate, r.disputeRate]).toEqual([0, null, null, null, null]);
+  });
+});
+
+import { needsSummary, parseOptions, recheckProgress, usesFiles } from "@/lib/services/rules";
+import { deliverableLinkOk, sniffDeliverable } from "@/lib/services/deliverables";
+
+describe("12-F: add-ons, per-unit price, delivery modes, re-check, file checks", () => {
+  const opts = [{ code: "termite", th: "ปลวก", en: "Termite", price: 1500 }, { code: "thermal", th: "ความร้อน", en: "Thermal", price: 2500 }];
+  it("parses add-ons strictly (duplicates, bad codes, non-positive prices dropped)", () => {
+    expect(parseOptions([...opts, { code: "termite", th: "ซ้ำ", en: "dup", price: 1 }, { code: "Bad Code", th: "x", en: "x", price: 5 }, { code: "free", th: "ฟรี", en: "free", price: 0 }, null])).toEqual(opts);
+    expect(parseOptions("nope")).toEqual([]);
+    expect(parseOptions(Array.from({ length: 30 }, (_, i) => ({ code: `o${i}`, th: "a", en: "a", price: 1 })))).toHaveLength(12);
+  });
+  it("prices fixed / per-sqm / per-unit plus chosen add-ons; unknown add-on refuses", () => {
+    expect(visitPrice({ price_mode: "fixed", base_price: 6500, options: opts }, null, { optionCodes: ["termite", "thermal"] })).toBe(10500);
+    expect(visitPrice({ price_mode: "fixed", base_price: 6500, options: opts }, null, { optionCodes: ["termite", "termite"] })).toBe(8000);   // เลือกซ้ำนับครั้งเดียว
+    expect(visitPrice({ price_mode: "per_sqm", base_price: 45, options: opts }, 100)).toBe(4500);
+    expect(visitPrice({ price_mode: "per_unit", base_price: 300, options: [] }, null, { units: 3 })).toBe(900);
+    expect(visitPrice({ price_mode: "per_unit", base_price: 300, options: [] }, null, {})).toBeNull();
+    expect(visitPrice({ price_mode: "per_unit", base_price: 300, options: [] }, null, { units: 0 })).toBeNull();
+    expect(visitPrice({ price_mode: "fixed", base_price: 6500, options: opts }, null, { optionCodes: ["ghost"] })).toBeNull();
+  });
+  it("delivery modes: findings / files / both", () => {
+    const rep = { flow: "report", checklist: [{ th: "ก", en: "a" }] };
+    expect(hasReport({ ...rep, report_mode: "findings" })).toBe(true);
+    expect(hasReport({ ...rep, report_mode: "files" })).toBe(false);
+    expect(hasReport({ ...rep, report_mode: "both" })).toBe(true);
+    expect(usesFiles({ flow: "report", report_mode: "files" })).toBe(true);
+    expect(usesFiles({ flow: "report", report_mode: "findings" })).toBe(false);
+    expect(usesFiles({ flow: "project", report_mode: "files" })).toBe(false);
+    expect(needsSummary({ flow: "report", checklist: [], report_mode: "files" })).toBe(true);
+    expect(needsSummary({ flow: "once", checklist: [], report_mode: "findings" })).toBe(false);
+  });
+  it("re-check progress counts only non-ok findings", () => {
+    const fs = [{ severity: "ok" }, { severity: "major", fix_status: "fixed" }, { severity: "minor", fix_status: "not_fixed" }, { severity: "critical", fix_status: null }];
+    expect(recheckProgress(fs)).toEqual({ fixed: 1, notFixed: 1, pending: 1, total: 3 });
+    expect(recheckProgress([])).toEqual({ fixed: 0, notFixed: 0, pending: 0, total: 0 });
+  });
+  it("delivered files: trusts bytes, not names; links must be https on allowed hosts", () => {
+    const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(40)]);
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]);
+    const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(40)]);
+    expect(sniffDeliverable(pdf, "pdf")).toBe("application/pdf");
+    expect(sniffDeliverable(pdf, "jpg")).toBeNull();                      // นามสกุลไม่ตรงเนื้อไฟล์
+    expect(sniffDeliverable(jpg, "jpeg")).toBe("image/jpeg");
+    expect(sniffDeliverable(zip, "docx")).toContain("wordprocessingml");
+    expect(sniffDeliverable(zip, "exe")).toBeNull();
+    expect(sniffDeliverable(Buffer.from("plain text file contents"), "pdf")).toBeNull();
+    expect(deliverableLinkOk("https://youtu.be/abc123")).toBe("https://youtu.be/abc123");
+    expect(deliverableLinkOk("https://my.matterport.com/show/?m=x")).toContain("matterport");
+    expect(deliverableLinkOk("http://youtube.com/watch?v=1")).toBeNull();
+    expect(deliverableLinkOk("https://evil.example.com/a.pdf")).toBeNull();
+    expect(deliverableLinkOk("https://youtube.com.evil.com/x")).toBeNull();   // โดเมนปลอมที่ขึ้นต้นเหมือนกัน
+    expect(deliverableLinkOk("https://user:pw@youtube.com/x")).toBeNull();
+    expect(deliverableLinkOk("javascript:alert(1)")).toBeNull();
   });
 });

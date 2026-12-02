@@ -9,6 +9,21 @@ const { data } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
 const users = data.users.filter((u) => (u.email ?? "").endsWith(`@${DOMAIN}`));
 const ids = users.map((u) => u.id);
 if (ids.length) {
+  // บริการ (12-F): ใบงาน/ผู้ให้บริการ/รายการจ่าย/ส่งต่อพันธมิตรของผู้ใช้เดโม
+  const idl = ids.join(",");
+  const { data: provs } = await sb.from("service_providers").select("id").in("owner_user", ids);
+  const pids = (provs ?? []).map((p) => p.id);
+  const { data: os } = await sb.from("service_orders").select("id").or(`customer_id.in.(${idl})${pids.length ? `,provider_id.in.(${pids.join(",")})` : ""}`);
+  const oids = (os ?? []).map((o) => o.id);
+  for (const id of oids) for (const b of ["service-media", "service-deliverables"]) { const { data: f } = await sb.storage.from(b).list(id); if (f?.length) await sb.storage.from(b).remove(f.map((x) => `${id}/${x.name}`)); }
+  if (oids.length) { await sb.from("service_payouts").delete().in("order_id", oids); await sb.from("service_orders").delete().in("id", oids); }
+  for (const p of pids) { const { data: f } = await sb.storage.from("provider-docs").list(p); if (f?.length) await sb.storage.from("provider-docs").remove(f.map((x) => `${p}/${x.name}`)); }
+  if (pids.length) await sb.from("service_providers").delete().in("id", pids);
+  await sb.from("service_referrals").delete().in("user_id", ids);
+  await sb.from("referral_partners").delete().eq("is_demo", true);
+  await sb.from("service_pilot_users").delete().in("user_id", ids);
+  // คืนแค็ตตาล็อกที่ตั้งเป็นราคา/โหมดทดลองตัวอย่าง
+  await sb.from("service_types").update({ audience: "public", active: false, price_mode: "quote", base_price: null, options: [], warranty_days: 90 }).in("code", ["inspect_property", "inspect_handover", "move_in_clean", "loan_referral", "insurance_referral"]);
   await sb.from("contracts").delete().or(`owner_id.in.(${ids.join(",")}),tenant_id.in.(${ids.join(",")})`);
   await sb.from("consultations").delete().or(`expert_id.in.(${ids.join(",")}),client_id.in.(${ids.join(",")})`);
   const { data: ls } = await sb.from("listings").select("id").in("owner_id", ids);

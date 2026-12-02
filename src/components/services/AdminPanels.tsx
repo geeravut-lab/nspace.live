@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Dict } from "@/lib/i18n/dict";
-import { coordinatorDecisionAction, markPayoutPaidAction, matchOrderAction, resolveDisputeAction, reviewCredentialAction, reviewProviderAction, saveServiceTypeAction, staffCancelOrderAction, type TypePatch } from "@/app/actions/admin-services";
+import { addPilotUserAction, removePilotUserAction, coordinatorDecisionAction, markPayoutPaidAction, matchOrderAction, resolveDisputeAction, reviewCredentialAction, reviewProviderAction, saveServiceTypeAction, staffCancelOrderAction, type TypePatch } from "@/app/actions/admin-services";
 import { Btn, Err, Field, useAct } from "./ui";
 
 export function MatchForm({ t, orderId, providers, current }: { t: Dict; orderId: string; providers: { id: string; name: string; rating: number; fit: boolean }[]; current: string | null }) {
@@ -97,7 +97,7 @@ export function StaffCancel({ t, orderId }: { t: Dict; orderId: string }) {
 export type TypeRow = TypePatch & { code: string; num: string; flow: string; wave: number };
 export function TypeEditor({ t, row }: { t: Dict; row: TypeRow }) {
   const { busy, err, run } = useAct(t);
-  const [f, setF] = useState({ ...row, base_price: row.base_price == null ? "" : String(row.base_price), name_zh: row.name_zh ?? "", desc_th: row.desc_th ?? "", desc_en: row.desc_en ?? "" });
+  const [f, setF] = useState({ ...row, unit_th: row.unit_th ?? "", unit_en: row.unit_en ?? "", optionsText: (Array.isArray(row.options) ? (row.options as { code: string; th: string; en: string; price: number }[]) : []).map((o) => `${o.code} | ${o.th} | ${o.en} | ${o.price}`).join("\n"), base_price: row.base_price == null ? "" : String(row.base_price), name_zh: row.name_zh ?? "", desc_th: row.desc_th ?? "", desc_en: row.desc_en ?? "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((p) => ({ ...p, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value }));
   const n = (k: keyof typeof f) => Number(f[k]);
   const sum = n("deposit_pct") + n("progress_pct") + n("handover_pct") + n("retention_pct");
@@ -113,11 +113,16 @@ export function TypeEditor({ t, row }: { t: Dict; row: TypeRow }) {
         <Field label="TH"><input className="field" value={f.name_th} onChange={set("name_th")} maxLength={160} data-testid="svc-type-th" /></Field>
         <Field label="EN"><input className="field" value={f.name_en} onChange={set("name_en")} maxLength={160} /></Field>
         <Field label="中文"><input className="field" value={f.name_zh} onChange={set("name_zh")} maxLength={160} /></Field>
-        <Field label={t.s12_type_price_mode}><select className="field" value={f.price_mode} onChange={set("price_mode")} data-testid="svc-type-mode"><option value="quote">{t.s12_price_quote}</option><option value="fixed">{t.s12_price_fixed}</option><option value="per_sqm">{t.s12_price_sqm}</option></select></Field>
+        <Field label={t.s12_type_price_mode}><select className="field" value={f.price_mode} onChange={set("price_mode")} data-testid="svc-type-mode"><option value="quote">{t.s12_price_quote}</option><option value="fixed">{t.s12_price_fixed}</option><option value="per_sqm">{t.s12_price_sqm}</option><option value="per_unit">{t.s12_price_unit}</option></select></Field>
         <Field label={t.s12_type_base_price}><input className="field" inputMode="decimal" value={f.base_price} onChange={set("base_price")} data-testid="svc-type-price" /></Field>
         <Field label={t.s12_type_fee}><input className="field" inputMode="decimal" value={f.fee_pct} onChange={set("fee_pct")} data-testid="svc-type-fee" /></Field>
         <Field label={t.s12_type_warranty}><input className="field" inputMode="numeric" value={f.warranty_days} onChange={set("warranty_days")} data-testid="svc-type-warranty" /></Field>
         <Field label={t.s12_type_photos}><input className="field" inputMode="numeric" value={f.min_photos} onChange={set("min_photos")} data-testid="svc-type-photos" /></Field>
+        <Field label={t.s12_type_audience}><select className="field" value={f.audience} onChange={set("audience")} data-testid="svc-type-audience"><option value="public">{t.s12_aud_public}</option><option value="pilot">{t.s12_aud_pilot}</option></select></Field>
+        {f.flow !== "project" && f.flow !== "referral" && <Field label={t.s12_type_report_mode}><select className="field" value={f.report_mode} onChange={set("report_mode")} data-testid="svc-type-report-mode"><option value="findings">{t.s12_rm_findings}</option><option value="files">{t.s12_rm_files}</option><option value="both">{t.s12_rm_both}</option></select></Field>}
+        {f.price_mode === "per_unit" && <><Field label={`${t.s12_type_unit} TH`}><input className="field" value={f.unit_th} onChange={set("unit_th")} maxLength={30} data-testid="svc-type-unit-th" /></Field><Field label={`${t.s12_type_unit} EN`}><input className="field" value={f.unit_en} onChange={set("unit_en")} maxLength={30} /></Field></>}
+        {f.flow === "report" && <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={f.recheck} onChange={set("recheck")} className="size-5 accent-[var(--color-primary)]" data-testid="svc-type-recheck" />{t.s12_type_recheck}</label>}
+        {f.flow !== "project" && f.flow !== "referral" && <div className="sm:col-span-2"><Field label={t.s12_type_options} hint={t.s12_type_options_hint}><textarea className="field min-h-20 font-mono text-xs" value={f.optionsText} onChange={set("optionsText")} data-testid="svc-type-options" /></Field></div>}
         {f.flow === "recurring" && <><Field label={t.s12_type_visits}><input className="field" inputMode="numeric" value={f.visits} onChange={set("visits")} data-testid="svc-type-visits" /></Field><Field label={t.s12_type_visit_every}><input className="field" inputMode="numeric" value={f.visit_every_days} onChange={set("visit_every_days")} data-testid="svc-type-visit-every" /></Field></>}
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={f.requires_license} onChange={set("requires_license")} className="size-5 accent-[var(--color-primary)]" />{t.s12_type_license}</label>
         {(["deposit_pct", "progress_pct", "handover_pct", "retention_pct"] as const).map((k) => <Field key={k} label={(t as Record<string, string>)[`s12_type_${k}`]}><input className="field" inputMode="decimal" value={f[k]} onChange={set(k)} data-testid={`svc-type-${k}`} /></Field>)}
@@ -125,7 +130,7 @@ export function TypeEditor({ t, row }: { t: Dict; row: TypeRow }) {
         <Field label={`${t.s12_type_desc} TH`}><textarea className="field min-h-16" value={f.desc_th} onChange={set("desc_th")} maxLength={600} /></Field>
         <Field label={`${t.s12_type_desc} EN`}><textarea className="field min-h-16" value={f.desc_en} onChange={set("desc_en")} maxLength={600} /></Field>
       </div>
-      <div className="mt-3"><Btn busy={busy} disabled={Math.abs(sum - 100) > 1e-6} testId="svc-type-save" onClick={() => void run(() => saveServiceTypeAction(row.code, { ...f, base_price: f.base_price === "" ? null : Number(f.base_price), fee_pct: n("fee_pct"), deposit_pct: n("deposit_pct"), progress_pct: n("progress_pct"), handover_pct: n("handover_pct"), retention_pct: n("retention_pct"), warranty_days: n("warranty_days"), min_photos: n("min_photos"), visits: n("visits"), visit_every_days: n("visit_every_days") }))}>{t.s12_save}</Btn></div>
+      <div className="mt-3"><Btn busy={busy} disabled={Math.abs(sum - 100) > 1e-6} testId="svc-type-save" onClick={() => void run(() => saveServiceTypeAction(row.code, { ...f, base_price: f.base_price === "" ? null : Number(f.base_price), fee_pct: n("fee_pct"), deposit_pct: n("deposit_pct"), progress_pct: n("progress_pct"), handover_pct: n("handover_pct"), retention_pct: n("retention_pct"), warranty_days: n("warranty_days"), min_photos: n("min_photos"), visits: n("visits"), visit_every_days: n("visit_every_days"), options: f.optionsText.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [code, th, en, price] = l.split("|").map((x) => x.trim()); return { code, th, en, price: Number(price) }; }) }))}>{t.s12_save}</Btn></div>
       <Err msg={err} />
     </details>
   );
@@ -145,4 +150,21 @@ export function PayoutForm({ t, payoutId, ready }: { t: Dict; payoutId: string; 
       <div className="sm:col-span-3"><Err msg={err} /></div>
     </div>
   );
+}
+
+/** เพิ่ม/ลบผู้ทดลอง (โหมด pilot) */
+export function PilotForm({ t }: { t: Dict }) {
+  const { busy, err, run } = useAct(t);
+  const [email, setEmail] = useState("");
+  return (
+    <div className="space-y-2" data-testid="pilot-form">
+      <Field label={t.s12_pilot_email}><input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} data-testid="pilot-email" /></Field>
+      <Btn busy={busy} disabled={email.trim().length < 5} testId="pilot-add" onClick={() => void run(() => addPilotUserAction(email), () => setEmail(""))}>{t.s12_pilot_add}</Btn>
+      <Err msg={err} />
+    </div>
+  );
+}
+export function PilotRemove({ t, userId }: { t: Dict; userId: string }) {
+  const { busy, err, run } = useAct(t);
+  return <><Btn variant="outline" busy={busy} testId="pilot-remove" onClick={() => void run(() => removePilotUserAction(userId))}>{t.s12_remove}</Btn><Err msg={err} /></>;
 }

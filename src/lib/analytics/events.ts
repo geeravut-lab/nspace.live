@@ -6,7 +6,7 @@ export const EVENTS = [
   "favorite_added", "chat_started", "viewing_requested", "offer_made", "review_posted",
   "ai_used", "report_viewed",
   "payment_created", "payment_submitted", "payment_approved", "boost_started", "plan_started",
-  "contract_signed", "invoice_paid", "repair_requested", "expert_booked", "service_requested", "service_contract_signed", "service_accepted",
+  "contract_signed", "invoice_paid", "repair_requested", "expert_booked", "service_requested", "service_contract_signed", "service_accepted", "referral_requested",
 ] as const;
 export type ProductEvent = (typeof EVENTS)[number];
 

@@ -62,9 +62,9 @@ test("services: request → match → survey → quote → contract → deposit 
     await cp.goto("/services");
     await expect(cp.getByTestId("svc-card").first()).toBeVisible();
     for (const code of ["renovation", "landscape", "land_fill"]) await expect(cp.locator(`[data-testid="svc-card"][data-code="${code}"]`)).toBeVisible();
-    await expect(cp.locator('[data-testid="svc-card-soon"][data-code="inspect_property"]')).toBeVisible();   // ยังไม่เปิด = "เร็วๆ นี้" ไม่ใช่ลิงก์
-    await expect(cp.locator('a[href="/services/inspect_property"]')).toHaveCount(0);
-    await cp.goto("/services/inspect_property");
+    await expect(cp.locator('[data-testid="svc-card-soon"][data-code="tax_advice"]')).toBeVisible();   // ยังไม่เปิด = "เร็วๆ นี้" ไม่ใช่ลิงก์
+    await expect(cp.locator('a[href="/services/tax_advice"]')).toHaveCount(0);
+    await cp.goto("/services/tax_advice");
     await expect(cp.getByTestId("svc-soon")).toBeVisible();
     await cp.goto("/services/renovation");
 

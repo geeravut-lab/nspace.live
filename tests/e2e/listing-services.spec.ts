@@ -43,7 +43,7 @@ test("listing page offers services that fit the listing, and the request form is
     // ผู้เช่า (ประกาศเช่า): เสนอบริการย้ายเข้า ไม่ใช่ตรวจก่อนซื้อ
     await page.goto(`/p/${rent.slug}`);
     const codes = await page.getByTestId("listing-services").getByTestId("ls-item").evaluateAll((els) => els.map((e) => e.getAttribute("data-code")));
-    expect(codes).toContain("move_in_clean");
+    expect(codes).toContain("moving");   // บริการย้ายบ้าน (ยังไม่เปิด) — move_in_clean เป็นบริการนำร่อง เห็นเฉพาะผู้ทดลอง
     expect(codes).not.toContain("inspect_property");
 
     // ประกาศที่ยังไม่เผยแพร่ ไม่ใช่ของตัวเอง → ไม่เติมข้อมูลจากทรัพย์ (ไม่รั่วข้อมูล)

@@ -74,8 +74,10 @@ export async function purgeServices(userId: string) {
   const { data: porders } = prov?.length ? await sb.from("service_orders").select("id").in("provider_id", prov.map((p) => p.id)) : { data: [] };
   const ids = [...new Set([...(orders ?? []), ...(porders ?? [])].map((o) => o.id as string))];
   for (const id of ids) {
-    const { data: files } = await sb.storage.from("service-media").list(id, { limit: 1000 });
-    if (files?.length) await sb.storage.from("service-media").remove(files.map((f) => `${id}/${f.name}`));
+    for (const b of ["service-media", "service-deliverables"]) {
+      const { data: files } = await sb.storage.from(b).list(id, { limit: 1000 });
+      if (files?.length) await sb.storage.from(b).remove(files.map((f) => `${id}/${f.name}`));
+    }
   }
   if (ids.length) await sb.from("service_payouts").delete().in("order_id", ids);
   if (ids.length) await sb.from("service_orders").delete().in("id", ids);

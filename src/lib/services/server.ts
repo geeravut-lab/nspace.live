@@ -13,6 +13,7 @@ export type ServiceType = {
   name_th: string; name_en: string; name_zh: string | null; desc_th: string | null; desc_en: string | null;
   price_mode: string; base_price: number | null; fee_pct: number; deposit_pct: number; progress_pct: number; handover_pct: number; retention_pct: number;
   warranty_days: number; min_photos: number; requires_license: boolean; license_note: string | null; phases: unknown; checklist: unknown; visits: number; visit_every_days: number;
+  audience: "public" | "pilot"; options: unknown; report_mode: "findings" | "files" | "both"; recheck: boolean; unit_th: string | null; unit_en: string | null;
 };
 export type OrderRow = {
   id: string; customer_id: string; service_code: string; listing_id: string | null; title: string; address: string | null; province: string | null; description: string | null;
@@ -22,15 +23,16 @@ export type OrderRow = {
   contract_body: string | null; contract_sha256: string | null; signed_name: string | null; signed_at: string | null; start_date: string | null; end_date: string | null;
   started_at: string | null; ready_at: string | null; accepted_at: string | null; accepted_name: string | null; accept_remarks: string | null; warranty_until: string | null;
   closed_at: string | null; cancelled_reason: string | null; needs_coordinator: boolean; progress: number; created_at: string; updated_at: string;
+  units: number | null; options: { code: string; th: string; en: string; price: number }[];
 };
 export type Viewer = "customer" | "provider" | "staff";
 
-export const ORDER_COLS = "id, customer_id, service_code, listing_id, title, address, province, description, area_sqm, budget_min, budget_max, desired_date, status, disputed_from, provider_id, matched_at, survey_at, total_thb, fee_pct, fee_thb, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, contract_body, contract_sha256, signed_name, signed_at, start_date, end_date, started_at, ready_at, accepted_at, accepted_name, accept_remarks, warranty_until, closed_at, cancelled_reason, needs_coordinator, progress, created_at, updated_at";
+export const ORDER_COLS = "id, customer_id, service_code, listing_id, title, address, province, description, area_sqm, budget_min, budget_max, desired_date, status, disputed_from, provider_id, matched_at, survey_at, total_thb, fee_pct, fee_thb, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, contract_body, contract_sha256, signed_name, signed_at, start_date, end_date, started_at, ready_at, accepted_at, accepted_name, accept_remarks, warranty_until, closed_at, cancelled_reason, needs_coordinator, progress, created_at, updated_at, units, options";
 
 export const typeName = (t: Pick<ServiceType, "name_th" | "name_en" | "name_zh">, ui: string) => (ui === "zh" && t.name_zh ? t.name_zh : ui === "en" || ui === "zh" ? t.name_en : t.name_th);
 export const typeDesc = (t: Pick<ServiceType, "desc_th" | "desc_en">, ui: string) => (ui === "th" ? t.desc_th : t.desc_en ?? t.desc_th);
 
-const TYPE_COLS = "code, group_no, num, flow, wave, active, sort, name_th, name_en, name_zh, desc_th, desc_en, price_mode, base_price, fee_pct, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, requires_license, license_note, phases, checklist, visits, visit_every_days";
+const TYPE_COLS = "code, group_no, num, flow, wave, active, sort, name_th, name_en, name_zh, desc_th, desc_en, price_mode, base_price, fee_pct, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, requires_license, license_note, phases, checklist, visits, visit_every_days, audience, options, report_mode, recheck, unit_th, unit_en";
 const numify = (t: Record<string, unknown>) => ({ ...t, base_price: t.base_price == null ? null : Number(t.base_price), fee_pct: Number(t.fee_pct), deposit_pct: Number(t.deposit_pct), progress_pct: Number(t.progress_pct), handover_pct: Number(t.handover_pct), retention_pct: Number(t.retention_pct) }) as unknown as ServiceType;
 
 export async function loadTypes(): Promise<ServiceType[]> {
@@ -40,6 +42,20 @@ export async function loadTypes(): Promise<ServiceType[]> {
 export async function getType(code: string): Promise<ServiceType | null> {
   const { data } = await supabaseAdmin().from("service_types").select(TYPE_COLS).eq("code", code).maybeSingle();
   return data ? numify(data) : null;
+}
+
+/** ผู้ใช้เห็น/ขอบริการนี้ได้ไหม — โหมดทดลอง (pilot) เฉพาะผู้ทดลองที่แอดมินเพิ่ม + เจ้าหน้าที่/แอดมิน (ตรวจที่ server ทุกครั้ง ไม่ใช่แค่ซ่อนปุ่ม) */
+export async function visibleTypes(types: ServiceType[], userId: string | null): Promise<ServiceType[]> {
+  if (!types.some((x) => x.audience === "pilot")) return types;
+  let allowed = false;
+  if (userId) {
+    const { data } = await supabaseAdmin().from("service_pilot_users").select("user_id").eq("user_id", userId).maybeSingle();
+    allowed = !!data || (await isStaffOrAdmin(userId));
+  }
+  return allowed ? types : types.filter((x) => x.audience !== "pilot");
+}
+export async function canUseType(type: ServiceType, userId: string | null): Promise<boolean> {
+  return (await visibleTypes([type], userId)).length === 1;
 }
 
 export async function isStaffOrAdmin(userId: string): Promise<boolean> {

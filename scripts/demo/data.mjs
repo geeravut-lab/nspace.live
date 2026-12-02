@@ -18,6 +18,9 @@ export const USERS = [
   { key: "tenant1", name: "ผู้เช่า 1 — คุณปริญญา (เดโม)", roles: ["customer"] },
   { key: "tenant2", name: "ผู้เช่า 2 — คุณสุดา (เดโม)", roles: ["customer"] },
   { key: "investor1", name: "ผู้ลงทุน — คุณศักดิ์ชัย (เดโม)", roles: ["investor"] },
+  { key: "provider1", name: "[DEMO] ทีมตรวจบ้าน NSpace (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider2", name: "[DEMO] วิศวกรอิสระ คุณสมชาย (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
+  { key: "provider3", name: "[DEMO] คลีนนิ่งเซอร์วิส (ผู้ให้บริการนำร่อง)", roles: ["customer"] },
   { key: "expert1", name: "ซินแส 1 — อาจารย์หลี่ (เดโม)", roles: ["expert", "customer"] },
   { key: "expert2", name: "ซินแส 2 — อาจารย์สุรพล (เดโม)", roles: ["expert", "customer"] },
 ];

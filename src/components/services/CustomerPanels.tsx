@@ -14,14 +14,16 @@ import { Btn, Err, Field, useAct } from "./ui";
 import { PhotoUploader } from "./PhotoUploader";
 
 // ───────────────────────── ขอบริการ ─────────────────────────
-export function RequestForm({ t, lang, code, signedIn, prefill, price }: { t: Dict; lang: "th" | "en"; code: string; signedIn: boolean; prefill?: { listingId: string; title: string; address: string; province: string; listingTitle: string; description?: string; fromReport?: boolean } | null; price?: { mode: string; base: number | null; visits: number; every: number; flow: string } }) {
+export type PriceInfo = { mode: string; base: number | null; visits: number; every: number; flow: string; options: { code: string; th: string; en: string; price: number }[]; unit: string | null };
+export function RequestForm({ t, lang, code, signedIn, prefill, price }: { t: Dict; lang: "th" | "en"; code: string; signedIn: boolean; prefill?: { listingId: string; title: string; address: string; province: string; listingTitle: string; description?: string; fromReport?: boolean } | null; price?: PriceInfo }) {
   const router = useRouter();
   const { busy, err, run } = useAct(t);
-  const [f, setF] = useState({ title: prefill?.fromReport ? `${t.s12_repair_prefix} ${prefill.title}`.slice(0, 140) : "", description: prefill?.description ?? "", address: prefill?.address ?? "", province: prefill?.province ?? "", areaSqm: "", budgetMin: "", budgetMax: "", desiredDate: "" });
+  const [f, setF] = useState({ title: prefill?.fromReport ? `${t.s12_repair_prefix} ${prefill.title}`.slice(0, 140) : "", description: prefill?.description ?? "", address: prefill?.address ?? "", province: prefill?.province ?? "", areaSqm: "", budgetMin: "", budgetMax: "", desiredDate: "", units: "" });
+  const [picked, setPicked] = useState<string[]>([]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
   if (!signedIn) return <a href={`/login?next=/services/${code}`} className="btn btn-primary min-h-11" data-testid="svc-login">{t.s12_login_to_request}</a>;
   return (
-    <form className="space-y-4" data-testid="svc-request-form" onSubmit={(e) => { e.preventDefault(); void run(() => createServiceOrderAction({ code, ...f, listingId: prefill?.listingId || undefined }), (r) => router.push(`/my-services/${(r as { id: string }).id}`)); }}>
+    <form className="space-y-4" data-testid="svc-request-form" onSubmit={(e) => { e.preventDefault(); void run(() => createServiceOrderAction({ code, ...f, listingId: prefill?.listingId || undefined, optionCodes: picked }), (r) => router.push(`/my-services/${(r as { id: string }).id}`)); }}>
       {prefill && <p className="rounded-xl bg-primary-soft p-3 text-sm" data-testid={prefill.fromReport ? "svc-req-from-report" : "svc-req-from-listing"}>{fmt(prefill.fromReport ? t.s12_req_from_report : t.s12_req_from_listing, { title: prefill.listingTitle })}</p>}
       <Field label={t.s12_req_title} hint={t.s12_req_title_hint}><input className="field" value={f.title} onChange={set("title")} maxLength={140} required data-testid="svc-req-title" /></Field>
       <Field label={t.s12_req_desc}><textarea className="field min-h-28" value={f.description} onChange={set("description")} maxLength={2000} data-testid="svc-req-desc" /></Field>
@@ -35,7 +37,15 @@ export function RequestForm({ t, lang, code, signedIn, prefill, price }: { t: Di
         <Field label={t.s12_req_budget_min}><input className="field" inputMode="decimal" value={f.budgetMin} onChange={set("budgetMin")} data-testid="svc-req-bmin" /></Field>
         <Field label={t.s12_req_budget_max}><input className="field" inputMode="decimal" value={f.budgetMax} onChange={set("budgetMax")} data-testid="svc-req-bmax" /></Field>
       </div>
-      {price && price.base ? <PriceBox t={t} lang={lang} price={price} area={Number(String(f.areaSqm).replace(/,/g, "")) || 0} /> : null}
+      {price && price.mode === "per_unit" && price.base ? <Field label={price.unit ? fmt(t.s12_req_units, { unit: price.unit }) : t.s12_req_units_plain}><input className="field" inputMode="decimal" value={f.units} onChange={set("units")} data-testid="svc-req-units" /></Field> : null}
+      {price && price.options.length > 0 && (
+        <fieldset data-testid="svc-req-options"><legend className="text-sm font-medium">{t.s12_req_options}</legend>
+          <div className="mt-2 grid gap-1">{price.options.map((o) => (
+            <label key={o.code} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={picked.includes(o.code)} onChange={() => setPicked((p) => (p.includes(o.code) ? p.filter((x) => x !== o.code) : [...p, o.code]))} className="size-5 accent-[var(--color-primary)]" data-testid={`svc-req-opt-${o.code}`} /><span className="flex-1">{lang === "en" ? o.en : o.th}</span><b className="tabular-nums">+฿{o.price.toLocaleString(lang === "th" ? "th-TH" : "en-US")}</b></label>
+          ))}</div>
+        </fieldset>
+      )}
+      {price && price.base ? <PriceBox t={t} lang={lang} price={price} area={Number(String(f.areaSqm).replace(/,/g, "")) || 0} units={Number(String(f.units).replace(/,/g, "")) || 0} picked={picked} /> : null}
       <p className="rounded-xl bg-surface-2 p-3 text-sm">{price && price.base ? t.s12_req_visit_note : t.s12_req_no_charge}</p>
       <Btn type="submit" busy={busy} testId="svc-req-submit">{t.s12_req_submit}</Btn>
       <Err msg={err} />
@@ -44,14 +54,15 @@ export function RequestForm({ t, lang, code, signedIn, prefill, price }: { t: Di
 }
 
 /** ราคาตายตัวของบริการนัดเข้าทำ (ตามราคา/พื้นที่) — ลูกค้าเห็นก่อนกดขอ */
-function PriceBox({ t, lang, price, area }: { t: Dict; lang: "th" | "en"; price: { mode: string; base: number | null; visits: number; every: number; flow: string }; area: number }) {
+function PriceBox({ t, lang, price, area, units, picked }: { t: Dict; lang: "th" | "en"; price: PriceInfo; area: number; units: number; picked: string[] }) {
   const base = price.base ?? 0;
-  const total = price.mode === "per_sqm" ? (area > 0 ? Math.round(base * area * 100) / 100 : null) : base;
+  const core = price.mode === "per_sqm" ? (area > 0 ? base * area : null) : price.mode === "per_unit" ? (units > 0 ? base * units : null) : base;
+  const total = core == null ? null : Math.round((core + price.options.filter((o) => picked.includes(o.code)).reduce((s, o) => s + o.price, 0)) * 100) / 100;
   const fmtB = (n: number) => `฿${n.toLocaleString(lang === "th" ? "th-TH" : "en-US", { maximumFractionDigits: 2 })}`;
   return (
     <div className="rounded-xl border border-gold bg-gold-light/30 p-3 text-sm" data-testid="svc-req-price">
-      <p className="font-semibold">{price.mode === "per_sqm" ? fmt(t.s12_price_per_sqm, { rate: fmtB(base) }) : t.s12_price_fixed}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums" data-testid="svc-req-total">{total != null ? fmtB(total) : t.s12_price_need_area}</p>
+      <p className="font-semibold">{price.mode === "per_sqm" ? fmt(t.s12_price_per_sqm, { rate: fmtB(base) }) : price.mode === "per_unit" ? fmt(t.s12_price_per_unit, { rate: fmtB(base), unit: price.unit ?? "" }) : t.s12_price_fixed}</p>
+      <p className="mt-1 text-lg font-semibold tabular-nums" data-testid="svc-req-total">{total != null ? fmtB(total) : price.mode === "per_unit" ? t.s12_price_need_units : t.s12_price_need_area}</p>
       {price.flow === "recurring" && price.visits > 1 && <p className="mt-1 text-xs text-muted">{fmt(t.s12_price_visits, { n: price.visits, d: price.every })}</p>}
       <p className="mt-1 text-xs text-muted">{t.s12_price_terms}</p>
     </div>

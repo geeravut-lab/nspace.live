@@ -19,6 +19,9 @@ import { FLAG_BY_ID } from "@/lib/fengshui/data";
 import { AspectBars } from "@/components/listings/FengShuiPanel";
 import { pickText } from "@/lib/listings/text";
 import { BackLink } from "@/components/BackLink";
+import { canUseType, getType } from "@/lib/services/server";
+import { featureEnabled } from "@/lib/flags/server";
+import { isRequestable } from "@/lib/services/rules";
 import { sectionOn } from "@/lib/listings/facing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -72,11 +75,14 @@ export default async function ReportPage({ params }: { params: Promise<{ slug: s
     });
   }
 
+  const adj = (await featureEnabled("services")) ? await getType("fengshui_adjust") : null;
+  const adjustOn = !!adj && isRequestable(adj) && (await canUseType(adj, user?.id ?? null));
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8 md:py-10" data-testid="fs-report">
       <BackLink pathname={`/p/${slug}/fengshui`} t={t} />
       <h1 className="mt-3 font-display text-3xl font-semibold">{t.match_report_title}</h1>
       <p className="mt-1 text-muted"><Link href={`/p/${slug}`} className="hover:underline">{title}</Link></p>
+      {adjustOn && hasData && <p className="mt-3"><Link href={`/services/fengshui_adjust?listing=${d.listing.id}`} className="btn btn-outline min-h-11" data-testid="fs-adjust-cta">{t.s12_fs_adjust_cta}</Link></p>}
 
       {!hasData ? (
         <p className="card mt-6 p-6 text-muted" data-testid="fs-nodata">{t.match_need_data}</p>

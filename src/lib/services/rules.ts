@@ -252,17 +252,45 @@ export const bangkokHourOf = (now = Date.now()) => new Date(now + BANGKOK_OFFSET
 /** ราคาตายตัว จ่ายเต็มก่อน แล้วผู้ให้บริการเข้าทำตามนัด — ไม่มีสำรวจ/ใบเสนอราคา/ตรวจรับเป็นข้อ */
 export const VISIT_FLOWS = ["report", "once", "recurring"] as const;
 export const isVisitFlow = (flow: string) => (VISIT_FLOWS as readonly string[]).includes(flow);
-/** ชนิดที่มีรายงานตรวจ (findings + คะแนน): โฟลว์ report หรือบริการนัดเข้าทำที่มีหัวข้อตรวจในแม่แบบ */
-export const hasReport = (t: { flow: string; checklist: unknown }) => t.flow === "report" || (isVisitFlow(t.flow) && Array.isArray(t.checklist) && t.checklist.length > 0);
+export type ReportMode = "findings" | "files" | "both";
+/** ชนิดที่ผู้ตรวจต้องลงข้อพบ (findings + คะแนน): โหมด findings/both และเป็นโฟลว์ report หรือนัดเข้าทำที่มีหัวข้อตรวจในแม่แบบ */
+export const hasReport = (t: { flow: string; checklist: unknown; report_mode?: string }) => (t.report_mode ?? "findings") !== "files" && (t.flow === "report" || (isVisitFlow(t.flow) && Array.isArray(t.checklist) && t.checklist.length > 0));
+/** ชนิดที่ส่งมอบเป็นไฟล์/ลิงก์ (โหมด files/both เฉพาะบริการนัดเข้าทำ) */
+export const usesFiles = (t: { flow: string; report_mode?: string }) => isVisitFlow(t.flow) && (t.report_mode === "files" || t.report_mode === "both");
+/** ต้องมีสรุปส่งมอบ (รายงาน หรือไฟล์ส่งมอบ) */
+export const needsSummary = (t: { flow: string; checklist: unknown; report_mode?: string }) => hasReport(t) || usesFiles(t);
 
-/** ราคาของใบงานนัดเข้าทำ: fixed = ราคาตั้ง · per_sqm = ราคา×พื้นที่ · ไม่มีราคา/ไม่ทราบพื้นที่ = null (ขอไม่ได้) */
-export function visitPrice(t: { price_mode: string; base_price: number | null }, areaSqm: number | null): number | null {
+export type PriceOption = { code: string; th: string; en: string; price: number };
+/** ตัวเลือกเสริมของบริการ (แอดมินตั้ง) — รหัส a-z0-9_ ไม่ซ้ำ, ราคา > 0 */
+export function parseOptions(raw: unknown): PriceOption[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PriceOption[] = [];
+  for (const r of raw.slice(0, 12)) {
+    if (!r || typeof r !== "object") continue;
+    const o = r as Record<string, unknown>;
+    const code = typeof o.code === "string" ? o.code : "", th = typeof o.th === "string" ? o.th.trim() : "", en = typeof o.en === "string" ? o.en.trim() : "";
+    const price = Number(o.price);
+    if (!/^[a-z][a-z0-9_]{1,30}$/.test(code) || !th || th.length > 80 || en.length > 80 || !(price > 0) || price > 10_000_000 || out.some((x) => x.code === code)) continue;
+    out.push({ code, th, en: en || th, price: money(price) });
+  }
+  return out;
+}
+
+/** ราคาของใบงานนัดเข้าทำ: fixed = ราคาตั้ง · per_sqm = ราคา×พื้นที่ · per_unit = ราคา×จำนวนหน่วย · บวกตัวเลือกเสริมที่เลือก · ไม่มีราคา/ไม่ทราบพื้นที่ = null (ขอไม่ได้) */
+export function visitPrice(t: { price_mode: string; base_price: number | null; options?: unknown }, areaSqm: number | null, extra: { units?: number | null; optionCodes?: string[] } = {}): number | null {
   const base = t.base_price;
   if (base == null || !(base > 0)) return null;
   let v: number | null = null;
   if (t.price_mode === "fixed") v = base;
   else if (t.price_mode === "per_sqm") v = areaSqm != null && areaSqm > 0 ? base * areaSqm : null;
+  else if (t.price_mode === "per_unit") v = extra.units != null && extra.units > 0 ? base * extra.units : null;
   if (v == null || !Number.isFinite(v)) return null;
+  const opts = parseOptions(t.options);
+  for (const c of new Set(extra.optionCodes ?? [])) {
+    const o = opts.find((x) => x.code === c);
+    if (!o) return null; // ตัวเลือกที่ไม่มีอยู่จริง = คำขอผิด
+    v += o.price;
+  }
   v = money(v);
   return v > 0 && v <= 100_000_000 ? v : null;
 }
@@ -341,4 +369,11 @@ export function payoutOf(total: number, feePct: number): { gross: number; fee: n
 export const payoutReady = (collected: number, net: number) => money(collected) + 1e-9 >= money(net);
 
 /** ขอใช้ได้จริงหรือไม่: เปิดใช้งาน + (โปรเจกต์ หรือ นัดเข้าทำที่ตั้งราคาแล้ว) — flow referral ยังไม่เปิด */
-export const isRequestable = (t: { active: boolean; flow: string; base_price: number | null }) => t.active && (t.flow === "project" || (isVisitFlow(t.flow) && t.base_price != null && t.base_price > 0));
+export const isRequestable = (t: { active: boolean; flow: string; base_price: number | null }) => t.active && (t.flow === "project" || t.flow === "referral" || (isVisitFlow(t.flow) && t.base_price != null && t.base_price > 0));
+
+/** ความคืบหน้าการแก้ตามรายงาน (ตรวจซ้ำ): นับเฉพาะข้อที่ไม่ใช่ "ปกติ" */
+export function recheckProgress(fs: { severity: string; fix_status?: string | null }[]): { fixed: number; notFixed: number; pending: number; total: number } {
+  const open = fs.filter((f) => f.severity !== "ok");
+  const fixed = open.filter((f) => f.fix_status === "fixed").length, notFixed = open.filter((f) => f.fix_status === "not_fixed").length;
+  return { fixed, notFixed, pending: open.length - fixed - notFixed, total: open.length };
+}
