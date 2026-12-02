@@ -102,7 +102,7 @@ Object.assign(TYPES, {
 for (const [code, v] of Object.entries(TYPES)) must(await sb.from("service_types").update({ ...v, audience: AUD, active: true, is_demo: true }).eq("code", code).select("code"), `type ${code}`);
 
 // ประเภทที่เหลือ (โปรเจกต์ ฯลฯ) ที่ยังไม่ได้เปิด → เปิดเป็นโหมดทดลอง (ไม่แตะบริการสาธารณะ 3 อย่างเดิม)
-const rest = must(await sb.from("service_types").select("code, flow, active").eq("active", false).not("flow", "eq", "referral"), "types");
+const rest = must(await sb.from("service_types").select("code, flow, active, audience").not("flow", "eq", "referral").not("code", "in", "(renovation,landscape,land_fill)"), "types");
 for (const r of rest) must(await sb.from("service_types").update({ audience: AUD, active: true, is_demo: true }).eq("code", r.code).select("code"), `activate ${r.code}`);
 
 // ───────── 3) พันธมิตรตัวอย่าง + บริการส่งต่อ (โหมดทดลอง) ─────────
@@ -155,5 +155,5 @@ if (!exist) {
 const T2 = "[ตัวอย่าง] ทำความสะอาดหลังรีโนเวต — คอนโด 45 ตร.ม.";
 const { data: e2 } = await sb.from("service_orders").select("id").eq("customer_id", idOf.buyer2).eq("title", T2).maybeSingle();
 if (!e2) must(await sb.from("service_orders").insert({ customer_id: idOf.buyer2, service_code: "move_in_clean", title: T2, province: "bangkok", area_sqm: 45, total_thb: 3600, status: "requested" }).select("id"), "order2");
-console.log("เปิดโหมดทดลองเพิ่ม:", rest.length, "บริการ");
+console.log("ตั้งค่าบริการเดโมเพิ่ม:", rest.length, "บริการ");
 console.log("ok: providers", Object.keys(pid).length, "· pilot services:", Object.keys(TYPES).join(", "), "+ loan_referral, insurance_referral");
