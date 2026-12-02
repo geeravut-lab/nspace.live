@@ -8,6 +8,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { BackLink } from "@/components/BackLink";
 import { formatThb } from "@/lib/listings/format";
 import { ContractPanel } from "./ContractPanel";
+import Link from "next/link";
+import { featureEnabled } from "@/lib/flags/server";
+import { canUseType, getType } from "@/lib/services/server";
+import { isRequestable } from "@/lib/services/rules";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -27,6 +31,11 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
     sb.from("maintenance_requests").select("id, title, detail, status, cost_thb, created_at").eq("contract_id", id).order("created_at", { ascending: false }),
   ]);
   const role = c.owner_id === user.id ? "owner" : c.tenant_id === user.id ? "tenant" : "staff";
+  const svcOn = role !== "staff" && (await featureEnabled("services"));
+  const [hm, rm] = svcOn ? await Promise.all([getType("handyman"), getType("rental_mgmt")]) : [null, null];
+  const hmOn = !!hm && isRequestable(hm) && (await canUseType(hm, user.id));
+  const rmOn = !!rm && role === "owner" && c.status === "signed" && isRequestable(rm) && (await canUseType(rm, user.id));
+  const openRepairs = (repairs ?? []).filter((r) => ["open", "in_progress"].includes(r.status as string));
   const l = c.listings as { slug: string; title_th: string | null; title_en: string | null } | null;
   return (
     <>
@@ -50,6 +59,17 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
         {c.legal_review === "pending" && <p className="mt-3 rounded-xl border border-gold/60 bg-surface-2 p-3 text-xs" data-testid="legal-pending">{t.ct_legal_pending}</p>}
       </section>
       <ContractPanel t={t} lang={lang} role={role} contract={{ id: c.id, status: c.status }} invoices={(invoices ?? []).map((i) => ({ ...i, amount_thb: Number(i.amount_thb) }))} repairs={(repairs ?? []).map((r) => ({ ...r, cost_thb: r.cost_thb == null ? null : Number(r.cost_thb) }))} />
+      {(hmOn && openRepairs.length > 0) || rmOn ? (
+        <section className="card mt-5 p-5" data-testid="contract-services">
+          <h2 className="font-semibold">{t.s12_ct_services}</h2>
+          {hmOn && openRepairs.length > 0 && (
+            <ul className="mt-3 divide-y divide-line text-sm">
+              {openRepairs.map((r) => <li key={r.id as string} className="flex flex-wrap items-center justify-between gap-2 py-2"><span className="min-w-0 flex-1">{r.title as string}</span><Link href={`/services/handyman?repair=${r.id}`} className="btn btn-outline min-h-10 text-sm" data-testid="repair-call-handyman">{t.s12_ct_call_handyman}</Link></li>)}
+            </ul>
+          )}
+          {rmOn && <p className="mt-3"><Link href={`/services/rental_mgmt?listing=${c.listing_id}`} className="btn btn-outline min-h-11" data-testid="contract-manage-cta">{t.s12_ct_manage}</Link></p>}
+        </section>
+      ) : null}
     </>
   );
 }

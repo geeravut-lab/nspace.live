@@ -530,3 +530,19 @@ S([
  ("s12_ref_partner_note", "ข้อมูลนี้ให้ใช้เพื่อติดต่อเรื่องที่ลูกค้าขอเท่านั้น", "Use this information only to respond to the customer's request", "此信息仅可用于回应客户的请求"),
  ("s12_ref_cta", "ขอคำปรึกษาสินเชื่อจากพันธมิตร", "Ask partners about a loan", "向合作伙伴咨询贷款"),
 ])
+
+# ───────── 12-G: ฤกษ์ขึ้นบ้านใหม่ · ช่างด่วนเชื่อมแจ้งซ่อม · บริหารทรัพย์เช่า ─────────
+S([
+ ("s12_ausp_pick", "ยังไม่มีฤกษ์? ดูฤกษ์ขึ้นบ้านใหม่จากระบบฤกษ์ของ NSpace", "No date yet? See auspicious move-in dates in NSpace's calendar", "还没选定日期？查看 NSpace 的入伙吉日"),
+ ("s12_ausp_book", "จองพิธีขึ้นบ้านใหม่วันนี้", "Book the ceremony for this date", "预订这天的入伙仪式"),
+ ("s12_req_from_ausp", "ฤกษ์ที่เลือกจากระบบฤกษ์ NSpace: {title} — เติมเป็นวันที่ต้องการให้แล้ว แก้ไขได้", "Date chosen from NSpace's auspicious calendar: {title} — filled in as your preferred date; edit if needed", "来自 NSpace 吉日历的日期：{title}——已填为期望日期，可修改"),
+ ("s12_req_from_repair", "เรียกช่างด่วนจากคำขอแจ้งซ่อม “{title}” — เติมรายละเอียดให้แล้ว เมื่อรับมอบงาน คำขอแจ้งซ่อมจะปิดพร้อมค่าใช้จ่ายโดยอัตโนมัติ", "Calling a handyman for the repair request \"{title}\" — details are filled in; when you accept the job the repair request closes with its cost automatically", "为报修请求“{title}”呼叫维修师傅——已预填详情；验收后报修请求将自动关闭并记录费用"),
+ ("err_svc_repair", "คำขอแจ้งซ่อมนี้เรียกช่างไม่ได้ (ไม่ใช่ของคุณ ปิดแล้ว หรือมีช่างรับเรื่องอยู่แล้ว)", "This repair request cannot be sent to a handyman (not yours, already closed, or a handyman already has it)", "此报修请求无法派单（不属于您、已关闭或已有师傅接单）"),
+ ("s12_f_repair", "แจ้งซ่อม", "Repair request", "报修"), ("s12_f_repair_v", "ผูกกับคำขอแจ้งซ่อมของสัญญาเช่า", "Linked to a lease repair request", "已关联租约报修请求"),
+ ("s12_ct_services", "บริการจาก NSpace", "NSpace services", "NSpace 服务"), ("s12_ct_call_handyman", "เรียกช่างด่วน", "Call a handyman", "呼叫维修师傅"), ("s12_ct_manage", "ให้ผู้จัดการดูแลห้องเช่านี้", "Let a manager look after this rental", "让管理员代管此出租房"),
+ ("s12_rm_title", "ภาพรวมการเช่า", "Rental overview", "租赁概况"), ("s12_rm_note", "ข้อมูลจากสัญญาเช่าในระบบ NSpace ของทรัพย์นี้ (ไม่แสดงข้อมูลส่วนตัวของผู้เช่า) — ผู้จัดการใช้ติดตามค่าเช่าและงานซ่อม", "From this property's lease in NSpace (no tenant personal details shown) — the manager uses it to follow rent and repairs", "来自该房产在 NSpace 的租约（不显示租客个人信息）——管理员据此跟进租金与维修"),
+ ("s12_rm_rent", "ค่าเช่า", "Rent", "租金"), ("s12_rm_month", "เดือน", "month", "月"), ("s12_rm_due_day", "ครบกำหนดทุกวันที่", "Due on day", "每月到期日"), ("s12_rm_lease", "ระยะสัญญา", "Lease term", "租期"),
+ ("s12_rm_invoices", "ใบแจ้งหนี้ล่าสุด", "Latest invoices", "最近账单"), ("s12_rm_no_invoices", "ยังไม่มีใบแจ้งหนี้", "No invoices yet", "暂无账单"), ("s12_rm_due", "ครบกำหนด", "due", "到期"), ("s12_rm_overdue", "เลยกำหนด", "Overdue", "逾期"),
+ ("s12_rm_inv_issued", "รอชำระ", "Awaiting payment", "待付款"), ("s12_rm_inv_awaiting_review", "รอตรวจสลิป", "Slip under review", "凭证审核中"), ("s12_rm_inv_paid", "ชำระแล้ว", "Paid", "已付款"), ("s12_rm_inv_void", "ยกเลิก", "Void", "已作废"),
+ ("s12_rm_repairs", "แจ้งซ่อมที่ยังเปิดอยู่", "Open repair requests", "未关闭的报修"), ("s12_rm_no_repairs", "ไม่มีรายการแจ้งซ่อมค้าง", "No open repair requests", "无未关闭的报修"), ("s12_rm_rep_open", "รอดำเนินการ", "Open", "待处理"), ("s12_rm_rep_in_progress", "กำลังดำเนินการ", "In progress", "处理中"),
+])

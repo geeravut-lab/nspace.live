@@ -10,7 +10,8 @@ import { notifyUser } from "@/lib/notify/server";
 import { trackEvent } from "@/lib/analytics/server";
 import { buildContractBody } from "@/lib/services/contract";
 import { parseOptions, contactsHidden, endDateOf, inspectionOutcome, isVisitFlow, visitPrice, maskContacts, MAX_REWORK_ROUNDS, parsePhases, parseRatings, platformFee, schedulePhases, type Split } from "@/lib/services/rules";
-import { canUseType, createMilestones, createPayout, dueMilestone, getType, settleAfterAccept, needOrder, notifyStaff, providerUser, recomputeProviderRating, sha256, todayBkk, transition, typeName } from "@/lib/services/server";
+import { repairPrefill } from "@/lib/services/prefill";
+import { canUseType, syncRepair, createMilestones, createPayout, dueMilestone, getType, settleAfterAccept, needOrder, notifyStaff, providerUser, recomputeProviderRating, sha256, todayBkk, transition, typeName } from "@/lib/services/server";
 
 const revalidate = (id: string) => { revalidatePath(`/my-services/${id}`); revalidatePath(`/provider/${id}`); revalidatePath("/my-services"); revalidatePath("/provider"); revalidatePath("/admin/services"); };
 const money = (n: number) => Math.round(n * 100) / 100;
@@ -21,7 +22,7 @@ const optNum = (v: unknown, max: number): number | null => {
 };
 
 // ───────────────────────── ลูกค้า: ขอบริการ ─────────────────────────
-export type NewOrderInput = { code: string; title: string; description?: string; address?: string; province?: string; areaSqm?: string; budgetMin?: string; budgetMax?: string; desiredDate?: string; listingId?: string; units?: string; optionCodes?: string[] };
+export type NewOrderInput = { code: string; title: string; description?: string; address?: string; province?: string; areaSqm?: string; budgetMin?: string; budgetMax?: string; desiredDate?: string; listingId?: string; units?: string; optionCodes?: string[]; repairId?: string };
 export async function createServiceOrderAction(input: NewOrderInput): Promise<Result<{ id: string }>> {
   try {
     const user = await needUser();
@@ -55,11 +56,17 @@ export async function createServiceOrderAction(input: NewOrderInput): Promise<Re
       const { data: l } = await admin.from("listings").select("id").eq("id", input.listingId).is("deleted_at", null).maybeSingle();
       listingId = l?.id ?? null;
     }
+    let repairId: string | null = null;
+    if (input.repairId) {
+      if (type.code !== "handyman" || !(await repairPrefill(input.repairId, user.id))) return { ok: false, code: "err_svc_repair" };
+      repairId = input.repairId;
+    }
     const { count } = await admin.from("service_orders").select("id", { count: "exact", head: true }).eq("customer_id", user.id).in("status", ["requested", "matched", "survey", "quoted"]);
     if ((count ?? 0) >= 10) return { ok: false, code: "err_svc_too_many" };
-    const ins = await admin.from("service_orders").insert({ customer_id: user.id, service_code: type.code, listing_id: listingId, title, description, address, province, area_sqm: area, budget_min: bmin, budget_max: bmax, desired_date: desired, total_thb: fixedTotal, units: chosenUnits, options: chosenOptions }).select("id");
+    const ins = await admin.from("service_orders").insert({ customer_id: user.id, service_code: type.code, listing_id: listingId, title, description, address, province, area_sqm: area, budget_min: bmin, budget_max: bmax, desired_date: desired, total_thb: fixedTotal, units: chosenUnits, options: chosenOptions, repair_id: repairId }).select("id");
     if (ins.error || ins.data?.length !== 1) throw ins.error ?? new Error("order_failed");
     const id = ins.data[0].id as string;
+    if (repairId) await syncRepair(id, "in_progress");
     await notifyStaff("svc_new_request", `/admin/services/${id}`, `svcnew:${id}`, { title });
     await audit({ by: user.id, role: "customer", action: "service.request", entity: "service_orders", entityId: id, detail: { code: type.code } });
     await trackEvent("service_requested", user.id, type.code);
@@ -77,6 +84,7 @@ export async function cancelOrderAction(orderId: string, reason?: string): Promi
     const why = reason ? cleanText(reason, 300) : null;
     await transition(order.id, open, "cancelled", { cancelled_reason: why, closed_at: new Date().toISOString() });
     await supabaseAdmin().from("service_milestones").update({ status: "cancelled" }).eq("order_id", order.id).eq("status", "planned").select("id");
+    await syncRepair(order.id, "open");
     const pu = await providerUser(order.provider_id);
     if (pu) await notifyUser(pu, { kind: "svc_cancelled", href: `/provider/${order.id}`, dedupeKey: `svccx:${order.id}`, data: { title: order.title } });
     await audit({ by: user.id, role: "customer", action: "service.cancel", entity: "service_orders", entityId: order.id });

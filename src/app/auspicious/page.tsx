@@ -13,6 +13,9 @@ import { fixedNow } from "./now";
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { trackUsage } from "@/lib/usage/server";
+import Link from "next/link";
+import { getType, canUseType } from "@/lib/services/server";
+import { isRequestable } from "@/lib/services/rules";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,6 +39,8 @@ export default async function AuspiciousPage({ searchParams }: { searchParams: P
   const cy = solarYear(from).year;
   const rated = rateRange(from, days, { purpose, birthBranches, chineseYear: cy });
   const best = bestDays(rated, 8);
+  const hw = purpose === "move_in" && (await featureEnabled("services")) ? await getType("housewarming") : null;
+  const bookOn = !!hw && isRequestable(hw) && (await canUseType(hw, user?.id ?? null));
   const fmt = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString(lang === "th" ? "th-TH" : "en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const reason = (r: string) => (t as Record<string, string>)[`au_r_${r.split(":")[0]}`] ?? r;
   return (
@@ -57,6 +62,7 @@ export default async function AuspiciousPage({ searchParams }: { searchParams: P
                 <span className="font-medium">{fmt(d.date)}</span>
                 <span className="text-xs text-muted">{d.pillar} · {d.officer} · {d.reasons.filter((r) => r !== `officer:${d.officer}`).map(reason).join(", ")}{d.boundary ? ` · ${t.au_boundary}` : ""}</span>
                 <b className="rounded-full bg-primary-soft px-3 py-1 text-sm text-primary">+{d.score}</b>
+                {bookOn && <Link href={`/services/housewarming?date=${d.date}`} className="btn btn-outline min-h-10 text-sm" data-testid="au-book">{t.s12_ausp_book}</Link>}
               </li>
             ))}
           </ol>

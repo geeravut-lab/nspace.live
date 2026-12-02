@@ -7,7 +7,7 @@ import { setGrantedRole } from "@/lib/auth/grant";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cleanText, fail, isUuid, needStaff, type Result } from "@/lib/engage/server";
 import { notifyUser } from "@/lib/notify/server";
-import { createPayout, getType, providerUser, settleAfterAccept, transition } from "@/lib/services/server";
+import { createPayout, getType, providerUser, settleAfterAccept, syncRepair, transition } from "@/lib/services/server";
 import { isOrderStatus, isVisitFlow, parseOptions, payoutReady } from "@/lib/services/rules";
 
 const rv = (id?: string) => { revalidatePath("/admin/services"); revalidatePath("/admin/services/providers"); revalidatePath("/provider"); revalidatePath("/my-services"); if (id) { revalidatePath(`/admin/services/${id}`); revalidatePath(`/my-services/${id}`); revalidatePath(`/provider/${id}`); } };
@@ -148,6 +148,7 @@ export async function staffCancelOrderAction(orderId: string, reason: string): P
     if (!o) return { ok: false, code: "err_svc_notfound" };
     await transition(o.id, [o.status], "cancelled", { cancelled_reason: why, closed_at: new Date().toISOString() });
     await admin.from("service_milestones").update({ status: "cancelled" }).eq("order_id", o.id).in("status", ["planned"]).select("id");
+    await syncRepair(o.id, "open");
     await notifyUser(o.customer_id, { kind: "svc_cancelled", href: `/my-services/${o.id}`, dedupeKey: `svccxs:${o.id}`, data: { title: o.title } });
     const pu = await providerUser(o.provider_id);
     if (pu) await notifyUser(pu, { kind: "svc_cancelled", href: `/provider/${o.id}`, dedupeKey: `svccxsp:${o.id}`, data: { title: o.title } });
@@ -196,7 +197,7 @@ export async function saveServiceTypeAction(code: string, p: TypePatch): Promise
       visits, visit_every_days: every, audience: p.audience, report_mode: p.report_mode, recheck: Boolean(p.recheck), options: opts, unit_th: uth, unit_en: uen,
       active: Boolean(p.active), name_th: th, name_en: en, name_zh: zh, desc_th: dth, desc_en: den, price_mode: p.price_mode, base_price: base,
       fee_pct: nums[0], deposit_pct: nums[1], progress_pct: nums[2], handover_pct: nums[3], retention_pct: nums[4], warranty_days: wd, min_photos: mp, requires_license: Boolean(p.requires_license),
-      updated_at: new Date().toISOString(), updated_by: me.id,
+      updated_at: new Date().toISOString(), updated_by: me.id, is_demo: false,
     }).eq("code", code).select("code");
     if (up.error || up.data?.length !== 1) throw up.error ?? new Error("type_update_failed");
     await audit({ by: me.id, role: "admin", action: "settings.service_type", entity: "service_types", entityId: null, detail: { code, active: Boolean(p.active) } });

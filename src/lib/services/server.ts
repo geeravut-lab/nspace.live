@@ -23,11 +23,11 @@ export type OrderRow = {
   contract_body: string | null; contract_sha256: string | null; signed_name: string | null; signed_at: string | null; start_date: string | null; end_date: string | null;
   started_at: string | null; ready_at: string | null; accepted_at: string | null; accepted_name: string | null; accept_remarks: string | null; warranty_until: string | null;
   closed_at: string | null; cancelled_reason: string | null; needs_coordinator: boolean; progress: number; created_at: string; updated_at: string;
-  units: number | null; options: { code: string; th: string; en: string; price: number }[];
+  units: number | null; options: { code: string; th: string; en: string; price: number }[]; repair_id: string | null;
 };
 export type Viewer = "customer" | "provider" | "staff";
 
-export const ORDER_COLS = "id, customer_id, service_code, listing_id, title, address, province, description, area_sqm, budget_min, budget_max, desired_date, status, disputed_from, provider_id, matched_at, survey_at, total_thb, fee_pct, fee_thb, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, contract_body, contract_sha256, signed_name, signed_at, start_date, end_date, started_at, ready_at, accepted_at, accepted_name, accept_remarks, warranty_until, closed_at, cancelled_reason, needs_coordinator, progress, created_at, updated_at, units, options";
+export const ORDER_COLS = "id, customer_id, service_code, listing_id, title, address, province, description, area_sqm, budget_min, budget_max, desired_date, status, disputed_from, provider_id, matched_at, survey_at, total_thb, fee_pct, fee_thb, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, contract_body, contract_sha256, signed_name, signed_at, start_date, end_date, started_at, ready_at, accepted_at, accepted_name, accept_remarks, warranty_until, closed_at, cancelled_reason, needs_coordinator, progress, created_at, updated_at, units, options, repair_id";
 
 export const typeName = (t: Pick<ServiceType, "name_th" | "name_en" | "name_zh">, ui: string) => (ui === "zh" && t.name_zh ? t.name_zh : ui === "en" || ui === "zh" ? t.name_en : t.name_th);
 export const typeDesc = (t: Pick<ServiceType, "desc_th" | "desc_en">, ui: string) => (ui === "th" ? t.desc_th : t.desc_en ?? t.desc_th);
@@ -121,8 +121,18 @@ export async function createPayout(order: Pick<OrderRow, "id" | "provider_id" | 
 }
 
 /** หลังลูกค้า/ผู้ประสานงานรับมอบ (สถานะ accepted): มีงวดเงินประกันผลงาน → รอชำระ; ไม่มี → เข้าประกัน (ถ้ามี) หรือปิดงาน — คืน payment id ของงวดสุดท้าย (ถ้ามี) */
+/** ใบงานช่างด่วนที่ผูกกับคำขอแจ้งซ่อมของสัญญาเช่า: เริ่ม → "กำลังดำเนินการ" · รับมอบ → "แก้แล้ว" พร้อมค่าใช้จ่ายตามยอดงาน */
+export async function syncRepair(orderId: string, to: "open" | "in_progress" | "resolved"): Promise<void> {
+  const admin = supabaseAdmin();
+  const { data: o } = await admin.from("service_orders").select("repair_id, total_thb").eq("id", orderId).maybeSingle();
+  if (!o?.repair_id) return;
+  const patch = to === "resolved" ? { status: "resolved", resolved_at: new Date().toISOString(), cost_thb: o.total_thb ?? null } : { status: to };
+  await admin.from("maintenance_requests").update(patch).eq("id", o.repair_id).in("status", to === "resolved" ? ["open", "in_progress"] : to === "open" ? ["in_progress"] : ["open"]).select("id");
+}
+
 export async function settleAfterAccept(orderId: string): Promise<{ paymentId: string | null; next: "awaiting_retention" | "warranty" | "closed" }> {
   const admin = supabaseAdmin();
+  await syncRepair(orderId, "resolved");
   const { data: o } = await admin.from("service_orders").select("id, warranty_days").eq("id", orderId).maybeSingle();
   if (!o) throw new Error("err_svc_notfound");
   const { data: ret } = await admin.from("service_milestones").select("id").eq("order_id", orderId).eq("seq", 4).eq("status", "planned").maybeSingle();

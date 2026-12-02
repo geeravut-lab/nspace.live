@@ -15,16 +15,16 @@ import { PhotoUploader } from "./PhotoUploader";
 
 // ───────────────────────── ขอบริการ ─────────────────────────
 export type PriceInfo = { mode: string; base: number | null; visits: number; every: number; flow: string; options: { code: string; th: string; en: string; price: number }[]; unit: string | null };
-export function RequestForm({ t, lang, code, signedIn, prefill, price }: { t: Dict; lang: "th" | "en"; code: string; signedIn: boolean; prefill?: { listingId: string; title: string; address: string; province: string; listingTitle: string; description?: string; fromReport?: boolean } | null; price?: PriceInfo }) {
+export function RequestForm({ t, lang, code, signedIn, prefill, price }: { t: Dict; lang: "th" | "en"; code: string; signedIn: boolean; prefill?: { listingId: string; title: string; address: string; province: string; listingTitle: string; description?: string; fromReport?: boolean; repairId?: string; desiredDate?: string; fromAuspicious?: boolean } | null; price?: PriceInfo }) {
   const router = useRouter();
   const { busy, err, run } = useAct(t);
-  const [f, setF] = useState({ title: prefill?.fromReport ? `${t.s12_repair_prefix} ${prefill.title}`.slice(0, 140) : "", description: prefill?.description ?? "", address: prefill?.address ?? "", province: prefill?.province ?? "", areaSqm: "", budgetMin: "", budgetMax: "", desiredDate: "", units: "" });
+  const [f, setF] = useState({ title: prefill?.fromReport ? `${t.s12_repair_prefix} ${prefill.title}`.slice(0, 140) : prefill?.repairId ? prefill.title.slice(0, 140) : "", description: prefill?.description ?? "", address: prefill?.address ?? "", province: prefill?.province ?? "", areaSqm: "", budgetMin: "", budgetMax: "", desiredDate: prefill?.desiredDate ?? "", units: "" });
   const [picked, setPicked] = useState<string[]>([]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
   if (!signedIn) return <a href={`/login?next=/services/${code}`} className="btn btn-primary min-h-11" data-testid="svc-login">{t.s12_login_to_request}</a>;
   return (
-    <form className="space-y-4" data-testid="svc-request-form" onSubmit={(e) => { e.preventDefault(); void run(() => createServiceOrderAction({ code, ...f, listingId: prefill?.listingId || undefined, optionCodes: picked }), (r) => router.push(`/my-services/${(r as { id: string }).id}`)); }}>
-      {prefill && <p className="rounded-xl bg-primary-soft p-3 text-sm" data-testid={prefill.fromReport ? "svc-req-from-report" : "svc-req-from-listing"}>{fmt(prefill.fromReport ? t.s12_req_from_report : t.s12_req_from_listing, { title: prefill.listingTitle })}</p>}
+    <form className="space-y-4" data-testid="svc-request-form" onSubmit={(e) => { e.preventDefault(); void run(() => createServiceOrderAction({ code, ...f, listingId: prefill?.listingId || undefined, optionCodes: picked, repairId: prefill?.repairId }), (r) => router.push(`/my-services/${(r as { id: string }).id}`)); }}>
+      {prefill && <p className="rounded-xl bg-primary-soft p-3 text-sm" data-testid={prefill.fromReport ? "svc-req-from-report" : prefill.repairId ? "svc-req-from-repair" : prefill.fromAuspicious ? "svc-req-from-ausp" : "svc-req-from-listing"}>{fmt(prefill.fromReport ? t.s12_req_from_report : prefill.repairId ? t.s12_req_from_repair : prefill.fromAuspicious ? t.s12_req_from_ausp : t.s12_req_from_listing, { title: prefill.listingTitle })}</p>}
       <Field label={t.s12_req_title} hint={t.s12_req_title_hint}><input className="field" value={f.title} onChange={set("title")} maxLength={140} required data-testid="svc-req-title" /></Field>
       <Field label={t.s12_req_desc}><textarea className="field min-h-28" value={f.description} onChange={set("description")} maxLength={2000} data-testid="svc-req-desc" /></Field>
       <div className="grid gap-4 sm:grid-cols-2">

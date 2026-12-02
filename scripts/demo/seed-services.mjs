@@ -10,6 +10,8 @@ const PASSWORD = process.env.DEMO_PROVIDER_PASSWORD || ENV_PASSWORD;   // รห
 if (!PASSWORD) throw new Error("ตั้ง DEMO_PROVIDER_PASSWORD (หรือ DEMO_PASSWORD) ก่อน");
 
 const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+// ระดับการมองเห็นของบริการเดโม: ค่าเริ่มต้น public (เจ้าของสั่งให้ลูกค้าทั่วไปเห็นทั้งหมดระหว่างยังไม่เปิดตัว) — ตั้ง DEMO_AUDIENCE=pilot เพื่อจำกัดเฉพาะผู้ทดลอง
+const AUD = process.env.DEMO_AUDIENCE === "pilot" ? "pilot" : "public";
 const must = (r, w) => { if (r.error) throw new Error(`${w}: ${r.error.message}`); return r.data; };
 const { data: all } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
 const idOf = {};
@@ -95,13 +97,13 @@ Object.assign(TYPES, {
   housekeeping: { price_mode: "fixed", base_price: 2400, visits: 4, visit_every_days: 7, options: [] },
   home_checkup: { price_mode: "fixed", base_price: 4500, options: [] },
   vacant_watch: { price_mode: "fixed", base_price: 2000, visits: 4, visit_every_days: 7, options: [] },
-  rental_mgmt: { price_mode: "fixed", base_price: 3000, visits: 4, visit_every_days: 7, options: [] },
+  rental_mgmt: { price_mode: "fixed", base_price: 3000, options: [opt("find_tenant", "หาผู้เช่าใหม่", "Find a new tenant", 8000), opt("check_in", "ตรวจเข้า (ส่งมอบห้อง)", "Check-in inspection", 1500), opt("check_out", "ตรวจออก (รับคืนห้อง)", "Check-out inspection", 1500)] },
 });
-for (const [code, v] of Object.entries(TYPES)) must(await sb.from("service_types").update({ ...v, audience: "pilot", active: true }).eq("code", code).select("code"), `type ${code}`);
+for (const [code, v] of Object.entries(TYPES)) must(await sb.from("service_types").update({ ...v, audience: AUD, active: true, is_demo: true }).eq("code", code).select("code"), `type ${code}`);
 
 // ประเภทที่เหลือ (โปรเจกต์ ฯลฯ) ที่ยังไม่ได้เปิด → เปิดเป็นโหมดทดลอง (ไม่แตะบริการสาธารณะ 3 อย่างเดิม)
 const rest = must(await sb.from("service_types").select("code, flow, active").eq("active", false).not("flow", "eq", "referral"), "types");
-for (const r of rest) must(await sb.from("service_types").update({ audience: "pilot", active: true }).eq("code", r.code).select("code"), `activate ${r.code}`);
+for (const r of rest) must(await sb.from("service_types").update({ audience: AUD, active: true, is_demo: true }).eq("code", r.code).select("code"), `activate ${r.code}`);
 
 // ───────── 3) พันธมิตรตัวอย่าง + บริการส่งต่อ (โหมดทดลอง) ─────────
 const PARTNERS = [
@@ -113,7 +115,7 @@ for (const P of PARTNERS) {
   const { data: have } = await sb.from("referral_partners").select("id").eq("name", P.name).maybeSingle();
   if (!have) must(await sb.from("referral_partners").insert({ ...P, active: true, is_demo: true }).select("id"), "partner");
 }
-for (const code of ["loan_referral", "insurance_referral"]) must(await sb.from("service_types").update({ audience: "pilot", active: true }).eq("code", code).select("code"), `type ${code}`);
+for (const code of ["loan_referral", "insurance_referral"]) must(await sb.from("service_types").update({ audience: AUD, active: true, is_demo: true }).eq("code", code).select("code"), `type ${code}`);
 
 // ───────── 4) ผู้ทดลอง ─────────
 for (const k of ["buyer1", "buyer2", "tenant1", "owner1"]) if (idOf[k] || (all.users.find((x) => x.email === emailOf(k)))) {

@@ -59,6 +59,18 @@ export async function loadBundle(order: OrderRow, viewer: Viewer, userId: string
     else if (m.ref_id) byRef.set(m.ref_id, [...(byRef.get(m.ref_id) ?? []), m]);
   }
 
+  // บริหารทรัพย์เช่า: ภาพรวมสัญญาเช่า/ใบแจ้งหนี้/แจ้งซ่อมของทรัพย์นี้ (เฉพาะสัญญาของเจ้าของใบงาน; ไม่เปิดเผยตัวผู้เช่า; ผู้ให้บริการเห็นหลังเจ้าของเซ็นสัญญาบริการ)
+  let rental: { rent: number; due_day: number; start: string; end: string; invoices: { period: string; due_date: string; amount: number; status: string }[]; repairs: { title: string; status: string }[] } | null = null;
+  if (order.service_code === "rental_mgmt" && order.listing_id && (viewer !== "provider" || order.signed_at)) {
+    const { data: c } = await admin.from("contracts").select("id, rent_thb, due_day, start_date, end_date").eq("listing_id", order.listing_id).eq("owner_id", order.customer_id).eq("status", "signed").order("start_date", { ascending: false }).limit(1).maybeSingle();
+    if (c) {
+      const [inv, rep] = await Promise.all([
+        admin.from("rent_invoices").select("period, due_date, amount_thb, status").eq("contract_id", c.id).order("period", { ascending: false }).limit(6),
+        admin.from("maintenance_requests").select("title, status").eq("contract_id", c.id).in("status", ["open", "in_progress"]).order("created_at", { ascending: false }).limit(10),
+      ]);
+      rental = { rent: Number(c.rent_thb), due_day: Number(c.due_day), start: c.start_date as string, end: c.end_date as string, invoices: (inv.data ?? []).map((i) => ({ period: i.period as string, due_date: i.due_date as string, amount: Number(i.amount_thb), status: i.status as string })), repairs: (rep.data ?? []).map((r) => ({ title: r.title as string, status: r.status as string })) };
+    }
+  }
   const today = bangkokToday();
   const logRows = (logs.data ?? []) as { id: string; log_date: string; progress_pct: number; summary: string; tasks: { t: string; done: boolean }[]; delay_reason: string | null; delay_days: number | null; issues: string | null; created_at: string; author_id: string; updated_at: string }[];
   const phaseRows = (phases.data ?? []) as { id: string; seq: number; title: string; weight: number; planned_start: string | null; planned_end: string | null; status: string; done_at: string | null }[];
@@ -87,7 +99,7 @@ export async function loadBundle(order: OrderRow, viewer: Viewer, userId: string
     review: review.data as { id: string; ratings: Record<string, number>; rating: number; comment: string | null; created_at: string } | null,
     disputes: (disputes.data ?? []) as { id: string; reason: string; from_status: string | null; status: string; resolution: string | null; created_at: string; resolved_at: string | null; opened_by: string }[],
     findings: (reportVisible ? ((findingsQ.data ?? []) as { id: string; seq: number; section: string; severity: string; title: string; detail: string | null; cost_min: number | null; cost_max: number | null; fix_status: string | null; fix_note: string | null }[]).map((f) => ({ ...f, cost_min: f.cost_min == null ? null : Number(f.cost_min), cost_max: f.cost_max == null ? null : Number(f.cost_max) })) : []),
-    deliverables,
+    deliverables, rental,
     report: (reportVisible ? (reportQ.data as { order_id: string; summary: string; score: number | null; repair_min: number; repair_max: number; updated_at: string } | null) : null),
     payments, series, today, missingDates: missing,
   };

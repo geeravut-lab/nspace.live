@@ -154,6 +154,7 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName,
           {order.start_date && <Fact k={t.s12_f_period} v={`${day(order.start_date, lang)} → ${day(order.end_date, lang)}`} />}
           {total > 0 && <Fact k={t.s12_f_total} v={`${baht(total, lang)} · ${t.s12_paid}: ${baht(paid, lang)}`} testId="svc-total" />}
           {order.options?.length > 0 && <Fact k={t.s12_f_options} v={order.options.map((o) => (lang === "en" ? o.en : o.th)).join(" · ")} testId="svc-options" />}
+          {order.repair_id && <Fact k={t.s12_f_repair} v={t.s12_f_repair_v} testId="svc-repair-link" />}
           {order.units != null && <Fact k={t.s12_f_units} v={String(order.units)} />}
           {order.warranty_until && <Fact k={t.s12_f_warranty_until} v={day(order.warranty_until, lang)} />}
           {order.desired_date && stepIdx < 3 && <Fact k={t.s12_f_desired} v={day(order.desired_date, lang)} />}
@@ -162,6 +163,27 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName,
         <Photos items={b.requestPhotos} label={t.s12_request_photos} />
         {viewer === "customer" && ["requested", "matched", "survey", "quoted"].includes(order.status) && <div className="mt-3"><PhotoUploader t={t} orderId={order.id} kind="request" label={t.s12_add_photos} testId="svc-req-photo" /></div>}
       </section>
+
+      {b.rental && (
+        <Section id="svc-rental" title={t.s12_rm_title} testId="svc-rental">
+          <p className="text-sm text-muted">{t.s12_rm_note}</p>
+          <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+            <Fact k={t.s12_rm_rent} v={`${baht(b.rental.rent, lang)} / ${t.s12_rm_month}`} />
+            <Fact k={t.s12_rm_due_day} v={String(b.rental.due_day)} />
+            <Fact k={t.s12_rm_lease} v={`${day(b.rental.start, lang)} → ${day(b.rental.end, lang)}`} />
+          </dl>
+          <h3 className="mt-4 text-sm font-semibold">{t.s12_rm_invoices}</h3>
+          <ul className="mt-1 divide-y divide-line text-sm" data-testid="svc-rental-invoices">
+            {b.rental.invoices.length === 0 && <li className="py-2 text-muted">{t.s12_rm_no_invoices}</li>}
+            {b.rental.invoices.map((i) => <li key={i.period} className="flex flex-wrap items-center gap-2 py-2" data-status={i.status}><span className="flex-1">{day(i.period, lang)} · {t.s12_rm_due} {day(i.due_date, lang)}</span><span className="tabular-nums">{baht(i.amount, lang)}</span>{pill(i.status === "paid" ? "bg-primary-soft text-primary" : i.status === "void" ? "bg-surface-2 text-muted" : i.due_date < b.today ? "border border-danger bg-surface text-danger" : "bg-gold-light/60 text-navy", i.status === "issued" && i.due_date < b.today ? t.s12_rm_overdue : T(t, `s12_rm_inv_${i.status}`))}</li>)}
+          </ul>
+          <h3 className="mt-4 text-sm font-semibold">{t.s12_rm_repairs}</h3>
+          <ul className="mt-1 text-sm" data-testid="svc-rental-repairs">
+            {b.rental.repairs.length === 0 && <li className="text-muted">{t.s12_rm_no_repairs}</li>}
+            {b.rental.repairs.map((r, i) => <li key={i}>• {r.title} <span className="text-xs text-muted">({T(t, `s12_rm_rep_${r.status}`)})</span></li>)}
+          </ul>
+        </Section>
+      )}
 
       {/* ───── ตอนนี้ต้องทำอะไร ───── */}
       {!final && (

@@ -10,7 +10,9 @@ import { RequestForm } from "@/components/services/CustomerPanels";
 import { ReferralForm } from "@/components/services/ReferralPanels";
 import { refKindOf } from "@/lib/referrals/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { listingPrefill, reportPrefill } from "@/lib/services/prefill";
+import { auspiciousPrefill, listingPrefill, repairPrefill, reportPrefill } from "@/lib/services/prefill";
+import Link from "next/link";
+import { bangkokToday } from "@/lib/services/rules";
 import { isVisitFlow, hasReport, parseOptions } from "@/lib/services/rules";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
@@ -19,12 +21,13 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   return type && type.audience !== "pilot" ? { title: typeName(type, ui), description: typeDesc(type, ui) ?? undefined } : { title: "404" };
 }
 
-export default async function ServicePage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ listing?: string; from?: string; price?: string; amount?: string; term?: string }> }) {
+export default async function ServicePage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ listing?: string; from?: string; price?: string; amount?: string; term?: string; repair?: string; date?: string }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   if (!(await featureEnabled("services"))) notFound();
   const [{ t, lang, ui }, user, type] = await Promise.all([getT(), getUser(), getType(code)]);
   if (!type || !(await canUseType(type, user?.id ?? null))) notFound();
-  const prefill = (await reportPrefill(sp.from, user?.id ?? null)) ?? (await listingPrefill(sp.listing, user?.id ?? null, ui));
+  const prefill = (await reportPrefill(sp.from, user?.id ?? null)) ?? (type.code === "handyman" ? await repairPrefill(sp.repair, user?.id ?? null) : null) ?? (type.code === "housewarming" ? auspiciousPrefill(sp.date, bangkokToday()) : null) ?? (await listingPrefill(sp.listing, user?.id ?? null, ui));
+  const auspiciousOn = type.code === "housewarming" && (await featureEnabled("feng_shui"));
   const refKind = type.flow === "referral" ? refKindOf(type.code) : null;
   const partners = refKind && type.active ? ((await supabaseAdmin().from("referral_partners").select("id, name").eq("kind", refKind).eq("active", true).order("name")).data ?? []).map((x) => ({ id: x.id as string, name: x.name as string })) : [];
   const q = (v?: string) => (v && /^[0-9.]{1,14}$/.test(v) ? v : "");
@@ -42,6 +45,7 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
           <section className="card p-5 md:p-6" aria-labelledby="req-h">
             <h2 id="req-h" className="font-display text-xl font-semibold">{t.s12_req_heading}</h2>
+            {auspiciousOn && <p className="mt-2 text-sm"><Link href="/auspicious?purpose=move_in" className="font-medium text-primary underline" data-testid="svc-ausp-link">{t.s12_ausp_pick}</Link></p>}
             <div className="mt-4">{refKind ? (user ? <ReferralForm t={t} code={type.code} kind={refKind} partners={partners} listingId={prefill?.listingId || undefined} prefill={{ price: q(sp.price), amount: q(sp.amount), term: q(sp.term) }} /> : <a href={`/login?next=/services/${type.code}`} className="btn btn-primary min-h-11" data-testid="svc-login">{t.s12_login_to_request}</a>) : <RequestForm t={t} lang={lang} code={type.code} signedIn={!!user} prefill={prefill} price={visit ? { mode: type.price_mode, base: type.base_price, visits: type.visits, every: type.visit_every_days, flow: type.flow, options: parseOptions(type.options), unit: ui === "th" ? type.unit_th : type.unit_en } : undefined} />}</div>
           </section>
           {refKind ? (
