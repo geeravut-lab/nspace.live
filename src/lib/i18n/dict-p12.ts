@@ -1,6 +1,10 @@
 // สร้างอัตโนมัติจาก scripts/dict-p12.py — อย่าแก้ไฟล์นี้ตรง ๆ
 export const thP12 = {
   m12_title: "วางแผนการเงินบ้านหลังใหม่",
+  m12_title_condo: "วางแผนการเงินคอนโดหลังใหม่",
+  m12_title_land: "วางแผนการเงินซื้อที่ดิน",
+  m12_title_commercial: "วางแผนการเงินอาคาร/พื้นที่เชิงพาณิชย์",
+  m12_title_generic: "วางแผนการเงินทรัพย์สินนี้",
   m12_monthly: "ค่างวดโดยประมาณ",
   m12_per_month: "/เดือน",
   m12_split_title: "สัดส่วนเงินต้นและดอกเบี้ยของค่างวด",
@@ -939,6 +943,10 @@ export const thP12 = {
 
 export const enP12 = {
   m12_title: "Plan your new home finances",
+  m12_title_condo: "Plan your new condo finances",
+  m12_title_land: "Plan your land purchase finances",
+  m12_title_commercial: "Plan your commercial property finances",
+  m12_title_generic: "Plan the finances for this property",
   m12_monthly: "Est. monthly repayment",
   m12_per_month: "/ mo",
   m12_split_title: "Principal vs interest in each repayment",

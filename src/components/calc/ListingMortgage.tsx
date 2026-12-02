@@ -5,8 +5,19 @@ import type { Dict } from "@/lib/i18n/dict";
 import type { Rates } from "@/lib/calc/finance";
 import { MortgagePanel } from "./MortgagePanel";
 
+/** หัวข้อเปลี่ยนตามประเภททรัพย์ — บ้านเดี่ยว/ทาวน์/พูลวิลล่า = "บ้านหลังใหม่", คอนโด, ที่ดิน, เชิงพาณิชย์; ที่เหลือ (โรงแรม/อื่น ๆ) ใช้ข้อความกลาง */
+export function mortgageTitleKey(type: string | null | undefined): "m12_title" | "m12_title_condo" | "m12_title_land" | "m12_title_commercial" | "m12_title_generic" {
+  switch (type) {
+    case "house": case "townhouse": case "twin_house": case "pool_villa": return "m12_title";
+    case "condo": return "m12_title_condo";
+    case "land": return "m12_title_land";
+    case "shophouse": case "office": case "retail": case "warehouse": case "factory": return "m12_title_commercial";
+    default: return "m12_title_generic";
+  }
+}
+
 /** วิดเจ็ต "วางแผนการเงินบ้านหลังใหม่" บนหน้าทรัพย์ขาย — ราคามาจากประกาศ แก้ได้ · คำนวณในเครื่อง ไม่ส่งข้อมูลไป server */
-export function ListingMortgage({ t, lang, rates, price, referralHref }: { t: Dict; lang: "th" | "en"; rates: Rates; price: number; referralHref?: string | null }) {
+export function ListingMortgage({ t, lang, rates, price, referralHref, propertyType }: { t: Dict; lang: "th" | "en"; rates: Rates; price: number; referralHref?: string | null; propertyType?: string | null }) {
   const init = { down: String(100 - rates.default_ltv_pct), rate: String(rates.default_interest_pct), years: "30" };
   const [p, setP] = useState(String(Math.round(price)));
   const [down, setDown] = useState(init.down);
@@ -14,7 +25,7 @@ export function ListingMortgage({ t, lang, rates, price, referralHref }: { t: Di
   const [years, setYears] = useState(init.years);
   return (
     <section aria-labelledby="m12-h" data-testid="listing-mortgage">
-      <h2 id="m12-h" className="gold-rule font-display text-2xl font-semibold">{t.m12_title}</h2>
+      <h2 id="m12-h" className="gold-rule font-display text-2xl font-semibold">{t[mortgageTitleKey(propertyType)]}</h2>
       <div className="card mt-5 p-4 md:p-6">
         <MortgagePanel t={t} lang={lang} rates={rates} price={p} setPrice={setP} down={down} setDown={setDown} rate={rate} setRate={setRate} years={years} setYears={setYears}
           onReset={() => { setP(String(Math.round(price))); setDown(init.down); setRate(init.rate); setYears(init.years); }}

@@ -209,7 +209,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
             </LivingPanel>
           )}
 
-          {isLive && salePrice != null && Number(salePrice) > 0 && <ListingMortgage t={t} lang={lang} rates={rates} price={Number(salePrice)} referralHref={serviceTypes.some((x) => x.code === "loan_referral" && isRequestable(x)) ? `/services/loan_referral?listing=${l.id}` : null} />}
+          {isLive && salePrice != null && Number(salePrice) > 0 && <ListingMortgage t={t} lang={lang} rates={rates} price={Number(salePrice)} propertyType={l.property_type} referralHref={serviceTypes.some((x) => x.code === "loan_referral" && isRequestable(x)) ? `/services/loan_referral?listing=${l.id}` : null} />}
 
           {servicesOn && <ListingServices t={t} ui={ui} types={serviceTypes} listingId={l.id} codes={suggestionCodes({ propertyType: l.property_type, sourceType: l.source_type, offerTypes: d.offers.map((o) => o.offer_type), isOwner: user?.id === l.owner_id })} />}
 

@@ -11,6 +11,10 @@ def many(rows):
 # ───────── ชุดเล็ก: เครื่องมือ "วางแผนการเงินบ้านหลังใหม่" ─────────
 many([
  ("m12_title","วางแผนการเงินบ้านหลังใหม่","Plan your new home finances","规划您的新房资金"),
+ ("m12_title_condo","วางแผนการเงินคอนโดหลังใหม่","Plan your new condo finances","规划您的新公寓资金"),
+ ("m12_title_land","วางแผนการเงินซื้อที่ดิน","Plan your land purchase finances","规划您的购地资金"),
+ ("m12_title_commercial","วางแผนการเงินอาคาร/พื้นที่เชิงพาณิชย์","Plan your commercial property finances","规划您的商业物业资金"),
+ ("m12_title_generic","วางแผนการเงินทรัพย์สินนี้","Plan the finances for this property","规划这处房产的资金"),
  ("m12_monthly","ค่างวดโดยประมาณ","Est. monthly repayment","预计月供"),
  ("m12_per_month","/เดือน","/ mo","/月"),
  ("m12_split_title","สัดส่วนเงินต้นและดอกเบี้ยของค่างวด","Principal vs interest in each repayment","每期还款中本金与利息的占比"),
