@@ -31,7 +31,7 @@ export async function aiAnalysisAction(slug: string): Promise<R<{ text: string; 
     const lang = await getLang();
     // ผลที่แคชไว้ไม่เสียโควตา: ตรวจแคชก่อนผ่านด่าน (analysisFor ใช้แคชเอง) — ด่านโควตาเฉพาะเมื่อต้องเรียกโมเดลจริง
     try { const r = { ok: true as const, ...(await analysisFor(slug, lang, u.id)) }; void trackUsage({ kind: "tool", key: "ai_analysis" }, u.id); return r; }
-    catch (e) { if ((e as Error)?.message === "err_listing_notfound") throw e; }
+    catch (e) { const m = (e as Error)?.message; if (m === "err_listing_notfound" || m === "err_section_off") throw e; }
     await aiGate(u.id);
     const r = { ok: true as const, ...(await analysisFor(slug, lang, u.id)) };
     void trackUsage({ kind: "tool", key: "ai_analysis" }, u.id);

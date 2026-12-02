@@ -169,9 +169,14 @@ async function healthWatch(c: Ctx): Promise<number> {
   return n;
 }
 
+async function serviceFollowup(c: Ctx): Promise<number> {
+  const { runServiceFollowup } = await import("@/lib/services/followup");
+  return runServiceFollowup({ now: c.now, reminderHour: num(c.rules, "service_followup", "reminder_hour"), silentDays: num(c.rules, "service_followup", "silent_days") });
+}
+
 const STEPS: Record<(typeof RULE_ORDER)[number], (c: Ctx) => Promise<number>> = {
   listing_freshness: listingFreshness, viewing_reminder: viewingReminder, new_listing_match: newListingMatch, price_drop: priceDrop,
-  lead_stale: leadStaleRule, takra_sync: takraSync, boost_expire: boostExpire, rent_reminder: rentReminder, health_watch: healthWatch, queue_expire: queueExpire, cleanup_old: cleanupOld,
+  lead_stale: leadStaleRule, takra_sync: takraSync, boost_expire: boostExpire, rent_reminder: rentReminder, service_followup: serviceFollowup, health_watch: healthWatch, queue_expire: queueExpire, cleanup_old: cleanupOld,
 };
 
 export type TickSummary = { rules: Record<string, number>; line?: Awaited<ReturnType<typeof runLineDelivery>>; embedded?: number; stoppedEarlyAt?: string };

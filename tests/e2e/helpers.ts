@@ -67,8 +67,26 @@ export const isLocal = () => /localhost|127\.0\.0\.1/.test(process.env.E2E_BASE_
 
 /** ลบไฟล์รูปใน storage ของประกาศทั้งหมดของผู้ใช้ (แถวประกาศลบตามผู้ใช้ด้วย cascade แต่ไฟล์ไม่ลบเอง) */
 /** สัญญา/นัดซินแสเป็น on delete restrict (กันลบหลักฐานเงิน) — ทดสอบต้องล้างก่อนลบผู้ใช้/ประกาศ */
+export async function purgeServices(userId: string) {
+  const sb = adminClient();
+  const { data: orders } = await sb.from("service_orders").select("id").eq("customer_id", userId);
+  const { data: prov } = await sb.from("service_providers").select("id").eq("owner_user", userId);
+  const { data: porders } = prov?.length ? await sb.from("service_orders").select("id").in("provider_id", prov.map((p) => p.id)) : { data: [] };
+  const ids = [...new Set([...(orders ?? []), ...(porders ?? [])].map((o) => o.id as string))];
+  for (const id of ids) {
+    const { data: files } = await sb.storage.from("service-media").list(id, { limit: 1000 });
+    if (files?.length) await sb.storage.from("service-media").remove(files.map((f) => `${id}/${f.name}`));
+  }
+  if (ids.length) await sb.from("service_orders").delete().in("id", ids);
+  for (const p of prov ?? []) {
+    const { data: files } = await sb.storage.from("provider-docs").list(p.id, { limit: 100 });
+    if (files?.length) await sb.storage.from("provider-docs").remove(files.map((f) => `${p.id}/${f.name}`));
+  }
+  if (prov?.length) await sb.from("service_providers").delete().in("id", prov.map((p) => p.id));
+}
 export async function purgeRevenue(userId: string) {
   const sb = adminClient();
+  await purgeServices(userId);
   await sb.from("contracts").delete().or(`owner_id.eq.${userId},tenant_id.eq.${userId}`);
   await sb.from("consultations").delete().or(`expert_id.eq.${userId},client_id.eq.${userId}`);
 }
@@ -139,4 +157,21 @@ export async function freeReports(): Promise<() => Promise<void>> {
   const before = (await sb.from("price_list").select("code, active").in("code", codes)).data ?? [];
   await sb.from("price_list").update({ active: false }).in("code", codes);
   return async () => { for (const r of before) await sb.from("price_list").update({ active: r.active }).eq("code", r.code); };
+}
+
+/** ผู้ให้บริการที่อนุมัติแล้ว (ตั้งตรงผ่าน service role — เส้นทางสมัคร/อนุมัติจริงทดสอบแยกใน phase12-provider) */
+export async function seedProvider(ownerId: string, o: { name?: string; codes?: string[]; provinces?: string[] } = {}) {
+  const sb = adminClient();
+  const r = await sb.from("service_providers").insert({ owner_user: ownerId, name: o.name ?? "QA ทีมช่าง", kind: "team", status: "approved", provinces: o.provinces ?? ["nonthaburi"], service_codes: o.codes ?? ["renovation"], reviewed_by: ownerId, reviewed_at: new Date().toISOString() }).select("id");
+  if (r.error || r.data?.length !== 1) throw r.error ?? new Error("seed provider failed");
+  await sb.from("profiles").update({ roles: ["customer", "provider"], active_role: "customer" }).eq("id", ownerId).select("id");
+  return r.data[0].id as string;
+}
+
+/** ใบงานบริการที่อยู่ในสถานะที่ต้องการ (ข้ามขั้นตอนด้วย service role เพื่อทดสอบเฉพาะเรื่อง) */
+export async function seedServiceOrder(o: { customerId: string; providerId: string | null; status: string; code?: string; title?: string; over?: Record<string, unknown> }) {
+  const sb = adminClient();
+  const r = await sb.from("service_orders").insert({ customer_id: o.customerId, provider_id: o.providerId, service_code: o.code ?? "renovation", title: o.title ?? "QA ใบงานทดสอบ", province: "nonthaburi", status: o.status, min_photos: 3, warranty_days: 90, total_thb: 40000, fee_pct: 12, fee_thb: 4800, ...(o.over ?? {}) }).select("id");
+  if (r.error || r.data?.length !== 1) throw r.error ?? new Error("seed order failed");
+  return r.data[0].id as string;
 }

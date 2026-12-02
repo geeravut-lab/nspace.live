@@ -7,7 +7,7 @@ import type { Role } from "./roles";
  * ถอนแล้วไม่เหลือบทบาท → ให้เป็น customer (กันผู้ใช้ติดหน้าเลือกบทบาทซ้ำ) และแก้ active_role ที่ชี้บทบาทที่ถอน
  * คืน true เมื่อแถวถูกอัปเดตจริง (นับแถวตามกฎ)
  */
-export async function setGrantedRole(userId: string, role: Extract<Role, "agent" | "expert">, on: boolean): Promise<boolean> {
+export async function setGrantedRole(userId: string, role: Extract<Role, "agent" | "expert" | "provider">, on: boolean): Promise<boolean> {
   const admin = supabaseAdmin();
   const { data: p, error } = await admin.from("profiles").select("roles, active_role").eq("id", userId).maybeSingle();
   if (error) throw error;

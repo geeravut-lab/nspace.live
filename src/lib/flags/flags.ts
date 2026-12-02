@@ -8,6 +8,7 @@ export const FEATURE_FLAGS = [
   "ai_chat",
   "avatar_live",
   "short_stay",
+  "services",
   "line_notify",
   "install_prompt",
 ] as const;

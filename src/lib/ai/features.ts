@@ -34,7 +34,7 @@ export function aiErrorCode(e: unknown): string {
 
 // ───────────────────────── ข้อเท็จจริงของทรัพย์ (ที่ส่งให้โมเดล) ─────────────────────────
 export type Facts = Record<string, unknown>;
-export async function listingFacts(slug: string, lang: Lang, viewerId: string | null): Promise<{ facts: Facts; title: string; slug: string } | null> {
+export async function listingFacts(slug: string, lang: Lang, viewerId: string | null): Promise<{ facts: Facts; title: string; slug: string; analysisOn: boolean } | null> {
   const d = await getListingBySlug(slug);
   if (!d || !["published", "reserved"].includes(d.listing.status) || d.listing.deleted_at) return null;
   const l = d.listing;
@@ -42,7 +42,7 @@ export async function listingFacts(slug: string, lang: Lang, viewerId: string | 
   const title = ((lang === "th" ? l.title_th || l.title_en : l.title_en || l.title_th) ?? l.slug).slice(0, 140);
   const living = livingScore({ surroundings: null, floodRisk: l.flood_risk as never, noise: l.noise_level as never, condition: l.building_condition as never });
   return {
-    title, slug: l.slug,
+    title, slug: l.slug, analysisOn: l.show_ai_analysis !== false,
     facts: {
       title, province: l.province, district: l.district, type: l.property_type, source: l.source_type, status: l.status,
       offers: d.offers.map((o) => ({ type: o.offer_type, price_thb: o.price_thb, unit: o.price_unit })),
@@ -128,6 +128,7 @@ export async function assistantReply(i: { userId: string; lang: Lang; message: s
 export async function analysisFor(slug: string, lang: Lang, viewerId: string | null): Promise<{ text: string; cached: boolean }> {
   const f = await listingFacts(slug, lang, viewerId);
   if (!f) throw new Error("err_listing_notfound");
+  if (!f.analysisOn) throw new Error("err_section_off"); // ผู้ลงประกาศปิดบทวิเคราะห์ AI ของทรัพย์นี้ — ตรวจที่ server ไม่ใช่แค่ซ่อนปุ่ม
   const key = "an:" + hashKey(JSON.stringify(f.facts), lang);
   let cached = true;
   const v = await cachedAi<{ text: string }>("analysis", key, 7 * 86_400_000, async () => {

@@ -19,6 +19,7 @@ import { FLAG_BY_ID } from "@/lib/fengshui/data";
 import { AspectBars } from "@/components/listings/FengShuiPanel";
 import { pickText } from "@/lib/listings/text";
 import { BackLink } from "@/components/BackLink";
+import { sectionOn } from "@/lib/listings/facing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function ReportPage({ params }: { params: Promise<{ slug: s
   if (!d) notFound();
   const [{ t, lang, ui }, user] = await Promise.all([getT(), getUser()]);
   const reveal = Boolean(user && (user.id === d.listing.owner_id || (await isAdminUser(user.id))));
+  if (!sectionOn(d.listing, "show_fengshui") && !reveal) notFound();   // ผู้ลงประกาศปิดรายงานฮวงจุ้ย: ผู้เข้าชมได้ 404 (เจ้าของ/แอดมินดูได้)
   const report = await matchReport(d.listing.id, user?.id ?? null, { revealUnit: reveal });
   if (!report) notFound();
   const { result: r, personal, hasData, profile, row } = report;

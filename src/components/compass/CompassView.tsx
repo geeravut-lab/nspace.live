@@ -8,7 +8,7 @@ import { Luopan } from "./Luopan";
 type State = { on: boolean; deg: number | null; turn: number; stable: boolean };
 
 /** หน้าปัดเข็มทิศ + ป้ายทิศ/องศา + ตัวบอกว่า "ค่านิ่งแล้ว" + คำแนะนำ — ใช้ร่วมกันทุกที่ที่มีเข็มทิศ */
-export function CompassView({ t, c, listed }: { t: Dict; c: State; listed?: number | null }) {
+export function CompassView({ t, c, listed, goldLabel }: { t: Dict; c: State; listed?: number | null; goldLabel?: string }) {
   const tag = c.deg != null ? mountainTag(c.deg) : null;
   return (
     <div className="rounded-3xl bg-[#0b1c2b] p-4 text-white" data-testid="compass-view">
@@ -26,7 +26,7 @@ export function CompassView({ t, c, listed }: { t: Dict; c: State; listed?: numb
       )}
       <ul className="mt-3 space-y-1 text-xs text-white/75">
         <li><span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-red-500 align-middle" />{t.cp_legend_arrow}</li>
-        {listed != null && <li><span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-[#e2b84a] align-middle" />{t.cp_legend_gold}</li>}
+        {listed != null && <li><span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-[#e2b84a] align-middle" />{goldLabel ?? t.cp_legend_gold}</li>}
         <li>{t.cp_calibrate}</li>
       </ul>
     </div>

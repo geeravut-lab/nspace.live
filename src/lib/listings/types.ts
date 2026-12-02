@@ -19,6 +19,7 @@ export type ListingRow = {
   title_verified_at: string | null; flood_risk: string | null; noise_level: string | null; building_condition: string | null; monthly_fee_thb: number | null;
   land_shape: string | null; fs_flags: string[]; fs_flags_remedied: string[]; facing_source: string | null;
   min_sale_thb: number | null; min_rent_thb: number | null;
+  show_fengshui?: boolean; show_compass?: boolean; show_ai_analysis?: boolean; show_avatar?: boolean;
   created_at: string; updated_at: string;
 };
 

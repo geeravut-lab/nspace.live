@@ -55,6 +55,7 @@ export const listingPatchSchema = z
     fs_flags: z.array(z.string().refine((id) => FLAG_BY_ID.has(id))).max(100),
     fs_flags_remedied: z.array(z.string().refine((id) => FLAG_BY_ID.has(id))).max(100),
     facing_source: z.enum(["door", "balcony", "road", "user", "compass"]).nullable(),
+    show_fengshui: z.boolean(), show_compass: z.boolean(), show_ai_analysis: z.boolean(), show_avatar: z.boolean(),
     // ส่วนตัว (เก็บใน listing_private)
     address_line: text(200).refine(noMarkup),
     house_number: text(40).refine(noMarkup),

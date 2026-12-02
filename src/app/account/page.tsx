@@ -22,7 +22,7 @@ export default async function AccountPage() {
   const method = methods[0];
   const label = method === "aivora" ? t.accountProviderAivora : method === "google" ? t.accountProviderGoogle : t.accountProviderEmail;
   const roleLabels: Record<string, string> = {
-    customer: t.roleLabel_customer, owner: t.roleLabel_owner, investor: t.roleLabel_investor, agent: t.roleLabel_agent, expert: t.roleLabel_expert, staff: t.roleLabel_staff,
+    customer: t.roleLabel_customer, owner: t.roleLabel_owner, investor: t.roleLabel_investor, agent: t.roleLabel_agent, expert: t.roleLabel_expert, provider: t.roleLabel_provider, staff: t.roleLabel_staff,
   };
   const canPassword = methods.includes("email");
   const links = [
@@ -34,6 +34,7 @@ export default async function AccountPage() {
     // บทบาทที่ต้องยื่นเอกสาร/ใบสมัครให้แอดมินอนุมัติ (เลือกเองไม่ได้)
     ...((profile?.roles ?? []).includes("agent") ? [] : [{ href: "/verify", icon: Briefcase, title: t.acc_agent_apply, desc: t.acc_agent_apply_desc }]),
     ...((profile?.roles ?? []).includes("expert") ? [] : [{ href: "/expert", icon: Compass, title: t.acc_expert_apply, desc: t.acc_expert_apply_desc }]),
+    ...((profile?.roles ?? []).includes("provider") ? [] : [{ href: "/provider/apply", icon: Briefcase, title: t.acc12_provider_apply, desc: t.acc12_provider_apply_desc }]),
   ];
 
   return (

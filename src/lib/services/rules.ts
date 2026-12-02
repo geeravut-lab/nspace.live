@@ -1,0 +1,249 @@
+// กติกาของ NSpace Services — ฟังก์ชันบริสุทธิ์ (ตัวเลขเงิน/เปอร์เซ็นต์มาจากแม่แบบบริการในฐานข้อมูล ไม่ hard-code)
+// ตารางเปลี่ยนสถานะต้องตรงกับ public.service_order_transition_ok ใน migration 20261214000100 (มีเทสต์เทียบ)
+
+export const ORDER_STATUSES = ["requested", "matched", "survey", "quoted", "awaiting_deposit", "scheduled", "in_progress", "paused", "ready_for_inspection", "rework", "accepted", "awaiting_retention", "warranty", "closed", "cancelled", "disputed"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const isOrderStatus = (v: unknown): v is OrderStatus => typeof v === "string" && (ORDER_STATUSES as readonly string[]).includes(v);
+
+export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  requested: ["matched", "cancelled"],
+  matched: ["survey", "requested", "cancelled"],
+  survey: ["quoted", "cancelled"],
+  quoted: ["survey", "awaiting_deposit", "cancelled"],
+  awaiting_deposit: ["scheduled", "cancelled"],
+  scheduled: ["in_progress", "cancelled"],
+  in_progress: ["ready_for_inspection", "paused", "disputed", "cancelled"],
+  paused: ["in_progress", "cancelled"],
+  ready_for_inspection: ["rework", "accepted", "disputed"],
+  rework: ["ready_for_inspection", "disputed"],
+  accepted: ["awaiting_retention", "warranty"],
+  awaiting_retention: ["warranty"],
+  warranty: ["closed", "disputed"],
+  closed: [],
+  cancelled: [],
+  disputed: ["in_progress", "ready_for_inspection", "rework", "warranty", "cancelled", "closed"],
+};
+export const canTransition = (from: string, to: string) => from === to || (isOrderStatus(from) && (TRANSITIONS[from] as readonly string[]).includes(to));
+
+/** ขั้นตอนบนแถบสถานะ (สถานะข้างทางแมปเข้าขั้นที่ใกล้ที่สุด) */
+export const STEPPER = ["requested", "survey", "quoted", "scheduled", "in_progress", "ready_for_inspection", "accepted", "warranty"] as const;
+export function stepIndex(status: string): number {
+  const map: Record<string, number> = {
+    requested: 0, matched: 0, survey: 1, quoted: 2, awaiting_deposit: 2, scheduled: 3, in_progress: 4, paused: 4, ready_for_inspection: 5, rework: 5,
+    accepted: 6, awaiting_retention: 6, warranty: 7, closed: 7, disputed: 4, cancelled: 0,
+  };
+  return map[status] ?? 0;
+}
+export const isFinal = (s: string) => s === "closed" || s === "cancelled";
+/** ใบงานที่ผู้ให้บริการลงรายงานรายวันได้ */
+export const canLog = (s: string) => s === "in_progress" || s === "rework";
+
+// ───────────────────────── ใบเสนอราคา + งวดเงิน ─────────────────────────
+export type QuoteItem = { desc: string; qty: number; unit: string; unitPrice: number };
+export const MAX_DEPOSIT_PCT = 50;
+export const PROGRESS_DUE_AT = 50; // ความคืบหน้า (%) ที่งวด "ระหว่างทาง" ถึงกำหนดชำระ
+
+const money = (n: number) => Math.round(n * 100) / 100;
+export const roundMoney = money;
+
+export function parseQuoteItems(raw: unknown): { items: QuoteItem[]; subtotal: number } | null {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 60) return null;
+  const items: QuoteItem[] = [];
+  for (const r of raw) {
+    if (!r || typeof r !== "object") return null;
+    const o = r as Record<string, unknown>;
+    const desc = typeof o.desc === "string" ? o.desc.replace(/[\u0000-\u001f]/g, " ").trim() : "";
+    const unit = typeof o.unit === "string" ? o.unit.trim().slice(0, 20) : "";
+    const qty = Number(o.qty), unitPrice = Number(o.unitPrice);
+    if (desc.length < 2 || desc.length > 200 || /[<>]/.test(desc) || /[<>]/.test(unit)) return null;
+    if (!Number.isFinite(qty) || qty <= 0 || qty > 1_000_000 || !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > 100_000_000) return null;
+    items.push({ desc, qty: money(qty), unit, unitPrice: money(unitPrice) });
+  }
+  const subtotal = money(items.reduce((s, i) => s + i.qty * i.unitPrice, 0));
+  if (!(subtotal > 0) || subtotal > 100_000_000) return null;
+  return { items, subtotal };
+}
+
+export type Split = { deposit: number; progress: number; handover: number; retention: number };
+/** ผู้ให้บริการปรับงวดได้ในกรอบ: รวม 100 · มัดจำไม่เกิน 50% · เงินประกันผลงานไม่ต่ำกว่าค่าของแม่แบบ */
+export function validateSplit(s: Split, base: { retention: number }): boolean {
+  const v = [s.deposit, s.progress, s.handover, s.retention];
+  if (!v.every((x) => Number.isFinite(x) && x >= 0 && x <= 100)) return false;
+  if (Math.abs(v.reduce((a, b) => a + b, 0) - 100) > 1e-6) return false;
+  return s.deposit <= MAX_DEPOSIT_PCT && s.retention + 1e-9 >= base.retention;
+}
+
+export type PlannedMilestone = { seq: number; kind: "deposit" | "progress" | "handover" | "retention"; pct: number; amount: number };
+/** แบ่งยอดตามเปอร์เซ็นต์ (ปัดสตางค์; งวดสุดท้ายที่ไม่เป็นศูนย์รับเศษ ให้รวมเท่ากับยอดเสมอ) — งวดที่ 0% ไม่สร้าง */
+export function milestonePlan(total: number, s: Split): PlannedMilestone[] {
+  const parts: { kind: PlannedMilestone["kind"]; pct: number }[] = [
+    { kind: "deposit", pct: s.deposit }, { kind: "progress", pct: s.progress }, { kind: "handover", pct: s.handover }, { kind: "retention", pct: s.retention },
+  ];
+  const used = parts.filter((p) => p.pct > 0);
+  let acc = 0;
+  return used.map((p, i) => {
+    const amount = i === used.length - 1 ? money(total - acc) : money((total * p.pct) / 100);
+    acc = money(acc + amount);
+    return { seq: parts.findIndex((x) => x.kind === p.kind) + 1, kind: p.kind, pct: p.pct, amount };
+  });
+}
+
+export const platformFee = (total: number, feePct: number) => money((total * Math.max(0, Math.min(60, feePct))) / 100);
+
+// ───────────────────────── แผนงาน (phase) + ความคืบหน้า ─────────────────────────
+export type PhaseInput = { title: string; weight: number; days: number };
+export function parsePhases(raw: unknown): PhaseInput[] | null {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 20) return null;
+  const out: PhaseInput[] = [];
+  for (const r of raw) {
+    if (!r || typeof r !== "object") return null;
+    const o = r as Record<string, unknown>;
+    const title = typeof o.title === "string" ? o.title.replace(/[\u0000-\u001f]/g, " ").trim() : "";
+    const weight = Number(o.weight), days = Number(o.days);
+    if (title.length < 1 || title.length > 120 || /[<>]/.test(title)) return null;
+    if (!Number.isInteger(weight) || weight < 1 || weight > 100 || !Number.isInteger(days) || days < 1 || days > 365) return null;
+    out.push({ title, weight, days });
+  }
+  if (out.reduce((s, p) => s + p.weight, 0) !== 100) return null;
+  return out;
+}
+
+const DAY = 86_400_000;
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const ms = (d: string) => new Date(d + "T00:00:00Z").getTime();
+/** กำหนดวันเริ่ม-จบของแต่ละ phase ต่อเนื่องกัน (นับวันปฏิทิน; phase ละอย่างน้อย 1 วัน) */
+export function schedulePhases(start: string, phases: PhaseInput[]): { title: string; weight: number; planned_start: string; planned_end: string }[] {
+  let cur = ms(start);
+  return phases.map((p) => {
+    const s = cur, e = cur + (p.days - 1) * DAY;
+    cur = e + DAY;
+    return { title: p.title, weight: p.weight, planned_start: iso(s), planned_end: iso(e) };
+  });
+}
+export const endDateOf = (start: string, phases: PhaseInput[]): string => {
+  const sch = schedulePhases(start, phases);
+  return sch[sch.length - 1].planned_end;
+};
+
+/** % ตามแผน ณ วันที่ตรวจ (ค่อยๆ เพิ่มตามวันของแต่ละ phase) */
+export function plannedProgress(phases: { weight: number; planned_start: string | null; planned_end: string | null }[], today: string): number {
+  const t = ms(today);
+  let sum = 0;
+  for (const p of phases) {
+    if (!p.planned_start || !p.planned_end) continue;
+    const s = ms(p.planned_start), e = ms(p.planned_end);
+    if (t < s) continue;
+    if (t >= e + DAY) { sum += p.weight; continue; }
+    const span = (e - s) / DAY + 1;
+    sum += (p.weight * ((t - s) / DAY + 1)) / span;
+  }
+  return Math.min(100, Math.round(sum));
+}
+
+/** จุดบนกราฟ แผน vs จริง: ตั้งแต่วันเริ่มถึงวันจบแผน (หรือวันนี้ถ้าเกินแผน) */
+export function progressSeries(opts: { phases: { weight: number; planned_start: string | null; planned_end: string | null }[]; logs: { log_date: string; progress_pct: number }[]; start: string; end: string; today: string }): { date: string; planned: number; actual: number | null }[] {
+  const last = ms(opts.today) > ms(opts.end) ? opts.today : opts.end;
+  const out: { date: string; planned: number; actual: number | null }[] = [];
+  const sorted = [...opts.logs].sort((a, b) => (a.log_date < b.log_date ? -1 : 1));
+  let day = ms(opts.start) - DAY;
+  const lastMs = ms(last);
+  let cur = 0;
+  let li = 0;
+  while (day <= lastMs && out.length < 400) {
+    const d = iso(day);
+    while (li < sorted.length && sorted[li].log_date <= d) { cur = sorted[li].progress_pct; li++; }
+    out.push({ date: d, planned: day < ms(opts.start) ? 0 : plannedProgress(opts.phases, d), actual: d <= opts.today ? (day < ms(opts.start) ? 0 : cur) : null });
+    day += DAY;
+  }
+  return out;
+}
+
+/** วันที่ควรมีรายงานแต่ไม่มี: ตั้งแต่วันเริ่มถึง "เมื่อวาน" (และวันนี้ถ้าเลยเวลาเตือนแล้ว) */
+export function missingLogDates(o: { start: string | null; today: string; hourNow: number; reminderHour: number; logDates: readonly string[]; lastDay?: string | null }): string[] {
+  if (!o.start || o.start > o.today) return [];
+  const have = new Set(o.logDates);
+  const lastCheck = o.hourNow >= o.reminderHour ? ms(o.today) : ms(o.today) - DAY;
+  const out: string[] = [];
+  for (let d = ms(o.start); d <= lastCheck && out.length < 120; d += DAY) {
+    const s = iso(d);
+    if (o.lastDay && s > o.lastDay) break;
+    if (!have.has(s)) out.push(s);
+  }
+  return out;
+}
+
+// ───────────────────────── งานเพิ่ม-ลด ─────────────────────────
+export type MsLite = { id: string; seq: number; kind: string; amount_thb: number; status: string };
+/** ผลของงานลด (delta < 0): หักจากงวดที่ยังไม่ชำระ เรียงจากงวดท้ายสุดที่ไม่ใช่เงินประกันผลงาน→งวดหน้า; ไม่พอ = null */
+export function applyCredit(ms_: MsLite[], credit: number): { id: string; amount: number }[] | null {
+  let left = money(Math.abs(credit));
+  const open = ms_.filter((m) => m.status === "planned" && m.kind !== "retention").sort((a, b) => b.seq - a.seq);
+  const out: { id: string; amount: number }[] = [];
+  for (const m of open) {
+    if (left <= 0) break;
+    const cut = Math.min(m.amount_thb, left);
+    out.push({ id: m.id, amount: money(m.amount_thb - cut) });
+    left = money(left - cut);
+  }
+  return left > 0 ? null : out;
+}
+
+// ───────────────────────── ซ่อนช่องทางติดต่อก่อนเซ็นสัญญา ─────────────────────────
+const CONTACT_RES: RegExp[] = [
+  /(?:\+?66|\b0)[\s.-]?\d(?:[\s.-]?\d){7,9}/g,
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g,
+  /(?:https?:\/\/|www\.)\S+/gi,
+  /(?:line|ไลน์|ไลน)\s*(?:id|ไอดี)\s*[:：]?\s*\S+/gi,
+  /@[A-Za-z0-9_.]{4,}/g,
+  /(?:facebook|fb|instagram|ig|whatsapp|wechat|telegram|เฟสบุ๊ก|วีแชท)\s*[:：]?\s*\S+/gi,
+];
+export function maskContacts(text: string): { text: string; masked: boolean } {
+  let out = text, masked = false;
+  for (const re of CONTACT_RES) out = out.replace(re, () => { masked = true; return "••••"; });
+  return { text: out, masked };
+}
+/** ก่อนเซ็นสัญญาซ่อนช่องทางภายนอกในข้อความ (ตามนโยบายที่เจ้าของอนุมัติ) */
+export const contactsHidden = (status: string) => ["requested", "matched", "survey", "quoted"].includes(status);
+
+// ───────────────────────── ตรวจรับ: ลูกค้าเงียบหลังแจ้งงานเสร็จ ─────────────────────────
+export type SilentStage = "none" | "remind1" | "remind2" | "escalate";
+export function silentStage(readyAtMs: number, now: number, silentDays = 7): SilentStage {
+  const days = (now - readyAtMs) / DAY;
+  const s = Math.max(2, silentDays);
+  if (days >= s) return "escalate";
+  if (days >= Math.ceil((s * 5) / 7)) return "remind2";
+  if (days >= Math.ceil((s * 3) / 7)) return "remind1";
+  return "none";
+}
+
+// ───────────────────────── ตรวจรับ + รีวิว ─────────────────────────
+export const RATING_KEYS = ["punctual", "quality", "communication", "clean", "price"] as const;
+export function parseRatings(raw: unknown): { ratings: Record<(typeof RATING_KEYS)[number], number>; avg: number } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const out = {} as Record<(typeof RATING_KEYS)[number], number>;
+  for (const k of RATING_KEYS) {
+    const v = Number(o[k]);
+    if (!Number.isInteger(v) || v < 1 || v > 5) return null;
+    out[k] = v;
+  }
+  const avg = RATING_KEYS.reduce((s, k) => s + out[k], 0) / RATING_KEYS.length;
+  return { ratings: out, avg: Math.round(avg * 100) / 100 };
+}
+
+export type ChecklistRow = { th: string; en: string };
+export function parseChecklist(raw: unknown): ChecklistRow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r) => (r && typeof r === "object" && typeof (r as ChecklistRow).th === "string" && typeof (r as ChecklistRow).en === "string" ? [{ th: (r as ChecklistRow).th, en: (r as ChecklistRow).en }] : [])).slice(0, 60);
+}
+
+/** ผลรวมของรอบตรวจ: ผ่านครบ/ยอมรับโดยมีหมายเหตุ → "ปิดรอบได้", มีข้อที่ไม่ผ่านเหลือ → ต้องส่งแก้ */
+export function inspectionOutcome(items: { status: string }[]): "incomplete" | "has_fail" | "passed" {
+  if (items.length === 0 || items.some((i) => i.status === "pending")) return "incomplete";
+  return items.some((i) => i.status === "fail") ? "has_fail" : "passed";
+}
+
+export const MAX_REWORK_ROUNDS = 2;
+export const BANGKOK_OFFSET_MS = 7 * 3600_000;
+export const bangkokToday = (now = Date.now()) => new Date(now + BANGKOK_OFFSET_MS).toISOString().slice(0, 10);
+export const bangkokHourOf = (now = Date.now()) => new Date(now + BANGKOK_OFFSET_MS).getUTCHours();

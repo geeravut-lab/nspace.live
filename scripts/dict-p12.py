@@ -53,13 +53,14 @@ many([
 ])
 
 # ───────── ส่วนต่อไป (บริการ s12_) จะเพิ่มด้านล่างนี้ ─────────
-#SERVICES#
+exec(open("scripts/dict-p12-services.py", encoding="utf-8").read())
+exec(open("scripts/dict-p12-sections.py", encoding="utf-8").read())
 
 seen=set()
 for t in T:
     assert t[0] not in seen, "duplicate key "+t[0]
     seen.add(t[0])
-    assert all(isinstance(x, str) and x.strip() for x in t), t
+    assert all(isinstance(x, str) and x.strip() for x in t[:3]), t
 def ts_str(s): return json.dumps(s, ensure_ascii=False)
 def emit(name, idx):
     lines = [f"export const {name} = {{"]
@@ -68,5 +69,5 @@ def emit(name, idx):
     return "\n".join(lines)
 out = "// สร้างอัตโนมัติจาก scripts/dict-p12.py — อย่าแก้ไฟล์นี้ตรง ๆ\n" + emit("thP12", 1) + "\n\n" + emit("enP12", 2) + "\n"
 pathlib.Path("src/lib/i18n/dict-p12.ts").write_text(out, encoding="utf-8")
-pathlib.Path("scripts/zh/zh9.json").write_text(json.dumps({t[0]: t[3] for t in T}, ensure_ascii=False, indent=1), encoding="utf-8")
+pathlib.Path("scripts/zh/zh9.json").write_text(json.dumps({t[0]: t[3] for t in T if t[3].strip()}, ensure_ascii=False, indent=1), encoding="utf-8")
 print(len(T), "keys")

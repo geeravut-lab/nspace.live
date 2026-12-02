@@ -33,7 +33,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
         t={t} lang={lang} listingId={bundle.listing.id} slug={bundle.listing.slug} status={bundle.listing.status} actor={bundle.actor}
         reviewNote={bundle.listing.review_note} legalFlags={bundle.listing.legal_flags}
         initialForm={formFromListing(bundle.listing, bundle.private)} initialOffers={offersFromRows(bundle.offers)}
-        initialMedia={bundle.media} legal={legal} shortStayEnabled={flags.short_stay} aiEnabled={flags.ai_chat} suggestions={suggestions}
+        initialMedia={bundle.media} legal={legal} shortStayEnabled={flags.short_stay} aiEnabled={flags.ai_chat} sectionFlags={{ feng_shui: flags.feng_shui, ai_chat: flags.ai_chat, avatar_live: flags.avatar_live }} suggestions={suggestions}
       />
     </div>
   );

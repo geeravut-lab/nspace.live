@@ -20,6 +20,7 @@ import { ListingCard } from "@/components/listings/ListingCard";
 import { MapViewLazy } from "@/components/listings/MapLazy";
 import { FengShuiPanel } from "@/components/listings/FengShuiPanel";
 import { FacingCheck } from "@/components/compass/FacingCheck";
+import { facingKind, sectionOn } from "@/lib/listings/facing";
 import { attachMatch, matchReport } from "@/lib/fengshui/match";
 import { AiAnalysis } from "@/components/listings/AiAnalysis";
 import { featureEnabled } from "@/lib/flags/server";
@@ -98,11 +99,13 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     avm = estimate({ id: l.id, type: l.property_type, district: l.district, areaSqm: l.usable_area_sqm == null ? null : Number(l.usable_area_sqm), areaSqw: l.land_area_sqw == null ? null : Number(l.land_area_sqw), priceThb: Number(salePrice) }, comps);
   }
   const similar = await attachMatch(similarRaw, user?.id ?? null);
-  const aiOn = isLive && (await featureEnabled("ai_chat"));
+  const aiFlag = isLive && (await featureEnabled("ai_chat"));
+  const aiOn = aiFlag && sectionOn(l, "show_ai_analysis");   // บทวิเคราะห์ AI: ผู้ลงประกาศเปิด/ปิดต่อทรัพย์ได้
   // อวตาร AI/TAKRA: ฝังห้องเมื่อตั้งโหมด embed; ห้องไม่พร้อม/ปิด → โหมดสำรอง (ผู้ช่วย AI) ตามที่แอดมินติ๊กไว้
-  const [avatarOn, takra] = isLive ? await Promise.all([featureEnabled("avatar_live"), loadTakra()]) : [false, null];
+  const [avatarFlag, takra] = isLive ? await Promise.all([featureEnabled("avatar_live"), loadTakra()]) : [false, null];
+  const avatarOn = avatarFlag && sectionOn(l, "show_avatar");
   const avatarEmbed = avatarOn && takra?.mode === "embed" ? takra.embedUrl : null;
-  const avatarFallback = avatarOn && !avatarEmbed && Boolean(takra?.fallbackAssistant) && aiOn;
+  const avatarFallback = avatarOn && !avatarEmbed && Boolean(takra?.fallbackAssistant) && aiFlag;
 
   const mainOffer = pickDisplayOffer(d.offers);
   const drop = mainOffer ? priceDrop(d.history, mainOffer.offer_type, mainOffer.price_thb) : null;
@@ -119,8 +122,9 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   if (l.parking != null) facts.push({ icon: Car, label: t.f_parking, value: fmt(t.d_parking_n, { n: l.parking }) });
   if (l.year_built) facts.push({ icon: Calendar, label: t.f_year_built, value: String(l.year_built) });
   const dir = compassLabel(l.facing_deg);
-  const facingCheckOn = dir ? await featureEnabled("feng_shui") : false;
-  if (dir) facts.push({ icon: Compass, label: t.f_facing, value: lbl(t, "dir_", dir) });
+  const kind = facingKind(l.property_type);
+  const facingCheckOn = dir && sectionOn(l, "show_compass") ? await featureEnabled("feng_shui") : false;
+  if (dir) facts.push({ icon: Compass, label: t[`fck_${kind}_fact` as const], value: lbl(t, "dir_", dir) });
   if (l.furnished) facts.push({ icon: ShieldCheck, label: t.f_furnished, value: lbl(t, "furnished_", l.furnished) });
   if (l.tenure) facts.push({ icon: ShieldCheck, label: t.f_tenure, value: lbl(t, "tenure_", l.tenure) });
   if (l.foreign_quota != null && hasField(l.property_type, "foreign_quota")) facts.push({ icon: ShieldCheck, label: t.f_foreign_quota, value: l.foreign_quota ? "✓" : "✗" });
@@ -184,13 +188,13 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
             </section>
           )}
 
-          {report?.hasData && <FengShuiPanel t={t} lang={lang} slug={l.slug} result={report.result} personal={report.personal} signedIn={Boolean(user)} />}
+          {report?.hasData && sectionOn(l, "show_fengshui") && <FengShuiPanel t={t} lang={lang} slug={l.slug} result={report.result} personal={report.personal} signedIn={Boolean(user)} />}
 
-          {facingCheckOn && dir && <FacingCheck t={t} listedDeg={Number(l.facing_deg)} listedLabel={lbl(t, "dir_", dir)} />}
+          {facingCheckOn && dir && <FacingCheck t={t} kind={kind} listedDeg={Number(l.facing_deg)} listedLabel={lbl(t, "dir_", dir)} />}
 
           {aiOn && <AiAnalysis t={t} slug={l.slug} signedIn={Boolean(user)} />}
 
-          {(avatarEmbed || avatarFallback) && <AvatarPanel t={t} ui={ui} title={title} embedUrl={avatarEmbed} assistant={aiOn} signedIn={Boolean(user)} slug={l.slug} />}
+          {(avatarEmbed || avatarFallback) && <AvatarPanel t={t} ui={ui} title={title} embedUrl={avatarEmbed} assistant={aiFlag} signedIn={Boolean(user)} slug={l.slug} />}
 
           {avm && <AvmPanel t={t} lang={lang} r={avm} />}
 

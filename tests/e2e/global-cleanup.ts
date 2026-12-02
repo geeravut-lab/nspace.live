@@ -18,6 +18,21 @@ export default async function cleanup() {
     for (const l of data ?? []) ids.add(l.id);
   }
   for (const u of qa) {
+    const { data: prov } = await sb.from("service_providers").select("id").eq("owner_user", u.id);
+    const { data: o1 } = await sb.from("service_orders").select("id").eq("customer_id", u.id);
+    const { data: o2 } = prov?.length ? await sb.from("service_orders").select("id").in("provider_id", prov.map((p) => p.id)) : { data: [] };
+    for (const o of [...(o1 ?? []), ...(o2 ?? [])]) {
+      const { data: files } = await sb.storage.from("service-media").list(o.id, { limit: 1000 });
+      if (files?.length) await sb.storage.from("service-media").remove(files.map((f) => `${o.id}/${f.name}`));
+      await sb.from("service_orders").delete().eq("id", o.id);
+    }
+    for (const p of prov ?? []) {
+      const { data: files } = await sb.storage.from("provider-docs").list(p.id, { limit: 100 });
+      if (files?.length) await sb.storage.from("provider-docs").remove(files.map((f) => `${p.id}/${f.name}`));
+      await sb.from("service_providers").delete().eq("id", p.id);
+    }
+  }
+  for (const u of qa) {
     await sb.from("contracts").delete().or(`owner_id.eq.${u.id},tenant_id.eq.${u.id}`);
     await sb.from("consultations").delete().or(`expert_id.eq.${u.id},client_id.eq.${u.id}`);
   }

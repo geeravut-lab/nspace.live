@@ -74,6 +74,11 @@ export async function fulfilPayment(p: PaymentRow): Promise<void> {
       if (up.data?.[0]) await notifyUser(up.data[0].expert_id, { kind: "consult_confirmed", href: "/expert", dedupeKey: `cc:${p.ref_id}` });
       break;
     }
+    case "service": {
+      const { fulfilServicePayment } = await import("@/lib/services/server");
+      await fulfilServicePayment(p);
+      break;
+    }
     case "rent": {
       if (!p.ref_id) throw new Error("rent_bad_ref");
       const up = await admin.from("rent_invoices").update({ status: "paid", paid_at: new Date(now).toISOString(), payment_id: p.id }).eq("id", p.ref_id).in("status", ["issued", "awaiting_review"]).select("id, contract_id");

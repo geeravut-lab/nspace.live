@@ -4,7 +4,7 @@
 /** เลือกเองได้ — ไม่ให้สิทธิ์เหนือผู้ใช้คนอื่น */
 export const SELF_ROLES = ["customer", "owner", "investor"] as const;
 /** ต้องให้แอดมินตั้ง หรือผ่านการยืนยันก่อน */
-export const GRANTED_ROLES = ["agent", "expert", "staff"] as const;
+export const GRANTED_ROLES = ["agent", "expert", "provider", "staff"] as const;
 export type SelfRole = (typeof SELF_ROLES)[number];
 export type Role = SelfRole | (typeof GRANTED_ROLES)[number];
 

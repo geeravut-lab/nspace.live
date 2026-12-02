@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Crosshair, ImagePlus, Link2, Star, Trash2, ArrowLeft, ArrowRight } from "lucide-react";
 import { errorText, type Dict, type Lang } from "@/lib/i18n/dict";
+import { facingKind } from "@/lib/listings/facing";
 import { FengShuiFields } from "./FengShuiFields";
 import { AiTextTools, FsSuggestions, type Suggestion } from "./AiTools";
 import { lbl } from "@/lib/listings/labels";
@@ -28,7 +29,7 @@ const MEDIA_BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/pu
 
 type Props = {
   t: Dict; lang: Lang; listingId: string; slug: string; status: ListingStatus; actor: "owner" | "staff"; reviewNote: string | null; legalFlags: string[];
-  initialForm: Form; initialOffers: OffersForm; initialMedia: MediaRow[]; legal: LegalConfig; shortStayEnabled: boolean; aiEnabled: boolean; suggestions: Suggestion[];
+  initialForm: Form; initialOffers: OffersForm; initialMedia: MediaRow[]; legal: LegalConfig; shortStayEnabled: boolean; aiEnabled: boolean; sectionFlags: { feng_shui: boolean; ai_chat: boolean; avatar_live: boolean }; suggestions: Suggestion[];
 };
 
 /** ย่อรูปในเบราว์เซอร์ก่อนส่ง (ด้านยาวสุด 2000px, JPEG) ให้อยู่ใต้เพดานคำขอ ~4 MB และอัปโหลดเร็วบนเน็ตมือถือ */
@@ -363,7 +364,7 @@ export function ListingEditor(p: Props) {
               {F("parking") && <NumField key="parking" label={t.f_parking} value={form.parking} onChange={(v) => set("parking", v)} testId="f-parking" />}
               {F("year_built") && <NumField key="year_built" label={t.f_year_built} value={form.year_built} onChange={(v) => set("year_built", v)} testId="f-year_built" />}
               {<NumField key="year_renovated" label={t.f_year_renovated} value={form.year_renovated} onChange={(v) => set("year_renovated", v)} testId="f-year_renovated" />}
-              {F("facing_deg") && <NumField key="facing_deg" label={`${t.f_facing} — ${t.f_facing_deg}`} value={form.facing_deg} onChange={(v) => set("facing_deg", v)} testId="f-facing_deg" />}
+              {F("facing_deg") && <NumField key="facing_deg" label={`${t[`fck_${facingKind(form.property_type)}_fact` as const]} — ${t.f_facing_deg}`} value={form.facing_deg} onChange={(v) => set("facing_deg", v)} testId="f-facing_deg" />}
               {F("furnished") && (
                 <Field label={t.f_furnished}>
                   <select value={form.furnished} onChange={(e) => set("furnished", e.target.value)} className="field mt-1"><option value="">{t.wiz_none}</option>{FURNISHED.map((x) => <option key={x} value={x}>{lbl(t, "furnished_", x)}</option>)}</select>
@@ -394,10 +395,29 @@ export function ListingEditor(p: Props) {
                 <NumField label={t.f_fee} value={form.monthly_fee_thb} onChange={(v) => set("monthly_fee_thb", v)} testId="f-fee" />
               </div>
             </section>
-            <FengShuiFields t={t} lang={p.lang} showShape={form.property_type === "land" || hasField(form.property_type, "land_area_sqw")}
+            <FengShuiFields t={t} lang={p.lang} kind={facingKind(form.property_type)} showShape={form.property_type === "land" || hasField(form.property_type, "land_area_sqw")}
               value={{ facing_deg: form.facing_deg, facing_source: form.facing_source, land_shape: form.land_shape, fs_flags: form.fs_flags, fs_flags_remedied: form.fs_flags_remedied }}
               onChange={setFs} />
             {p.aiEnabled && <FsSuggestions t={t} lang={p.lang} listingId={p.listingId} suggestions={p.suggestions} hasFloorplan={media.some((m) => m.kind === "floorplan")} />}
+            <fieldset className="rounded-2xl border border-line p-4" data-testid="section-toggles">
+              <legend className="px-1 text-sm font-semibold">{t.sec12_title}</legend>
+              <p className="text-xs text-muted">{t.sec12_desc}</p>
+              <ul className="mt-3 space-y-3">
+                {([
+                  ["show_fengshui", t.sec12_fengshui, t.sec12_fengshui_hint, p.sectionFlags.feng_shui],
+                  ["show_compass", t.sec12_compass, t.sec12_compass_hint, p.sectionFlags.feng_shui],
+                  ["show_ai_analysis", t.sec12_ai, t.sec12_ai_hint, p.sectionFlags.ai_chat],
+                  ["show_avatar", t.sec12_avatar, t.sec12_avatar_hint, p.sectionFlags.avatar_live],
+                ] as const).map(([k, label, hint, globalOn]) => (
+                  <li key={k}>
+                    <label className="flex min-h-11 items-start gap-3 text-sm">
+                      <input type="checkbox" checked={form[k]} onChange={(e) => set(k, e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-primary)]" data-testid={`f-${k}`} />
+                      <span><span className="font-medium">{label}</span><span className="block text-xs text-muted">{hint}{!globalOn ? ` · ${t.sec12_global_off}` : ""}</span></span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
             <div>
               <p className="text-sm font-medium">{t.f_amenities}</p>
               <div className="mt-2 flex flex-wrap gap-2">
