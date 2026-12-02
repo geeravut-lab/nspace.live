@@ -68,7 +68,7 @@ body{font-family:"Plex","Noto Sans Thai",sans-serif;color:var(--ink);-webkit-fon
 export async function prepAssets(work, { shots, assets }) {
   mkdirSync(work, { recursive: true });
   const out = {};
-  for (const n of ["home", "search", "listing", "report", "leads", "calc", "plans", "viewings", "owner", "income", "match", "auspicious", "messages"]) {
+  for (const n of ["home", "search", "listing", "report", "leads", "calc", "plans", "viewings", "owner", "income", "match", "auspicious", "messages", "services", "svcreport", "mortgage"]) {
     try { const f = join(work, `shot-${n}.jpg`); await sharp(`${shots}/${n}.png`).resize({ width: 520 }).jpeg({ quality: 86 }).toFile(f); out[n] = f; } catch { /* missing shot */ }
   }
   for (const n of ["hero.webp", "house.webp", "villa.webp", "condo.webp", "shophouse.jpg", "land.jpg", "office.jpg", "warehouse.jpg", "hotel.jpg", "retail.jpg", "factory.jpg", "solar.jpg"]) {

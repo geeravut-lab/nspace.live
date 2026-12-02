@@ -54,7 +54,7 @@ ${sec(3, "ทรัพย์ทุกประเภท ทุกรูปแบ
   ${[["Tag", "ขาย"], ["KeyRound", "เช่า"], ["CalendarCheck", "เช่าระยะสั้น"], ["Landmark", "เซ้ง/เช่าระยะยาว"], ["HandCoins", "เช่าซื้อ"], ["ArrowRight", "ขายดาวน์"], ["Users", "Co-living"], ["Clock", "เช่ารายชั่วโมง"], ["Building2", "ที่จอดรถ/โกดัง"], ["MapPin", "เช่าที่ดิน"], ["Banknote", "ขายแล้วเช่ากลับ"], ["Gem", "รับข้อเสนอสูงสุด"], ["TrendingUp", "หาผู้ลงทุน"]].map(([ic, t]) => chip(ic, t)).join("")}
 </div>
 </div>
-<div class="pager">1 / 3</div>
+<div class="pager">1 / 4</div>
 </section>`;
 
 /* ───────── หน้า 2 ───────── */
@@ -64,10 +64,10 @@ ${slimHead("ไว้ใจได้ ตรวจสอบได้ ทั้ง
 ${sec(4, "ซื้อ-เช่า อย่างมั่นใจ")}
 <div style="display:flex;gap:16px">
   <div style="flex:1">
-    ${row("BadgeCheck", "a", "ป้ายยืนยันที่ตรวจจริง", "ตัวตนเจ้าของ โฉนด นายหน้า — ทีมงานตรวจก่อนขึ้นป้าย ที่ยังไม่ตรวจแสดงว่า “รอตรวจ” ไม่อ้างว่าผ่าน")}
+    ${row("BadgeCheck", "a", "ป้ายยืนยันที่ตรวจจริง", "ตัวตนเจ้าของ โฉนด นายหน้า — ทีมงานตรวจก่อนขึ้นป้าย ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”")}
     ${row("MessageCircle", "c", "แชต นัดชม เสนอราคา", "ทุกขั้นอยู่ในแอป มีรีวิวหลังนัดชมที่เกิดขึ้นจริง")}
-    ${row("Calculator", "b", "เครื่องคำนวณครบ", "ผ่อนบ้าน ค่าโอน ผลตอบแทน เช่า vs ซื้อ — ปรับอัตราได้โดยผู้ดูแลระบบ")}
-    ${row("CalendarCheck", "d", "ฤกษ์โอน/เข้าอยู่", "ปฏิทินวันเหมาะตามข้อมูลฮวงจุ้ย พร้อมแผนปรับปรุงเรียงตามน้ำหนัก")}
+    ${row("Calculator", "b", "วางแผนสินเชื่อและเครื่องคำนวณครบ", "ค่างวด แบ่งต้น/ดอก ค่าโอน ผลตอบแทน เช่า vs ซื้อ พร้อมกราฟ")}
+    ${row("CalendarCheck", "d", "ฤกษ์โอน/เข้าอยู่", "ปฏิทินวันเหมาะตามข้อมูลฮวงจุ้ย — เลือกวันแล้วจองพิธีขึ้นบ้านใหม่ได้ทันที")}
     ${row("Bell", "a", "แจ้งเตือนครบทุกขั้น", "ราคาลด ทรัพย์ใหม่ตรงใจ นัดชม สลิปอนุมัติ — ในแอปและทาง LINE")}
     ${row("ShieldCheck", "c", "ระวังมิจฉาชีพ", "ระบบตรวจข้อความต้องสงสัย ปุ่มรายงานประกาศ และคำเตือนก่อนโอนเงิน")}
   </div>
@@ -91,7 +91,7 @@ ${sec(5, "เจ้าของและนายหน้า ลงประก
 <div style="height:10px"></div>
 ${sec(6, "บริหารการเช่าครบวงจร")}
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:9px">
-  ${[["FileSignature", "a", "สัญญาเช่า e-sign", "ลงนามด้วยชื่อ เก็บลายนิ้วมือดิจิทัลของเนื้อหา"], ["Receipt", "b", "ใบแจ้งหนี้รายเดือน", "ออกให้อัตโนมัติ แจ้งเตือนก่อนครบกำหนด"], ["Wrench", "c", "แจ้งซ่อม", "ผู้เช่าแจ้ง เจ้าของติดตามสถานะ"], ["Wallet", "d", "ชำระ PromptPay", "แนบสลิป ทีมงานตรวจ — NSpace ไม่ถือเงินแทน"]].map(([ic, tone, t, d]) => `<div class="card" style="padding:12px"><div class="ic ${tone}" style="width:38px;height:38px;margin-bottom:6px">${I(ic, 19)}</div><div class="ft" style="font-size:13px">${t}</div><div class="fd" style="font-size:10.8px">${d}</div></div>`).join("")}
+  ${[["FileSignature", "a", "สัญญาเช่า e-sign", "ลงนามด้วยชื่อ เก็บลายนิ้วมือดิจิทัลของเนื้อหา"], ["Receipt", "b", "ใบแจ้งหนี้รายเดือน", "ออกให้อัตโนมัติ แจ้งเตือนก่อนครบกำหนด"], ["Wrench", "c", "แจ้งซ่อม", "ผู้เช่าแจ้ง เรียกช่างด่วนได้ปุ่มเดียว ปิดงานแล้วบันทึกค่าซ่อม"], ["Wallet", "d", "ชำระ PromptPay", "แนบสลิป ทีมงานตรวจ — NSpace ไม่ถือเงินแทน"]].map(([ic, tone, t, d]) => `<div class="card" style="padding:12px"><div class="ic ${tone}" style="width:38px;height:38px;margin-bottom:6px">${I(ic, 19)}</div><div class="ft" style="font-size:13px">${t}</div><div class="fd" style="font-size:10.8px">${d}</div></div>`).join("")}
 </div>
 
 <div style="height:12px"></div>
@@ -100,26 +100,74 @@ ${sec(7, "ซินแสและไลฟ์พาชม")}
   ${[["Gem", "จองนัดปรึกษาซินแสออนไลน์/ที่ทรัพย์"], ["Video", "ห้องไลฟ์พาชมทรัพย์"], ["Bot", "อวตาร AI ผู้ช่วยพาชม"], ["Star", "รีวิวผู้เชี่ยวชาญหลังนัดจริง"], ["Compass", "รายงานฮวงจุ้ย/แพ็กเกจครอบครัว"]].map(([ic, t]) => chip(ic, t)).join("")}
 </div>
 </div>
-<div class="pager">2 / 3</div>
+<div class="pager">2 / 4</div>
 </section>`;
 
-/* ───────── หน้า 3 ───────── */
+/* ───────── หน้า 3 (บริการ) ───────── */
 const p3 = `<section class="page">
+${slimHead("บริการสำหรับทรัพย์ ครบจบในที่เดียว", "ตรวจ · ปรับปรุง · ดูแลต่อเนื่อง · ติดตามงานและตรวจรับในระบบ")}
+<div style="padding:0 44px;position:relative;margin-top:-14px">
+${sec(8, "NSpace Services — 49 บริการ ในเครื่องยนต์เดียว")}
+<div style="display:flex;gap:16px">
+  <div style="flex:1">
+    <p style="font-size:12.2px;line-height:1.6;color:#41505b;margin:0 0 8px">เลือกบริการ จ่ายเงิน และติดตามงานได้ในที่เดียว — จากหน้าทรัพย์กดขอบริการที่เหมาะกับคุณได้เลย ระบบเติมข้อมูลทรัพย์ให้</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+      ${[["Search", "a", "ตรวจ-ตัดสินใจก่อนซื้อ/เช่า", "8 บริการ"], ["Scale", "b", "ซื้อ-ขาย-โอน", "7 บริการ"], ["Hammer", "c", "ปรับปรุง-ก่อสร้าง", "14 บริการ"], ["Truck", "d", "ย้ายเข้าอยู่", "6 บริการ"], ["Sparkles", "a", "ดูแลต่อเนื่อง", "8 บริการ"], ["Camera", "b", "สำหรับเจ้าของ/นายหน้า", "6 บริการ"]].map(([ic, tone, t, d]) => `<div class="card" style="display:flex;gap:9px;padding:9px 10px;align-items:center"><div class="ic ${tone}" style="width:32px;height:32px">${I(ic, 17)}</div><div><div class="ft" style="font-size:11.6px">${t}</div><div class="fd" style="font-size:10.6px">${d}</div></div></div>`).join("")}
+    </div>
+  </div>
+  <div style="flex:none;width:176px;padding-top:2px">${phone(A.services, 160, { h: 215, rot: 2 })}</div>
+</div>
+<div style="height:10px"></div>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px">
+  ${[["FileText", "a", "รายงาน", "จ่ายล่วงหน้า → ลงพื้นที่ → รายงาน/ไฟล์"], ["HardHat", "c", "โปรเจกต์", "ประเมิน → สัญญา → งวดเงิน → รายวัน → ตรวจรับ"], ["Repeat", "b", "ต่อเนื่อง", "แพ็กเกจรายเดือน → รายงานทุกครั้ง"], ["CalendarCheck", "d", "ครั้งเดียว", "จ่ายก่อน → ทำตามนัด → กดยืนยันรับ"], ["Handshake", "a", "ส่งต่อ", "สินเชื่อ/ประกัน ส่งต่อพันธมิตรเมื่อคุณยินยอม"]].map(([ic, tone, t, d]) => `<div class="card" style="padding:9px 9px"><div class="ic ${tone}" style="width:30px;height:30px">${I(ic, 16)}</div><div class="ft" style="font-size:11.6px;margin-top:5px">${t}</div><div class="fd" style="font-size:10px;line-height:1.45">${d}</div></div>`).join("")}
+</div>
+
+<div style="height:8px"></div>
+${sec(9, "เห็นความคืบหน้า ตรวจรับได้ ไว้ใจได้")}
+<div style="display:flex;gap:16px">
+  <div style="flex:none;width:176px;padding-top:6px">${phone(A.svcreport, 160, { h: 236, rot: -2 })}</div>
+  <div style="flex:1">
+    ${row("ChartPie", "a", "รายงานตรวจแบบแดชบอร์ด", "คะแนนสภาพ สัดส่วนข้อพบ ค่าซ่อมโดยประมาณ และรูปหลักฐาน — เห็นหลังผู้ตรวจส่งมอบเท่านั้น")}
+    ${row("Camera", "b", "ติดตามงานรายวันพร้อมรูป", "กราฟแผน vs จริง เตือนผู้ให้บริการทุก 17:00 ถามคำถามใต้รูปได้")}
+    ${row("ClipboardCheck", "c", "ตรวจรับเป็นข้อ ผ่าน/ไม่ผ่าน", "ลงนามรับมอบ เงินประกันผลงาน และช่วงรับประกัน — ตรวจซ้ำตรวจรับบ้านใหม่ได้")}
+    ${row("Wallet", "d", "จ่ายผ่านพร้อมเพย์ ทีมตรวจสลิป", "ล็อกสัญญาด้วย SHA-256 ซ่อนเบอร์ติดต่อก่อนเซ็นสัญญา มีผู้ประสานงานไกล่เกลี่ย")}
+    ${row("BadgeCheck", "a", "ผู้ให้บริการผ่านการตรวจเอกสาร", "บัตร/ทะเบียน/ใบอนุญาต/ประกัน — ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”")}
+  </div>
+</div>
+
+<div style="height:8px"></div>
+${sec(10, "วางแผนสินเชื่อ และต่อยอดบริการ")}
+<div style="display:flex;gap:16px">
+  <div style="flex:1">
+    ${row("Landmark", "b", "เครื่องมือวางแผนสินเชื่อ", "ค่างวด แบ่งต้น/ดอก เงินดาวน์ และกราฟการผ่อน ฝังบนหน้าทรัพย์ขายและหน้าเครื่องคำนวณ")}
+    ${row("Handshake", "a", "ส่งต่อสินเชื่อ/ประกัน เมื่อคุณยินยอม", "เลือกพันธมิตรเอง ข้อมูลเข้ารหัส ถอนความยินยอมแล้วข้อมูลถูกลบ")}
+    ${row("Paperclip", "c", "ส่งมอบเป็นไฟล์ได้", "ภาพ/โดรน/360° ผลรังวัด รายงานประเมิน คำแปล — ไฟล์เป็นส่วนตัว เห็นหลังส่งมอบ")}
+    ${row("Home", "d", "เชื่อมกับทุกส่วน", "ฤกษ์ขึ้นบ้านใหม่ · เรียกช่างจากแจ้งซ่อม · บริหารห้องเช่าเห็นค่าเช่า/ใบแจ้งหนี้")}
+  </div>
+  <div style="flex:none;width:176px">${phone(A.mortgage, 160, { h: 190, rot: 2 })}</div>
+</div>
+<p class="note" style="margin-top:8px">ราคาและรายชื่อผู้ให้บริการ/พันธมิตรในภาพ เป็นข้อมูลตัวอย่างระหว่างทดลองระบบ</p>
+</div>
+<div class="pager">3 / 4</div>
+</section>`;
+
+/* ───────── หน้า 4 ───────── */
+const p4 = `<section class="page">
 ${slimHead("เบื้องหลังที่ดูแลคุณ: ปลอดภัย โปร่งใส ตรวจสอบได้", "ควบคุมได้ทั้งระบบ · ตรวจสอบย้อนหลังได้ · ข้อมูลเป็นของคุณ")}
 <div style="padding:0 44px;position:relative;margin-top:-14px">
-${sec(8, "ผู้ดูแลระบบควบคุมได้ทั้งระบบ")}
+${sec(11, "ผู้ดูแลระบบควบคุมได้ทั้งระบบ")}
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">
-  ${[["ToggleRight", "a", "เปิด-ปิดฟีเจอร์ทีละอย่าง", "รวมสิทธิ์ลงประกาศของเจ้าของและนายหน้าแยกกัน"], ["ScrollText", "b", "Audit trail", "เปิด/ปิดการเก็บ และติ๊กเลือกชนิด event ที่ต้องการ"], ["ClipboardCheck", "c", "คิวตรวจ", "ประกาศ ใบอนุญาตเช่าระยะสั้น เอกสารยืนยัน รายงานประกาศ"], ["ChartColumn", "d", "สถิติการใช้งาน", "DAU/WAU/MAU การคงอยู่ของผู้ใช้ และ event หลัก"], ["Users", "a", "จัดการผู้ใช้", "ระงับ/คืนสิทธิ์ ให้สิทธิ์เจ้าหน้าที่ พร้อมบันทึก"], ["Palette", "b", "แบรนด์ของคุณเอง", "ชื่อ โลโก้ ไอคอนแท็บ ตั้งได้เอง ราคา แพ็กเกจ และอัตราคำนวณปรับได้"]].map(([ic, tone, t, d]) => `<div class="card" style="padding:12px"><div class="ic ${tone}" style="width:38px;height:38px;margin-bottom:6px">${I(ic, 19)}</div><div class="ft" style="font-size:13px">${t}</div><div class="fd" style="font-size:10.8px">${d}</div></div>`).join("")}
+  ${[["ToggleRight", "a", "เปิด-ปิดฟีเจอร์ทีละอย่าง", "แยกสิทธิ์ลงประกาศเจ้าของ/นายหน้า และเจ้าของเลือกเปิด-ปิดส่วนฮวงจุ้ย เข็มทิศ AI อวตาร ต่อประกาศ"], ["ScrollText", "b", "Audit trail", "เปิด/ปิดการเก็บ และติ๊กเลือกชนิด event ที่ต้องการ"], ["ClipboardCheck", "c", "คิวตรวจ", "ประกาศ ใบอนุญาตเช่าระยะสั้น เอกสารยืนยัน รายงานประกาศ"], ["ChartColumn", "d", "สถิติการใช้งาน", "DAU/WAU/MAU การคงอยู่ของผู้ใช้ และ event หลัก"], ["Users", "a", "จัดการผู้ใช้", "ระงับ/คืนสิทธิ์ ให้สิทธิ์เจ้าหน้าที่ พร้อมบันทึก"], ["Palette", "b", "แบรนด์ของคุณเอง", "ชื่อ โลโก้ ไอคอนแท็บ ตั้งได้เอง ราคา แพ็กเกจ และอัตราคำนวณปรับได้"]].map(([ic, tone, t, d]) => `<div class="card" style="padding:12px"><div class="ic ${tone}" style="width:38px;height:38px;margin-bottom:6px">${I(ic, 19)}</div><div class="ft" style="font-size:13px">${t}</div><div class="fd" style="font-size:10.8px">${d}</div></div>`).join("")}
 </div>
 
 <div style="height:14px"></div>
-${sec(9, "ทำไมไว้ใจ NSpace ได้")}
+${sec(12, "ทำไมไว้ใจ NSpace ได้")}
 <div style="border-radius:18px;background:linear-gradient(135deg,#0b1f2f,#0f4a45);color:#faf7f0;padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;box-shadow:0 8px 22px rgba(11,31,47,.3);border:1px solid rgba(212,175,97,.5)">
   ${[["Scale", "ฮวงจุ้ยเป็นข้อมูลประกอบ", "ให้ข้อมูลตามหลักความเชื่อเพื่อช่วยคิด ไม่ใช่การรับประกันผลหรือคำวินิจฉัย"], ["Bot", "AI ไม่ตัดสินใจแทนคุณ", "ตอบจากข้อมูลประกาศจริง ผลงานของ AI เจ้าของตรวจแก้ได้ และราคาเบื้องต้นไม่ใช่การประเมินวิชาชีพ"], ["Lock", "ข้อมูลเป็นของคุณ (PDPA)", "วันเกิดและข้อมูลครอบครัวเข้ารหัสฝั่งเซิร์ฟเวอร์ ส่งออกหรือลบได้เอง ไม่ส่งข้อมูลส่วนตัวให้ AI"], ["ShieldCheck", "ปลอดภัยตั้งแต่ฐานข้อมูล", "ทุกตารางมี RLS · ตรวจความปลอดภัยอัตโนมัติ · เช่าระยะสั้นต่ำกว่า 30 วันเฉพาะทรัพย์ที่มีใบอนุญาตโรงแรมที่ตรวจแล้ว"]].map(([ic, t, d]) => `<div style="display:flex;gap:10px"><div style="flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;color:var(--gold-l)">${I(ic, 18)}</div><div><div style="font-weight:700;font-size:13.5px;color:var(--gold-l)">${t}</div><div style="font-size:11px;line-height:1.5;color:#dfe6ea;margin-top:2px">${d}</div></div></div>`).join("")}
 </div>
 
 <div style="height:14px"></div>
-${sec(10, "พร้อมต่อยอดและใช้ได้ทุกที่")}
+${sec(13, "พร้อมต่อยอดและใช้ได้ทุกที่")}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
   <div class="card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center"><div class="ic c">${I("Code", 21)}</div><div class="ft">API และ Widget สำหรับพาร์ตเนอร์</div></div><div class="fd" style="margin-top:7px">นำเครื่องวิเคราะห์ฮวงจุ้ยไปใช้ในเว็บของคุณ: API key รายคีย์ โควตารายเดือน ใบแจ้งหนี้อัตโนมัติ และ widget ที่ใส่ชื่อ/สีของแบรนด์คุณเองได้</div></div>
   <div class="card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center"><div class="ic a">${I("Globe", 21)}</div><div class="ft">3 ภาษา โหมดมืด ติดตั้งเป็นแอป</div></div><div class="fd" style="margin-top:7px">ไทย · English · 中文 พร้อมโหมดมืด ติดตั้งเป็นแอป (PWA) ได้จากเบราว์เซอร์ ใช้งานเต็มหน้าจอบนมือถือ</div><div style="margin-top:8px;display:flex;gap:6px">${chip("Languages", "TH")}${chip("Languages", "EN")}${chip("Languages", "中文")}${chip("Moon", "Dark")}${chip("Smartphone", "PWA")}</div></div>
@@ -132,8 +180,8 @@ ${sec(10, "พร้อมต่อยอดและใช้ได้ทุก
 </div>
 <p class="note" style="margin-top:10px">NSpace ไม่ใช่นายหน้า ผู้ประเมินราคา หรือผู้ให้คำปรึกษากฎหมาย คะแนนฮวงจุ้ย ราคาประเมินเบื้องต้น ค่าคำนวณภาษี/ค่าธรรมเนียม และแม่แบบสัญญา เป็นข้อมูลประกอบการตัดสินใจเท่านั้น ควรตรวจสอบเอกสารสิทธิ์และปรึกษาผู้เชี่ยวชาญก่อนทำธุรกรรมเสมอ ภาพหน้าจอในเอกสารนี้มาจากข้อมูลตัวอย่าง</p>
 </div>
-<div class="pager">3 / 3</div>
+<div class="pager">4 / 4</div>
 </section>`;
 
-const files = await render(pageHtml(p1 + p2 + p3, "NSpace — Infographic"), outDir, "NSpace-Infographic");
+const files = await render(pageHtml(p1 + p2 + p3 + p4, "NSpace — Infographic"), outDir, "NSpace-Infographic");
 console.log(files.join("\n"));
