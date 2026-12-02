@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Dict } from "@/lib/i18n/dict";
-import { coordinatorDecisionAction, matchOrderAction, resolveDisputeAction, reviewCredentialAction, reviewProviderAction, saveServiceTypeAction, staffCancelOrderAction, type TypePatch } from "@/app/actions/admin-services";
+import { coordinatorDecisionAction, markPayoutPaidAction, matchOrderAction, resolveDisputeAction, reviewCredentialAction, reviewProviderAction, saveServiceTypeAction, staffCancelOrderAction, type TypePatch } from "@/app/actions/admin-services";
 import { Btn, Err, Field, useAct } from "./ui";
 
 export function MatchForm({ t, orderId, providers, current }: { t: Dict; orderId: string; providers: { id: string; name: string; rating: number; fit: boolean }[]; current: string | null }) {
@@ -118,14 +118,31 @@ export function TypeEditor({ t, row }: { t: Dict; row: TypeRow }) {
         <Field label={t.s12_type_fee}><input className="field" inputMode="decimal" value={f.fee_pct} onChange={set("fee_pct")} data-testid="svc-type-fee" /></Field>
         <Field label={t.s12_type_warranty}><input className="field" inputMode="numeric" value={f.warranty_days} onChange={set("warranty_days")} data-testid="svc-type-warranty" /></Field>
         <Field label={t.s12_type_photos}><input className="field" inputMode="numeric" value={f.min_photos} onChange={set("min_photos")} data-testid="svc-type-photos" /></Field>
+        {f.flow === "recurring" && <><Field label={t.s12_type_visits}><input className="field" inputMode="numeric" value={f.visits} onChange={set("visits")} data-testid="svc-type-visits" /></Field><Field label={t.s12_type_visit_every}><input className="field" inputMode="numeric" value={f.visit_every_days} onChange={set("visit_every_days")} data-testid="svc-type-visit-every" /></Field></>}
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={f.requires_license} onChange={set("requires_license")} className="size-5 accent-[var(--color-primary)]" />{t.s12_type_license}</label>
         {(["deposit_pct", "progress_pct", "handover_pct", "retention_pct"] as const).map((k) => <Field key={k} label={(t as Record<string, string>)[`s12_type_${k}`]}><input className="field" inputMode="decimal" value={f[k]} onChange={set(k)} data-testid={`svc-type-${k}`} /></Field>)}
         <p className={`text-sm sm:col-span-2 ${Math.abs(sum - 100) < 1e-6 ? "text-muted" : "text-danger"}`}>{t.s12_type_sum}: {sum}%</p>
         <Field label={`${t.s12_type_desc} TH`}><textarea className="field min-h-16" value={f.desc_th} onChange={set("desc_th")} maxLength={600} /></Field>
         <Field label={`${t.s12_type_desc} EN`}><textarea className="field min-h-16" value={f.desc_en} onChange={set("desc_en")} maxLength={600} /></Field>
       </div>
-      <div className="mt-3"><Btn busy={busy} disabled={Math.abs(sum - 100) > 1e-6} testId="svc-type-save" onClick={() => void run(() => saveServiceTypeAction(row.code, { ...f, base_price: f.base_price === "" ? null : Number(f.base_price), fee_pct: n("fee_pct"), deposit_pct: n("deposit_pct"), progress_pct: n("progress_pct"), handover_pct: n("handover_pct"), retention_pct: n("retention_pct"), warranty_days: n("warranty_days"), min_photos: n("min_photos") }))}>{t.s12_save}</Btn></div>
+      <div className="mt-3"><Btn busy={busy} disabled={Math.abs(sum - 100) > 1e-6} testId="svc-type-save" onClick={() => void run(() => saveServiceTypeAction(row.code, { ...f, base_price: f.base_price === "" ? null : Number(f.base_price), fee_pct: n("fee_pct"), deposit_pct: n("deposit_pct"), progress_pct: n("progress_pct"), handover_pct: n("handover_pct"), retention_pct: n("retention_pct"), warranty_days: n("warranty_days"), min_photos: n("min_photos"), visits: n("visits"), visit_every_days: n("visit_every_days") }))}>{t.s12_save}</Btn></div>
       <Err msg={err} />
     </details>
+  );
+}
+
+/** บันทึกการโอนให้ผู้ให้บริการ (เลขอ้างอิง + หมายเหตุ) */
+export function PayoutForm({ t, payoutId, ready }: { t: Dict; payoutId: string; ready: boolean }) {
+  const { busy, err, run } = useAct(t);
+  const [ref, setRef] = useState("");
+  const [note, setNote] = useState("");
+  return (
+    <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" data-testid="payout-form">
+      <Field label={t.s12_po_ref}><input className="field" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} data-testid="payout-ref" /></Field>
+      <Field label={t.s12_po_note}><input className="field" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} data-testid="payout-note" /></Field>
+      <Btn busy={busy} disabled={!ready || ref.trim().length < 3} testId="payout-pay" onClick={() => void run(() => markPayoutPaidAction(payoutId, ref, note))}>{t.s12_po_mark}</Btn>
+      {!ready && <p className="text-xs text-warning sm:col-span-3" data-testid="payout-uncollected">{t.s12_po_uncollected}</p>}
+      <div className="sm:col-span-3"><Err msg={err} /></div>
+    </div>
   );
 }

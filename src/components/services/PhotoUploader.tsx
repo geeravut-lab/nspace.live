@@ -23,7 +23,7 @@ async function shrink(file: File): Promise<Blob> {
 export type PendingPhoto = { id: string; url: string };
 
 /** อัปโหลดรูปของใบงาน (ถ่ายจากกล้องมือถือได้โดยตรง) — ส่งทีละรูป ลองซ้ำเมื่อเน็ตหลุด · รูปที่ยังไม่ผูกรายงานลบได้ */
-export function PhotoUploader({ t, orderId, kind, stage, refId, pending = [], label, testId = "svc-photo" }: { t: Dict; orderId: string; kind: "request" | "log" | "fix" | "inspection" | "claim"; stage?: "before" | "during" | "after"; refId?: string; pending?: PendingPhoto[]; label?: string; testId?: string }) {
+export function PhotoUploader({ t, orderId, kind, stage, refId, pending = [], label, testId = "svc-photo" }: { t: Dict; orderId: string; kind: "request" | "log" | "fix" | "inspection" | "claim" | "finding"; stage?: "before" | "during" | "after"; refId?: string; pending?: PendingPhoto[]; label?: string; testId?: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);

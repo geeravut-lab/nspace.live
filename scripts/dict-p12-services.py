@@ -145,6 +145,11 @@ S([
  ("s12_req_budget_min", "งบประมาณขั้นต่ำ (บาท)", "Budget from (THB)", ""), ("s12_req_budget_max", "งบประมาณสูงสุด (บาท)", "Budget up to (THB)", ""),
  ("s12_req_no_charge", "ส่งคำขอยังไม่เสียเงิน — ทีมจะสำรวจหน้างานและส่งใบเสนอราคาแยกรายการให้คุณตรวจก่อนตัดสินใจ", "Sending a request costs nothing — a team will survey and send an itemised quote for you to review first", ""),
  ("s12_req_submit", "ส่งคำขอ", "Send request", ""), ("s12_login_to_request", "เข้าสู่ระบบเพื่อส่งคำขอ", "Sign in to send a request", ""),
+ ("s12_ls_title", "บริการสำหรับทรัพย์นี้", "Services for this property", "此房产可用的服务"),
+ ("s12_ls_desc", "ต้องการให้ผู้เชี่ยวชาญช่วยตรวจ ปรับปรุง หรือดูแลทรัพย์นี้ใช่ไหม — เลือกบริการแล้วระบบจะเติมข้อมูลทรัพย์ให้", "Want an expert to check, improve or look after this property? Pick a service and we will fill in the property details", "需要专家检查、改善或维护此房产吗？选择服务，系统将自动填入房产信息"),
+ ("s12_ls_go", "ขอบริการ", "Request", "申请"),
+ ("s12_ls_all", "ดูบริการทั้งหมด", "See all services", "查看全部服务"),
+ ("s12_req_from_listing", "ขอบริการสำหรับทรัพย์: {title}", "Requesting a service for the property: {title}", "为房产申请服务：{title}"),
  ("s12_how_it_works", "ขั้นตอนของบริการนี้", "How this service works", ""),
  ("s12_flowstep_1", "ส่งคำขอ — ฟรี ยังไม่เสียเงิน", "Send a request — free, no charge", ""), ("s12_flowstep_2", "ทีมนัดสำรวจหน้างาน", "A team surveys the site", ""), ("s12_flowstep_3", "ได้ใบเสนอราคาแยกรายการ + ระยะเวลา", "Receive an itemised quote and schedule", ""),
  ("s12_flowstep_4", "อนุมัติ เซ็นสัญญา ชำระงวดแรก", "Approve, sign and pay the first instalment", ""), ("s12_flowstep_5", "ติดตามรายงานและรูปรายวัน", "Follow daily reports and photos", ""), ("s12_flowstep_6", "ตรวจรับตามเช็กลิสต์ แล้วเข้าช่วงรับประกัน", "Inspect against the checklist, then warranty", ""),
@@ -316,3 +321,125 @@ NEXT = {
  },
 }
 S([(f"s12_next_{v}_{st}", th, en) for v, d in NEXT.items() for st, (th, en) in d.items()])
+
+# ───────── 12-D: โฟลว์ "นัดเข้าทำ" (รายงานตรวจ / ครั้งเดียว / ต่อเนื่อง) + รายงานตรวจ ─────────
+S([
+ ("err_svc_need_area", "บริการนี้คิดราคาตามพื้นที่ — กรุณากรอกขนาดพื้นที่ (ตร.ม.)", "This service is priced by area — please enter the area (sqm)", "此服务按面积计价——请填写面积（平方米）"),
+ ("err_svc_section", "หัวข้อไม่อยู่ในแม่แบบของบริการนี้", "That section is not part of this service's template", "该项目不在此服务模板中"),
+ ("err_svc_report_summary", "กรุณาเขียนสรุปรายงาน (อย่างน้อย 10 ตัวอักษร)", "Please write a report summary (at least 10 characters)", "请填写报告摘要（至少10个字符）"),
+ ("err_svc_report_empty", "ยังไม่มีข้อพบในรายงาน — ลงผลอย่างน้อยหนึ่งรายการ", "The report has no findings yet — add at least one", "报告尚无检查结果——请至少添加一项"),
+ ("err_svc_report_incomplete", "ยังลงผลไม่ครบทุกหัวข้อ — หัวข้อที่ปกติให้ลงว่า \"ปกติ\"", "Not every section has a result yet — record \"OK\" for sections that are fine", "尚有项目未填写结果——正常的项目请记为“正常”"),
+ ("err_svc_activate_price", "เปิดบริการนี้ไม่ได้ — ต้องตั้งรูปแบบราคา (คงที่/ต่อ ตร.ม.) และราคาก่อน", "Cannot activate — set a fixed or per-sqm price first", "无法启用——请先设置固定价或每平方米价格"),
+ ("err_svc_activate_flow", "บริการแบบส่งต่อพาร์ตเนอร์ยังเปิดไม่ได้ในเวอร์ชันนี้", "Referral-type services cannot be activated in this version yet", "转介类服务在此版本暂不能启用"),
+ ("nt_svc_visit_accepted", "ผู้ให้บริการรับนัดแล้ว — ยืนยันการจองและชำระเพื่อล็อกวัน", "The provider accepted — confirm the booking and pay to lock the date", "服务商已接单——请确认预订并付款以锁定日期"),
+ ("nt_svc_visit_confirmed", "ลูกค้ายืนยันการจองแล้ว รอชำระเงิน", "The customer confirmed the booking — payment pending", "客户已确认预订，等待付款"),
+ ("nt_svc_visit_ready", "ส่งมอบงาน/รายงานแล้ว — ตรวจดูแล้วยืนยันรับมอบ", "Delivered — please review and confirm receipt", "已交付——请查看并确认收货"),
+])
+S([(f"s12_vstep_{k}", a, b, c) for k, a, b, c in [
+ ("requested", "ส่งคำขอ", "Request", "提交申请"), ("awaiting_deposit", "ยืนยัน/ชำระ", "Confirm & pay", "确认付款"), ("scheduled", "รอวันนัด", "Booked", "已预约"),
+ ("in_progress", "เข้าทำ", "In progress", "进行中"), ("ready_for_inspection", "ส่งมอบ", "Delivered", "已交付"), ("accepted", "รับมอบ", "Received", "已验收")]])
+S([(f"s12_sev_{k}", a, b, c) for k, a, b, c in [
+ ("ok", "ปกติ", "OK", "正常"), ("minor", "เล็กน้อย", "Minor", "轻微"), ("major", "ควรแก้", "Should fix", "建议修复"), ("critical", "เร่งด่วน", "Urgent", "紧急")]])
+S([(f"s12_rep_band_{k}", a, b, c) for k, a, b, c in [
+ ("good", "สภาพดี", "Good condition", "状况良好"), ("fair", "พอใช้ มีจุดควรดูแล", "Fair — some items to address", "一般——有需关注之处"), ("poor", "ควรซ่อมหลายจุด", "Needs several repairs", "需多处维修"), ("bad", "มีปัญหาสำคัญ ควรพิจารณาก่อนตัดสินใจ", "Serious issues — think before you commit", "存在严重问题——决定前请慎重考虑")]])
+S([
+ ("s12_visit_accept_title", "รับงานนัดเข้าทำ", "Accept this booking", "接受此预约"),
+ ("s12_visit_accept_hint", "งานนี้ราคาตายตัว {total} (ลูกค้าเห็นราคาแล้วตอนขอ) — เลือกวันเริ่มเพื่อรับงาน", "This is a fixed-price job at {total} (the customer saw the price when requesting) — pick a start date to accept", "此单为固定价 {total}（客户申请时已看到价格）——选择开始日期以接单"),
+ ("s12_visit_start", "วันเริ่มเข้าทำ", "Start date", "开始日期"), ("s12_visit_accept", "รับงานและยืนยันวัน", "Accept and confirm the date", "接单并确认日期"),
+ ("s12_visit_book_title", "ยืนยันการจองและชำระ", "Confirm your booking and pay", "确认预订并付款"),
+ ("s12_visit_book_hint", "ผู้ให้บริการรับนัดแล้ว ราคา {total} ชำระเต็มจำนวนล่วงหน้า — ถ้าไม่พอใจผลงานเปิดข้อพิพาทได้ ผู้ประสานงานจะช่วยไกล่เกลี่ย", "The provider accepted. Total {total}, paid in full up front — if you are not satisfied you can open a dispute and a coordinator will mediate", "服务商已接单，总价 {total}，需提前全额支付——如不满意可发起争议，协调员将介入调解"),
+ ("s12_visit_confirm", "ลงนามยืนยันและไปชำระ", "Sign and go to payment", "签署并前往付款"),
+ ("s12_visit_deliver_title", "ส่งมอบงาน", "Deliver the work", "交付成果"), ("s12_visit_deliver", "ส่งมอบงาน", "Deliver the work", "交付成果"),
+ ("s12_visit_receive_title", "ยืนยันรับมอบ", "Confirm receipt", "确认收货"), ("s12_visit_receive", "ยืนยันรับมอบ", "Confirm receipt", "确认收货"),
+ ("s12_visit_receive_hint", "เมื่อยืนยัน ระบบจะปิดขั้นตอนและโอนเงินให้ผู้ให้บริการตามขั้นตอนของ NSpace — ถ้าผลไม่ตรง ใช้ปุ่ม \"เปิดข้อพิพาท\" ด้านล่างแทน", "Confirming closes the step and releases the provider's payout through NSpace — if the result is not right, use \"Open a dispute\" below instead", "确认后流程完成，NSpace 将向服务商结算——如结果不符，请改用下方的“发起争议”"),
+ ("s12_accept_remarks", "หมายเหตุ (ไม่บังคับ)", "Remarks (optional)", "备注（可选）"),
+ ("s12_vplan_once", "เข้าทำงาน", "Carry out the job", "执行工作"), ("s12_vplan_survey", "ตรวจหน้างาน", "On-site inspection", "现场检查"), ("s12_vplan_report", "จัดทำรายงาน", "Prepare the report", "编制报告"), ("s12_vplan_visit", "ครั้งที่", "Visit", "第"),
+ ("s12_vctr_payment", "ชำระเต็มจำนวนล่วงหน้าผ่าน NSpace", "paid in full up front through NSpace", "通过 NSpace 提前全额支付"),
+ ("s12_vctr_delivery", "ผู้ให้บริการเข้าทำตามวันนัดและรายงานพร้อมรูปทุกครั้ง เมื่อครบถ้วนลูกค้ายืนยันรับมอบ หากไม่ตรงตามขอบเขตให้เปิดข้อพิพาทเพื่อให้ผู้ประสานงานไกล่เกลี่ย", "The provider performs the job on the agreed dates and reports with photos each time; the customer confirms receipt once complete. If the work does not match the scope, a dispute can be opened for coordinator mediation", "服务商按约定日期执行并每次附照片报告；完成后客户确认收货。如与范围不符，可发起争议由协调员调解"),
+ ("s12_vctr_delivery_report", "ผู้ให้บริการตรวจตามหัวข้อที่กำหนด ลงผลทุกหัวข้อพร้อมรูปหลักฐาน และส่งรายงานสรุปคะแนน/ค่าซ่อมโดยประมาณ ซึ่งเป็นความเห็นเชิงเทคนิคเพื่อประกอบการตัดสินใจ ไม่ใช่การรับรองหรือการรับประกันสภาพทรัพย์ ลูกค้ายืนยันรับมอบเมื่อได้รับรายงาน", "The provider inspects the agreed sections, records every section with photo evidence, and delivers a report with an indicative score and repair estimate. It is a technical opinion to support your decision, not a certification or warranty of the property. The customer confirms receipt on delivery", "服务商按约定项目检查，逐项记录并附照片证据，并交付含参考评分与维修估价的报告。其为辅助决策的技术意见，不构成对房产状况的认证或担保。客户收到报告后确认收货"),
+ ("s12_vctr_cancel", "ยกเลิกก่อนชำระได้ฟรี หลังชำระแล้วการยกเลิก/คืนเงินให้เป็นไปตามนโยบายของ NSpace และผู้ประสานงาน", "Cancelling before payment is free; after payment, cancellation and refunds follow NSpace policy and the coordinator's decision", "付款前可免费取消；付款后取消/退款按 NSpace 政策及协调员决定处理"),
+ ("s12_vterm_pay", "ราคาตายตัว ชำระเต็มจำนวนล่วงหน้า (พร้อมเพย์/สลิป) ก่อนวันนัด", "Fixed price, paid in full in advance (PromptPay / slip) before the booked date", "固定价格，预约日期前提前全额支付（PromptPay/转账凭证）"),
+ ("s12_price_per_sqm", "ราคา {rate} ต่อ ตร.ม. × พื้นที่ที่กรอก", "{rate} per sqm × the area you enter", "每平方米 {rate} × 您填写的面积"), ("s12_price_per_sqm_short", "{rate}/ตร.ม.", "{rate}/sqm", "{rate}/平方米"),
+ ("s12_price_need_area", "กรอกขนาดพื้นที่เพื่อคำนวณราคา", "Enter the area to see the price", "填写面积以查看价格"),
+ ("s12_price_visits", "แพ็กเกจนี้เข้าทำ {n} ครั้ง ห่างกันครั้งละ {d} วัน", "This package covers {n} visits, {d} days apart", "此套餐共 {n} 次上门，每次间隔 {d} 天"),
+ ("s12_price_terms", "ราคานี้ล็อกตั้งแต่ตอนขอ — ไม่มีค่าใช้จ่ายซ่อนเร้น ยังไม่เสียเงินจนกว่าจะยืนยันการจอง", "This price is locked when you request — no hidden fees; you pay nothing until you confirm the booking", "该价格自申请时锁定——无隐藏费用，确认预订前无需付款"),
+ ("s12_req_visit_note", "ส่งคำขอฟรี — ทีมจับคู่ผู้ให้บริการและยืนยันวันนัด แล้วคุณค่อยตัดสินใจยืนยันและชำระ", "Sending the request is free — we match a provider and confirm the date, then you decide whether to confirm and pay", "提交申请免费——我们匹配服务商并确认日期，之后由您决定是否确认并付款"),
+ ("s12_req_from_report", "ขอใบเสนอราคาซ่อมจากรายงานตรวจ “{title}” — เติมรายการข้อพบสำคัญให้แล้ว แก้ไขได้", "Requesting a repair quote from the inspection report \"{title}\" — the key findings are pre-filled; edit as needed", "根据检查报告“{title}”申请维修报价——已预填重点问题，可修改"),
+ ("s12_repair_prefix", "ซ่อมตามรายงานตรวจ:", "Repairs from inspection:", "按检查报告维修："),
+ ("s12_report_sections_title", "หัวข้อที่จะตรวจในรายงาน", "Sections covered in the report", "报告涵盖的检查项目"),
+ ("s12_vflowstep_1", "ส่งคำขอ — ฟรี เห็นราคาชัดเจนทันที", "Send a request — free, with the price shown up front", "提交申请——免费，价格一目了然"),
+ ("s12_vflowstep_2", "ทีมจับคู่ผู้ให้บริการและยืนยันวันนัด", "We match a provider and confirm the date", "我们匹配服务商并确认日期"),
+ ("s12_vflowstep_3", "คุณยืนยันการจอง (ลงชื่อ) และชำระเต็มจำนวน", "You confirm the booking (sign) and pay in full", "您确认预订（签名）并全额付款"),
+ ("s12_vflowstep_4", "ผู้ให้บริการเข้าทำและรายงานพร้อมรูปทุกครั้ง", "The provider does the job and reports with photos each time", "服务商执行并每次附照片报告"),
+ ("s12_vflowstep_5", "ตรวจดูผลแล้วยืนยันรับมอบ — ไม่ตรงเปิดข้อพิพาทได้", "Review and confirm receipt — dispute if it is not right", "查看结果并确认收货——不符可发起争议"),
+ ("s12_vflowstep_r_1", "ส่งคำขอ — ฟรี เห็นราคาชัดเจนทันที", "Send a request — free, with the price shown up front", "提交申请——免费，价格一目了然"),
+ ("s12_vflowstep_r_2", "ทีมจับคู่ผู้ตรวจที่มีใบอนุญาตตรงงาน และยืนยันวันนัด", "We match a suitably licensed inspector and confirm the date", "我们匹配具备相应资质的检查员并确认日期"),
+ ("s12_vflowstep_r_3", "คุณยืนยันการจอง (ลงชื่อ) และชำระเต็มจำนวน", "You confirm the booking (sign) and pay in full", "您确认预订（签名）并全额付款"),
+ ("s12_vflowstep_r_4", "ผู้ตรวจลงพื้นที่ ถ่ายรูปหลักฐานทุกหัวข้อ แล้วส่งรายงาน", "The inspector visits, photographs every section and sends the report", "检查员到场、逐项拍照取证并提交报告"),
+ ("s12_vflowstep_r_5", "ดูแดชบอร์ดคะแนน/ค่าซ่อม แล้วขอใบเสนอราคาซ่อมต่อได้ทันที", "See the score and repair-cost dashboard, then request a repair quote in one click", "查看评分与维修费用仪表板，一键申请维修报价"),
+ ("s12_type_visits", "จำนวนครั้งที่เข้าทำ (แพ็กเกจต่อเนื่อง)", "Visits per package (recurring)", "每个套餐上门次数（持续服务）"), ("s12_type_visit_every", "ห่างกันกี่วัน", "Days between visits", "上门间隔天数"),
+])
+S([
+ ("s12_fnd_title_sec", "บันทึกผลการตรวจ (ข้อพบ)", "Record inspection results (findings)", "记录检查结果"),
+ ("s12_fnd_hint", "ลงผลให้ครบทุกหัวข้อ — หัวข้อที่ปกติให้ลงว่า \"ปกติ\" แนบรูปหลักฐานได้ ลูกค้าจะเห็นรายงานหลังคุณกดส่งมอบ", "Record every section — mark fine sections \"OK\" and attach photo evidence. The customer sees the report after you deliver", "请填写每个项目的结果——正常项目记为“正常”，可附照片证据。交付后客户才能看到报告"),
+ ("s12_fnd_none", "ยังไม่มีข้อพบ", "No findings yet", "暂无检查结果"),
+ ("s12_fnd_section", "หัวข้อ", "Section", "项目"), ("s12_fnd_severity", "ผลที่พบ", "Result", "结果"), ("s12_fnd_title", "สิ่งที่พบ (สั้นๆ)", "What you found (short)", "发现的问题（简述）"), ("s12_fnd_detail", "รายละเอียด / คำแนะนำ", "Details / advice", "详情/建议"),
+ ("s12_fnd_cost_min", "ค่าซ่อมโดยประมาณ ต่ำสุด (บาท)", "Estimated repair cost — low (THB)", "预估维修费用——最低（泰铢）"), ("s12_fnd_cost_max", "ค่าซ่อมโดยประมาณ สูงสุด (บาท)", "Estimated repair cost — high (THB)", "预估维修费用——最高（泰铢）"),
+ ("s12_fnd_add", "เพิ่มข้อพบ", "Add finding", "添加"), ("s12_fnd_add_photo", "ถ่ายรูปหลักฐาน", "Add photo evidence", "添加照片证据"),
+ ("s12_rep_title", "รายงานตรวจ", "Inspection report", "检查报告"),
+ ("s12_rep_summary", "สรุปรายงาน", "Report summary", "报告摘要"), ("s12_rep_summary_hint", "ภาพรวมสภาพ ข้อควรระวัง และสิ่งที่แนะนำให้ทำก่อน", "Overall condition, cautions and what to do first", "总体状况、注意事项及优先处理事项"),
+ ("s12_rep_missing", "ยังไม่ได้ลงผลหัวข้อ", "Sections still without a result", "尚未填写结果的项目"), ("s12_rep_deliver", "ส่งรายงานให้ลูกค้า", "Send the report to the customer", "向客户提交报告"),
+ ("s12_rep_score_aria", "คะแนนสภาพ {score} จาก 100", "Condition score {score} out of 100", "状况评分 {score}/100"),
+ ("s12_rep_by_severity", "สัดส่วนข้อพบตามความรุนแรง", "Findings by severity", "按严重程度统计"), ("s12_rep_by_section", "สภาพรายหัวข้อ", "Condition by section", "各项目状况"),
+ ("s12_rep_cost", "ค่าซ่อมโดยประมาณ (ทุกข้อที่พบ)", "Estimated repair cost (all findings)", "预估维修费用（所有发现）"), ("s12_rep_cost_none", "ไม่ระบุ", "Not estimated", "未估价"),
+ ("s12_rep_cost_note", "เป็นช่วงราคาเบื้องต้นจากผู้ตรวจ ไม่ใช่ใบเสนอราคา — ราคาจริงขึ้นกับหน้างานและผู้รับเหมา", "An initial range from the inspector, not a quote — actual prices depend on the site and contractor", "检查员给出的初步区间，非正式报价——实际价格取决于现场与承包商"),
+ ("s12_rep_cost_item", "ค่าซ่อมโดยประมาณ", "Estimated cost", "预估费用"),
+ ("s12_rep_important", "ข้อที่ควรแก้ / เร่งด่วน", "Items to fix / urgent", "建议修复/紧急事项"), ("s12_rep_all", "ข้อพบทั้งหมด ({n} รายการ)", "All findings ({n})", "全部发现（{n} 项）"),
+ ("s12_rep_cta_text", "มีข้อที่ควรแก้ — ขอใบเสนอราคาซ่อมจากรายงานนี้ได้เลย ระบบเติมรายการให้", "Some items need fixing — request a repair quote straight from this report; we pre-fill the list", "有需修复的项目——可直接据此报告申请维修报价，系统已预填清单"),
+ ("s12_rep_cta", "ขอใบเสนอราคาซ่อมจากผลตรวจนี้", "Request a repair quote from this report", "据此报告申请维修报价"),
+ ("s12_rep_disclaimer", "คะแนนเป็นค่าประมาณจากความรุนแรงของข้อพบ (เล็กน้อย −2 · ควรแก้ −7 · เร่งด่วน −15 จาก 100) และรายงานเป็นความเห็นเชิงเทคนิคของผู้ตรวจ ไม่ใช่การรับรองสภาพทรัพย์", "The score is an estimate from finding severity (minor −2, should-fix −7, urgent −15 from 100) and the report is the inspector's technical opinion, not a certification of the property", "评分根据发现的严重程度估算（轻微 −2、建议修复 −7、紧急 −15，自100分起扣），报告为检查员的技术意见，不构成对房产的认证"),
+])
+NEXT_V = {
+ "customer": {
+  "requested": ("ทีม NSpace กำลังจับคู่ผู้ให้บริการ — ราคาล็อกตามที่คุณเห็นตอนขอ ยังไม่เสียเงิน", "We are matching a provider — the price is locked as shown, and you have not paid anything yet", "我们正在匹配服务商——价格已按申请时所见锁定，您尚未付款"),
+  "matched": ("จับคู่ผู้ให้บริการแล้ว รอเขายืนยันวันนัด", "A provider is matched — waiting for them to confirm the date", "已匹配服务商，等待其确认日期"),
+  "awaiting_deposit": ("ผู้ให้บริการยืนยันวันแล้ว — อ่านสัญญา ลงชื่อยืนยันการจอง แล้วชำระเต็มจำนวนเพื่อล็อกวัน", "The date is confirmed — read the contract, sign to confirm the booking and pay in full to lock the date", "日期已确认——请阅读合同、签名确认预订并全额付款以锁定日期"),
+  "scheduled": ("ชำระแล้ว — รอวันนัด ผู้ให้บริการจะเริ่มตามกำหนด", "Paid — waiting for the booked date", "已付款——等待预约日期"),
+  "in_progress": ("ผู้ให้บริการกำลังเข้าทำ — ดูรายงานและรูปแต่ละครั้งได้ที่นี่ และถามได้ตลอด", "The provider is on the job — see each visit's report and photos here, and ask anything", "服务商正在执行——可在此查看每次报告和照片，随时提问"),
+  "ready_for_inspection": ("ส่งมอบแล้ว — ตรวจดูผล แล้วกดยืนยันรับมอบ หรือเปิดข้อพิพาทถ้าไม่ตรงกับที่ตกลง", "Delivered — review the result, then confirm receipt, or open a dispute if it is not as agreed", "已交付——请查看结果后确认收货，如与约定不符可发起争议"),
+ },
+ "provider": {
+  "matched": ("งานใหม่ราคาตายตัว — เลือกวันเริ่มเพื่อรับงาน หรือปฏิเสธ", "New fixed-price job — pick a start date to accept, or decline", "新的固定价订单——选择开始日期接单，或拒绝"),
+  "awaiting_deposit": ("รอลูกค้ายืนยันการจองและชำระเต็มจำนวน", "Waiting for the customer to confirm the booking and pay in full", "等待客户确认预订并全额付款"),
+  "in_progress": ("ลงรายงานพร้อมรูปทุกครั้งที่เข้าทำ เมื่อครบทุกรอบ (100%) กดส่งมอบ", "Report with photos at each visit; once every visit is done (100%), deliver", "每次上门都提交带照片的报告；全部完成（100%）后点击交付"),
+  "ready_for_inspection": ("ส่งมอบแล้ว — รอลูกค้ายืนยันรับมอบ", "Delivered — waiting for the customer to confirm receipt", "已交付——等待客户确认收货"),
+ },
+}
+S([(f"s12_vnext_{v}_{st}", th, en, zh) for v, d in NEXT_V.items() for st, (th, en, zh) in d.items()])
+
+# ───────── 12-E: จ่ายผู้ให้บริการ · รายงานธุรกิจ ─────────
+S([
+ ("s12_adm_tab_payouts", "จ่ายผู้ให้บริการ", "Provider payouts", "服务商结算"), ("s12_adm_tab_reports", "รายงานธุรกิจ", "Business report", "业务报表"),
+ ("s12_adm_payouts_desc", "รายการที่ลูกค้ารับมอบแล้ว รอโอนให้ผู้ให้บริการ (หักค่าธรรมเนียมแพลตฟอร์มแล้ว) — โอนได้เมื่อเก็บเงินจากลูกค้าครบ", "Accepted jobs waiting to be paid out to providers (platform fee already deducted) — payable once the customer's money is fully collected", "客户已验收、待向服务商结算的订单（已扣平台费）——客户款项收齐后方可结算"),
+ ("s12_adm_reports_desc", "ตัวเลขจากข้อมูลจริงของบริการ — เลือกช่วงเวลาได้", "Figures from real service data — choose a time range", "基于服务真实数据的统计——可选择时间范围"),
+ ("s12_po_pending", "รอโอน", "Waiting to be paid", "待结算"), ("s12_po_paid", "โอนแล้ว", "Paid out", "已结算"), ("s12_po_items", "รายการ", "items", "项"),
+ ("s12_po_pending_total", "ยอดรอโอนรวม (สุทธิ)", "Total waiting (net)", "待结算总额（净额）"), ("s12_po_paid_total", "ยอดโอนแล้วรวม (สุทธิ)", "Total paid out (net)", "已结算总额（净额）"),
+ ("s12_po_gross", "ยอดงาน", "Job total", "订单金额"), ("s12_po_fee", "ค่าธรรมเนียม", "Platform fee", "平台费"), ("s12_po_net", "โอนสุทธิ", "Net payout", "净结算额"), ("s12_po_collected", "เก็บจากลูกค้าแล้ว", "Collected from customer", "已向客户收款"),
+ ("s12_po_ref", "เลขอ้างอิงการโอน", "Transfer reference", "转账参考号"), ("s12_po_note", "หมายเหตุ (ไม่บังคับ)", "Note (optional)", "备注（可选）"), ("s12_po_mark", "บันทึกว่าโอนแล้ว", "Mark as paid", "标记为已结算"),
+ ("s12_po_uncollected", "ยังเก็บเงินจากลูกค้าไม่ครบยอดที่ต้องโอน (เช่น งวดเงินประกันยังไม่ชำระ) — โอนไม่ได้จนกว่าจะครบ", "The customer's payments do not yet cover the payout (e.g. retention unpaid) — cannot pay out until they do", "客户付款尚未覆盖应结算金额（如质保金未付）——收齐前不能结算"),
+ ("s12_po_pending_s", "รอโอน", "Pending", "待结算"), ("s12_po_paid_s", "โอนแล้ว", "Paid", "已结算"),
+ ("s12_pj_payouts", "การรับเงิน", "Your payouts", "您的结算"), ("s12_pj_payouts_note", "NSpace โอนให้หลังลูกค้ารับมอบและเก็บเงินครบ — ยอดสุทธิหักค่าธรรมเนียมแล้ว", "NSpace pays out after the customer accepts and the money is fully collected — net of the platform fee", "客户验收且款项收齐后，由 NSpace 结算——为扣除平台费后的净额"),
+ ("err_payout_ref", "กรุณาใส่เลขอ้างอิงการโอน (อย่างน้อย 3 ตัวอักษร)", "Please enter the transfer reference (at least 3 characters)", "请填写转账参考号（至少3个字符）"),
+ ("err_payout_uncollected", "ยังเก็บเงินจากลูกค้าไม่ครบยอดที่ต้องโอน", "The customer's payments do not yet cover this payout", "客户付款尚未覆盖应结算金额"),
+ ("nt_svc_payout_paid", "NSpace โอนเงินค่างานให้คุณแล้ว", "NSpace has paid out your earnings", "NSpace 已向您结算款项"),
+ ("s12_rp_range", "ช่วงเวลา", "Time range", "时间范围"), ("s12_rp_gmv", "มูลค่างานที่ลงนามสัญญา (GMV)", "Contracted value (GMV)", "已签约金额（GMV）"), ("s12_rp_gmv_sub", "ไม่นับใบงานที่ยกเลิก", "Excludes cancelled jobs", "不含已取消订单"),
+ ("s12_rp_collected", "เก็บเงินจากลูกค้าแล้ว (ช่วงนี้)", "Collected from customers (in range)", "已收客户款项（本期）"), ("s12_rp_fees", "ค่าธรรมเนียมแพลตฟอร์ม", "Platform fees", "平台费"), ("s12_rp_fees_sub", "จากใบงานที่รับมอบแล้ว", "From accepted jobs", "来自已验收订单"),
+ ("s12_rp_payout_pending", "รอโอนให้ผู้ให้บริการ", "Awaiting provider payout", "待结算给服务商"),
+ ("s12_rp_days_match", "เวลาเฉลี่ยจากขอถึงจับคู่", "Avg. time request → match", "平均申请→匹配时长"), ("s12_rp_days_accept", "เวลาเฉลี่ยจากขอถึงรับมอบ", "Avg. time request → accepted", "平均申请→验收时长"),
+ ("s12_rp_ontime", "ส่งมอบตรงเวลา", "Delivered on time", "按时交付率"), ("s12_rp_lograte", "ส่งรายงานรายวันครบ", "Daily-report compliance", "每日报告合规率"), ("s12_rp_lograte_sub", "เฉพาะงานโปรเจกต์", "Project jobs only", "仅项目类订单"),
+ ("s12_rp_disputes", "ข้อพิพาท", "Disputes", "争议"), ("s12_rp_of_signed", "ของใบงานที่ลงนาม", "of signed jobs", "占已签约订单"),
+ ("s12_rp_funnel", "ช่องทางการขาย (Funnel)", "Funnel", "转化漏斗"), ("s12_rp_f_requested", "ส่งคำขอ", "Requested", "已申请"), ("s12_rp_f_matched", "จับคู่แล้ว", "Matched", "已匹配"), ("s12_rp_f_signed", "ลงนามสัญญา", "Contract signed", "已签约"), ("s12_rp_f_started", "เริ่มงาน", "Started", "已开始"), ("s12_rp_f_accepted", "รับมอบ", "Accepted", "已验收"),
+ ("s12_rp_by_type", "รายได้ตามชนิดบริการ", "By service type", "按服务类型"), ("s12_rp_by_provider", "คุณภาพตามผู้ให้บริการ", "By provider", "按服务商"),
+ ("s12_rp_service", "บริการ", "Service", "服务"), ("s12_rp_orders", "ใบงาน", "Jobs", "订单"), ("s12_rp_provider", "ผู้ให้บริการ", "Provider", "服务商"), ("s12_rp_jobs", "รับงาน", "Jobs", "接单"), ("s12_rp_done", "รับมอบ", "Accepted", "验收"),
+ ("s12_rp_note", "นับจากใบงานที่สร้างในช่วงที่เลือก · ตัวเลขทั้งหมดคำนวณจากฐานข้อมูลจริง ไม่มีค่าสมมติ", "Counts jobs created in the chosen range · every figure is computed from the real database, none are assumed", "统计所选时间范围内创建的订单——所有数字均来自真实数据库，无假设数据"),
+])

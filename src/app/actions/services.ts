@@ -9,8 +9,8 @@ import { getT } from "@/lib/i18n/server";
 import { notifyUser } from "@/lib/notify/server";
 import { trackEvent } from "@/lib/analytics/server";
 import { buildContractBody } from "@/lib/services/contract";
-import { contactsHidden, endDateOf, inspectionOutcome, maskContacts, MAX_REWORK_ROUNDS, parsePhases, parseRatings, platformFee, schedulePhases, type Split } from "@/lib/services/rules";
-import { createMilestones, dueMilestone, getType, needOrder, notifyStaff, providerUser, recomputeProviderRating, sha256, todayBkk, transition, typeName } from "@/lib/services/server";
+import { contactsHidden, endDateOf, inspectionOutcome, isVisitFlow, visitPrice, maskContacts, MAX_REWORK_ROUNDS, parsePhases, parseRatings, platformFee, schedulePhases, type Split } from "@/lib/services/rules";
+import { createMilestones, createPayout, dueMilestone, getType, settleAfterAccept, needOrder, notifyStaff, providerUser, recomputeProviderRating, sha256, todayBkk, transition, typeName } from "@/lib/services/server";
 
 const revalidate = (id: string) => { revalidatePath(`/my-services/${id}`); revalidatePath(`/provider/${id}`); revalidatePath("/my-services"); revalidatePath("/provider"); revalidatePath("/admin/services"); };
 const money = (n: number) => Math.round(n * 100) / 100;
@@ -27,7 +27,7 @@ export async function createServiceOrderAction(input: NewOrderInput): Promise<Re
     const user = await needUser();
     if (!(await featureEnabled("services"))) return { ok: false, code: "err_svc_off" };
     const type = await getType(String(input.code));
-    if (!type || !type.active || type.flow !== "project") return { ok: false, code: "err_svc_unavailable" };
+    if (!type || !type.active || !(type.flow === "project" || isVisitFlow(type.flow))) return { ok: false, code: "err_svc_unavailable" };
     const title = cleanText(input.title, 140);
     const description = input.description ? cleanText(input.description, 2000) : null;
     const address = input.address ? cleanText(input.address, 240) : null;
@@ -37,6 +37,12 @@ export async function createServiceOrderAction(input: NewOrderInput): Promise<Re
     if ([area, bmin, bmax].some((n) => Number.isNaN(n)) || (area != null && area <= 0) || (bmin != null && bmax != null && bmin > bmax)) return { ok: false, code: "err_svc_numbers" };
     const desired = input.desiredDate && /^\d{4}-\d{2}-\d{2}$/.test(input.desiredDate) && input.desiredDate >= todayBkk() ? input.desiredDate : null;
     if (input.desiredDate && !desired) return { ok: false, code: "err_svc_date" };
+    // บริการนัดเข้าทำ: ราคาตายตัวตั้งแต่ตอนขอ (ราคา/พื้นที่) — ไม่มีราคา = ยังไม่เปิดให้ขอ
+    let fixedTotal: number | null = null;
+    if (isVisitFlow(type.flow)) {
+      fixedTotal = visitPrice(type, area);
+      if (fixedTotal == null) return { ok: false, code: type.price_mode === "per_sqm" && type.base_price ? "err_svc_need_area" : "err_svc_unavailable" };
+    }
     const admin = supabaseAdmin();
     let listingId: string | null = null;
     if (input.listingId) {
@@ -46,7 +52,7 @@ export async function createServiceOrderAction(input: NewOrderInput): Promise<Re
     }
     const { count } = await admin.from("service_orders").select("id", { count: "exact", head: true }).eq("customer_id", user.id).in("status", ["requested", "matched", "survey", "quoted"]);
     if ((count ?? 0) >= 10) return { ok: false, code: "err_svc_too_many" };
-    const ins = await admin.from("service_orders").insert({ customer_id: user.id, service_code: type.code, listing_id: listingId, title, description, address, province, area_sqm: area, budget_min: bmin, budget_max: bmax, desired_date: desired }).select("id");
+    const ins = await admin.from("service_orders").insert({ customer_id: user.id, service_code: type.code, listing_id: listingId, title, description, address, province, area_sqm: area, budget_min: bmin, budget_max: bmax, desired_date: desired, total_thb: fixedTotal }).select("id");
     if (ins.error || ins.data?.length !== 1) throw ins.error ?? new Error("order_failed");
     const id = ins.data[0].id as string;
     await notifyStaff("svc_new_request", `/admin/services/${id}`, `svcnew:${id}`, { title });
@@ -60,9 +66,12 @@ export async function createServiceOrderAction(input: NewOrderInput): Promise<Re
 export async function cancelOrderAction(orderId: string, reason?: string): Promise<Result> {
   try {
     const { user, order } = await needOrder(orderId, ["customer"]);
-    if (!["requested", "matched", "survey", "quoted"].includes(order.status)) return { ok: false, code: "err_svc_state" };
+    // นัดเข้าทำที่ผู้ให้บริการรับแล้วแต่ลูกค้ายังไม่ยืนยัน/ชำระ ยกเลิกได้ (ยืนยันแล้วต้องผ่านเจ้าหน้าที่)
+    const open = ["requested", "matched", "survey", "quoted", ...(order.status === "awaiting_deposit" && !order.signed_at ? ["awaiting_deposit"] : [])];
+    if (!open.includes(order.status)) return { ok: false, code: "err_svc_state" };
     const why = reason ? cleanText(reason, 300) : null;
-    await transition(order.id, ["requested", "matched", "survey", "quoted"], "cancelled", { cancelled_reason: why, closed_at: new Date().toISOString() });
+    await transition(order.id, open, "cancelled", { cancelled_reason: why, closed_at: new Date().toISOString() });
+    await supabaseAdmin().from("service_milestones").update({ status: "cancelled" }).eq("order_id", order.id).eq("status", "planned").select("id");
     const pu = await providerUser(order.provider_id);
     if (pu) await notifyUser(pu, { kind: "svc_cancelled", href: `/provider/${order.id}`, dedupeKey: `svccx:${order.id}`, data: { title: order.title } });
     await audit({ by: user.id, role: "customer", action: "service.cancel", entity: "service_orders", entityId: order.id });
@@ -310,16 +319,9 @@ export async function acceptWorkAction(orderId: string, signedName: string, rema
     if (insp?.[0]?.status !== "passed") return { ok: false, code: "err_svc_inspect_incomplete" };
     const { count: open } = await admin.from("service_defects").select("id", { count: "exact", head: true }).eq("order_id", order.id).in("status", ["open", "fixed"]);
     if ((open ?? 0) > 0) return { ok: false, code: "err_svc_defects_open" };
+    await createPayout(order);
     await transition(order.id, ["ready_for_inspection"], "accepted", { accepted_at: new Date().toISOString(), accepted_name: name, accept_remarks: rem });
-    let paymentId: string | null = null;
-    const { data: ret } = await admin.from("service_milestones").select("id").eq("order_id", order.id).eq("seq", 4).eq("status", "planned").maybeSingle();
-    if (ret) {
-      await transition(order.id, ["accepted"], "awaiting_retention");
-      paymentId = (await dueMilestone(order.id, 4))?.payment_id ?? null;
-    } else {
-      const until = new Date(Date.now() + Number(order.warranty_days ?? 0) * 86_400_000 + 7 * 3600_000).toISOString().slice(0, 10);
-      await transition(order.id, ["accepted"], "warranty", { warranty_until: until });
-    }
+    const { paymentId } = await settleAfterAccept(order.id);
     const pu = await providerUser(order.provider_id);
     if (pu) await notifyUser(pu, { kind: "svc_accepted", href: `/provider/${order.id}`, dedupeKey: `svcacc:${order.id}`, data: { title: order.title } });
     await audit({ by: user.id, role: "customer", action: "service.accept", entity: "service_orders", entityId: order.id });

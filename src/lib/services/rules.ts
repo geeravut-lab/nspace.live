@@ -7,7 +7,7 @@ export const isOrderStatus = (v: unknown): v is OrderStatus => typeof v === "str
 
 export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   requested: ["matched", "cancelled"],
-  matched: ["survey", "requested", "cancelled"],
+  matched: ["survey", "requested", "cancelled", "awaiting_deposit"],
   survey: ["quoted", "cancelled"],
   quoted: ["survey", "awaiting_deposit", "cancelled"],
   awaiting_deposit: ["scheduled", "cancelled"],
@@ -16,7 +16,7 @@ export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   paused: ["in_progress", "cancelled"],
   ready_for_inspection: ["rework", "accepted", "disputed"],
   rework: ["ready_for_inspection", "disputed"],
-  accepted: ["awaiting_retention", "warranty"],
+  accepted: ["awaiting_retention", "warranty", "closed"],
   awaiting_retention: ["warranty"],
   warranty: ["closed", "disputed"],
   closed: [],
@@ -247,3 +247,98 @@ export const MAX_REWORK_ROUNDS = 2;
 export const BANGKOK_OFFSET_MS = 7 * 3600_000;
 export const bangkokToday = (now = Date.now()) => new Date(now + BANGKOK_OFFSET_MS).toISOString().slice(0, 10);
 export const bangkokHourOf = (now = Date.now()) => new Date(now + BANGKOK_OFFSET_MS).getUTCHours();
+
+// ───────────────────────── 12-D: โฟลว์ "นัดเข้าทำ" (รายงานตรวจ / ครั้งเดียว / ต่อเนื่อง) ─────────────────────────
+/** ราคาตายตัว จ่ายเต็มก่อน แล้วผู้ให้บริการเข้าทำตามนัด — ไม่มีสำรวจ/ใบเสนอราคา/ตรวจรับเป็นข้อ */
+export const VISIT_FLOWS = ["report", "once", "recurring"] as const;
+export const isVisitFlow = (flow: string) => (VISIT_FLOWS as readonly string[]).includes(flow);
+/** ชนิดที่มีรายงานตรวจ (findings + คะแนน): โฟลว์ report หรือบริการนัดเข้าทำที่มีหัวข้อตรวจในแม่แบบ */
+export const hasReport = (t: { flow: string; checklist: unknown }) => t.flow === "report" || (isVisitFlow(t.flow) && Array.isArray(t.checklist) && t.checklist.length > 0);
+
+/** ราคาของใบงานนัดเข้าทำ: fixed = ราคาตั้ง · per_sqm = ราคา×พื้นที่ · ไม่มีราคา/ไม่ทราบพื้นที่ = null (ขอไม่ได้) */
+export function visitPrice(t: { price_mode: string; base_price: number | null }, areaSqm: number | null): number | null {
+  const base = t.base_price;
+  if (base == null || !(base > 0)) return null;
+  let v: number | null = null;
+  if (t.price_mode === "fixed") v = base;
+  else if (t.price_mode === "per_sqm") v = areaSqm != null && areaSqm > 0 ? base * areaSqm : null;
+  if (v == null || !Number.isFinite(v)) return null;
+  v = money(v);
+  return v > 0 && v <= 100_000_000 ? v : null;
+}
+
+/** แผนงานของใบงานนัดเข้าทำ (รวม 100%) — บริการต่อเนื่อง = หนึ่งรอบเข้าทำต่อหนึ่ง phase ห่างกัน every วัน */
+export function visitPlan(flow: string, o: { visits: number; every: number }, labels: { once: string; survey: string; report: string; visit: (n: number) => string }): PhaseInput[] {
+  if (flow === "report") return [{ title: labels.survey, weight: 70, days: 1 }, { title: labels.report, weight: 30, days: 2 }];
+  if (flow === "recurring" && o.visits > 1) {
+    const n = Math.max(1, Math.min(52, Math.round(o.visits)));
+    const every = Math.max(1, Math.min(90, Math.round(o.every)));
+    const base = Math.floor(100 / n);
+    return Array.from({ length: n }, (_, i) => ({ title: labels.visit(i + 1), weight: i === n - 1 ? 100 - base * (n - 1) : base, days: every }));
+  }
+  return [{ title: labels.once, weight: 100, days: 1 }];
+}
+
+export const VISIT_STEPPER = ["requested", "awaiting_deposit", "scheduled", "in_progress", "ready_for_inspection", "accepted"] as const;
+export function visitStepIndex(status: string): number {
+  const map: Record<string, number> = { requested: 0, matched: 0, cancelled: 0, awaiting_deposit: 1, scheduled: 2, in_progress: 3, paused: 3, rework: 3, disputed: 3, ready_for_inspection: 4, accepted: 5, awaiting_retention: 5, warranty: 5, closed: 5 };
+  return map[status] ?? 0;
+}
+
+// ───────────────────────── รายงานตรวจ ─────────────────────────
+export const SEVERITIES = ["ok", "minor", "major", "critical"] as const;
+export type Severity = (typeof SEVERITIES)[number];
+export const isSeverity = (v: unknown): v is Severity => typeof v === "string" && (SEVERITIES as readonly string[]).includes(v);
+/** คะแนนสภาพทรัพย์เชิงประมาณ (ไม่ใช่การรับรอง): 100 หักตามความรุนแรงของข้อพบ */
+export const SEVERITY_PENALTY: Record<Severity, number> = { ok: 0, minor: 2, major: 7, critical: 15 };
+export const reportScore = (fs: { severity: string }[]): number => Math.max(0, 100 - fs.reduce((s, f) => s + (isSeverity(f.severity) ? SEVERITY_PENALTY[f.severity] : 0), 0));
+export function severityCounts(fs: { severity: string }[]): Record<Severity, number> {
+  const c: Record<Severity, number> = { ok: 0, minor: 0, major: 0, critical: 0 };
+  for (const f of fs) if (isSeverity(f.severity)) c[f.severity]++;
+  return c;
+}
+/** หัวข้อที่ยังไม่มีผลตรวจ (ต้องลงผลทุกหัวข้อ — "ปกติ" ก็นับ) */
+export const reportCoverage = (sections: readonly string[], fs: { section: string }[]): string[] => {
+  const have = new Set(fs.map((f) => f.section));
+  return sections.filter((s) => !have.has(s));
+};
+/** ช่วงค่าซ่อมรวม (เฉพาะข้อที่ไม่ใช่ปกติ): ข้อที่ระบุแค่ค่าเดียวนับเป็นช่วงเดียวกัน */
+export function repairRange(fs: { severity: string; cost_min: number | null; cost_max: number | null }[]): { min: number; max: number } {
+  let lo = 0, hi = 0;
+  for (const f of fs) {
+    if (f.severity === "ok") continue;
+    const a = f.cost_min ?? f.cost_max, b = f.cost_max ?? f.cost_min;
+    if (a == null || b == null) continue;
+    lo += Math.min(a, b); hi += Math.max(a, b);
+  }
+  return { min: money(lo), max: money(hi) };
+}
+const RANK: Record<Severity, number> = { ok: 0, minor: 1, major: 2, critical: 3 };
+/** สรุปรายหัวข้อ: ความรุนแรงสูงสุดของหัวข้อนั้น + จำนวนข้อพบ */
+export function sectionStats(fs: { section: string; severity: string }[]): { section: string; worst: Severity; count: number }[] {
+  const m = new Map<string, { section: string; worst: Severity; count: number }>();
+  for (const f of fs) {
+    if (!isSeverity(f.severity)) continue;
+    const cur = m.get(f.section) ?? { section: f.section, worst: "ok" as Severity, count: 0 };
+    if (RANK[f.severity] > RANK[cur.worst]) cur.worst = f.severity;
+    if (f.severity !== "ok") cur.count++;
+    m.set(f.section, cur);
+  }
+  return [...m.values()];
+}
+/** ข้อความรายการซ่อมจากรายงาน (ใช้เติมคำขอใบเสนอราคาซ่อม) */
+export function repairBrief(fs: { section: string; severity: string; title: string }[]): string {
+  return fs.filter((f) => f.severity === "major" || f.severity === "critical").slice(0, 20).map((f) => `• [${f.section}] ${f.title}`).join("\n");
+}
+
+// ───────────────────────── จ่ายผู้ให้บริการ (12-E) ─────────────────────────
+/** ยอดจ่าย = ยอดรวมใบงาน − ค่าธรรมเนียมแพลตฟอร์ม (ปัดสตางค์) */
+export function payoutOf(total: number, feePct: number): { gross: number; fee: number; net: number } {
+  const gross = money(total), fee = platformFee(gross, feePct);
+  return { gross, fee, net: money(gross - fee) };
+}
+/** จ่ายออกได้เมื่อเก็บเงินจากลูกค้าครบยอดสุทธิที่ต้องจ่ายแล้ว (ไม่จ่ายเกินที่เก็บได้) */
+export const payoutReady = (collected: number, net: number) => money(collected) + 1e-9 >= money(net);
+
+/** ขอใช้ได้จริงหรือไม่: เปิดใช้งาน + (โปรเจกต์ หรือ นัดเข้าทำที่ตั้งราคาแล้ว) — flow referral ยังไม่เปิด */
+export const isRequestable = (t: { active: boolean; flow: string; base_price: number | null }) => t.active && (t.flow === "project" || (isVisitFlow(t.flow) && t.base_price != null && t.base_price > 0));

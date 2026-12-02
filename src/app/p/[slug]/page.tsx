@@ -34,6 +34,8 @@ import { loadTakra } from "@/lib/takra/server";
 import { estimate, type Comp } from "@/lib/avm";
 import { LivingBurden } from "@/components/listings/LivingBurden";
 import { ListingMortgage } from "@/components/calc/ListingMortgage";
+import { ListingServices, suggestionCodes } from "@/components/services/ListingServices";
+import { loadTypes } from "@/lib/services/server";
 import { badgesForListing } from "@/lib/trust/server";
 import { getSurroundings } from "@/lib/living/server";
 import { livingScore, type LivingInput } from "@/lib/living/score";
@@ -99,6 +101,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     avm = estimate({ id: l.id, type: l.property_type, district: l.district, areaSqm: l.usable_area_sqm == null ? null : Number(l.usable_area_sqm), areaSqw: l.land_area_sqw == null ? null : Number(l.land_area_sqw), priceThb: Number(salePrice) }, comps);
   }
   const similar = await attachMatch(similarRaw, user?.id ?? null);
+  const servicesOn = isLive && (await featureEnabled("services"));
+  const serviceTypes = servicesOn ? await loadTypes() : [];
   const aiFlag = isLive && (await featureEnabled("ai_chat"));
   const aiOn = aiFlag && sectionOn(l, "show_ai_analysis");   // บทวิเคราะห์ AI: ผู้ลงประกาศเปิด/ปิดต่อทรัพย์ได้
   // อวตาร AI/TAKRA: ฝังห้องเมื่อตั้งโหมด embed; ห้องไม่พร้อม/ปิด → โหมดสำรอง (ผู้ช่วย AI) ตามที่แอดมินติ๊กไว้
@@ -205,6 +209,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           )}
 
           {isLive && salePrice != null && Number(salePrice) > 0 && <ListingMortgage t={t} lang={lang} rates={rates} price={Number(salePrice)} />}
+
+          {servicesOn && <ListingServices t={t} ui={ui} types={serviceTypes} listingId={l.id} codes={suggestionCodes({ propertyType: l.property_type, sourceType: l.source_type, offerTypes: d.offers.map((o) => o.offer_type), isOwner: user?.id === l.owner_id })} />}
 
           <EmbedTabs items={embeds} t={t} />
 

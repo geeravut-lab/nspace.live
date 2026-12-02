@@ -6,13 +6,13 @@ import { isStaffUser } from "@/lib/listings/server";
 import { createPayment } from "@/lib/pay/server";
 import { notifyUser } from "@/lib/notify/server";
 import { audit } from "@/lib/audit/server";
-import { bangkokToday, canTransition, milestonePlan, PROGRESS_DUE_AT, type Split } from "./rules";
+import { bangkokToday, canTransition, milestonePlan, payoutOf, PROGRESS_DUE_AT, type Split } from "./rules";
 
 export type ServiceType = {
   code: string; group_no: number; num: string; flow: string; wave: number; active: boolean; sort: number;
   name_th: string; name_en: string; name_zh: string | null; desc_th: string | null; desc_en: string | null;
   price_mode: string; base_price: number | null; fee_pct: number; deposit_pct: number; progress_pct: number; handover_pct: number; retention_pct: number;
-  warranty_days: number; min_photos: number; requires_license: boolean; license_note: string | null; phases: unknown; checklist: unknown;
+  warranty_days: number; min_photos: number; requires_license: boolean; license_note: string | null; phases: unknown; checklist: unknown; visits: number; visit_every_days: number;
 };
 export type OrderRow = {
   id: string; customer_id: string; service_code: string; listing_id: string | null; title: string; address: string | null; province: string | null; description: string | null;
@@ -30,7 +30,7 @@ export const ORDER_COLS = "id, customer_id, service_code, listing_id, title, add
 export const typeName = (t: Pick<ServiceType, "name_th" | "name_en" | "name_zh">, ui: string) => (ui === "zh" && t.name_zh ? t.name_zh : ui === "en" || ui === "zh" ? t.name_en : t.name_th);
 export const typeDesc = (t: Pick<ServiceType, "desc_th" | "desc_en">, ui: string) => (ui === "th" ? t.desc_th : t.desc_en ?? t.desc_th);
 
-const TYPE_COLS = "code, group_no, num, flow, wave, active, sort, name_th, name_en, name_zh, desc_th, desc_en, price_mode, base_price, fee_pct, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, requires_license, license_note, phases, checklist";
+const TYPE_COLS = "code, group_no, num, flow, wave, active, sort, name_th, name_en, name_zh, desc_th, desc_en, price_mode, base_price, fee_pct, deposit_pct, progress_pct, handover_pct, retention_pct, warranty_days, min_photos, requires_license, license_note, phases, checklist, visits, visit_every_days";
 const numify = (t: Record<string, unknown>) => ({ ...t, base_price: t.base_price == null ? null : Number(t.base_price), fee_pct: Number(t.fee_pct), deposit_pct: Number(t.deposit_pct), progress_pct: Number(t.progress_pct), handover_pct: Number(t.handover_pct), retention_pct: Number(t.retention_pct) }) as unknown as ServiceType;
 
 export async function loadTypes(): Promise<ServiceType[]> {
@@ -94,6 +94,34 @@ export async function transition(orderId: string, from: string[], to: string, pa
   const up = await supabaseAdmin().from("service_orders").update({ status: to, ...patch }).eq("id", orderId).in("status", from).select("id");
   if (up.error) { if (up.error.code === "23514") throw new Error("err_svc_state"); throw up.error; }
   if (up.data?.length !== 1) throw new Error("err_svc_state");
+}
+
+/** รายการจ่ายผู้ให้บริการ (12-E): สร้างครั้งเดียวต่อใบงานเมื่อลูกค้ารับมอบ — idempotent (unique order_id) */
+export async function createPayout(order: Pick<OrderRow, "id" | "provider_id" | "total_thb" | "fee_pct">): Promise<void> {
+  if (!order.provider_id || order.total_thb == null) return;
+  const p = payoutOf(Number(order.total_thb), Number(order.fee_pct ?? 0));
+  const ins = await supabaseAdmin().from("service_payouts").upsert({ order_id: order.id, provider_id: order.provider_id, gross_thb: p.gross, fee_thb: p.fee, net_thb: p.net }, { onConflict: "order_id", ignoreDuplicates: true }).select("id");
+  if (ins.error) throw ins.error;
+}
+
+/** หลังลูกค้า/ผู้ประสานงานรับมอบ (สถานะ accepted): มีงวดเงินประกันผลงาน → รอชำระ; ไม่มี → เข้าประกัน (ถ้ามี) หรือปิดงาน — คืน payment id ของงวดสุดท้าย (ถ้ามี) */
+export async function settleAfterAccept(orderId: string): Promise<{ paymentId: string | null; next: "awaiting_retention" | "warranty" | "closed" }> {
+  const admin = supabaseAdmin();
+  const { data: o } = await admin.from("service_orders").select("id, warranty_days").eq("id", orderId).maybeSingle();
+  if (!o) throw new Error("err_svc_notfound");
+  const { data: ret } = await admin.from("service_milestones").select("id").eq("order_id", orderId).eq("seq", 4).eq("status", "planned").maybeSingle();
+  if (ret) {
+    await transition(orderId, ["accepted"], "awaiting_retention");
+    return { paymentId: (await dueMilestone(orderId, 4))?.payment_id ?? null, next: "awaiting_retention" };
+  }
+  const days = Number(o.warranty_days ?? 0);
+  if (days > 0) {
+    const until = new Date(Date.now() + days * 86_400_000 + 7 * 3600_000).toISOString().slice(0, 10);
+    await transition(orderId, ["accepted"], "warranty", { warranty_until: until });
+    return { paymentId: null, next: "warranty" };
+  }
+  await transition(orderId, ["accepted"], "closed", { closed_at: new Date().toISOString() });
+  return { paymentId: null, next: "closed" };
 }
 
 export const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");

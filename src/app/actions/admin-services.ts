@@ -7,8 +7,8 @@ import { setGrantedRole } from "@/lib/auth/grant";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cleanText, fail, isUuid, needStaff, type Result } from "@/lib/engage/server";
 import { notifyUser } from "@/lib/notify/server";
-import { getType, providerUser, transition } from "@/lib/services/server";
-import { isOrderStatus } from "@/lib/services/rules";
+import { createPayout, getType, providerUser, settleAfterAccept, transition } from "@/lib/services/server";
+import { isOrderStatus, isVisitFlow, payoutReady } from "@/lib/services/rules";
 
 const rv = (id?: string) => { revalidatePath("/admin/services"); revalidatePath("/admin/services/providers"); revalidatePath("/provider"); revalidatePath("/my-services"); if (id) { revalidatePath(`/admin/services/${id}`); revalidatePath(`/my-services/${id}`); revalidatePath(`/provider/${id}`); } };
 
@@ -101,10 +101,10 @@ export async function coordinatorDecisionAction(orderId: string, decision: "acce
     if (decision === "wait") {
       await admin.from("service_orders").update({ needs_coordinator: false, ready_at: new Date().toISOString() }).eq("id", o.id).select("id");
     } else {
+      const { data: full } = await admin.from("service_orders").select("id, provider_id, total_thb, fee_pct").eq("id", o.id).maybeSingle();
+      if (full) await createPayout(full as never);
       await transition(o.id, ["ready_for_inspection"], "accepted", { accepted_at: new Date().toISOString(), accepted_name: "NSpace coordinator", accept_remarks: n, needs_coordinator: false });
-      const { data: ret } = await admin.from("service_milestones").select("id").eq("order_id", o.id).eq("seq", 4).eq("status", "planned").maybeSingle();
-      if (ret) { const { dueMilestone } = await import("@/lib/services/server"); await transition(o.id, ["accepted"], "awaiting_retention"); await dueMilestone(o.id, 4); }
-      else await transition(o.id, ["accepted"], "warranty", { warranty_until: new Date(Date.now() + Number(o.warranty_days ?? 0) * 86_400_000 + 7 * 3600_000).toISOString().slice(0, 10) });
+      await settleAfterAccept(o.id);
       await notifyUser(o.customer_id, { kind: "svc_accepted_by_coordinator", href: `/my-services/${o.id}`, dedupeKey: `svcac:${o.id}`, data: { title: o.title } });
       const pu = await providerUser(o.provider_id);
       if (pu) await notifyUser(pu, { kind: "svc_accepted", href: `/provider/${o.id}`, dedupeKey: `svcacp:${o.id}`, data: { title: o.title } });
@@ -159,7 +159,7 @@ export async function staffCancelOrderAction(orderId: string, reason: string): P
 
 export type TypePatch = {
   active: boolean; name_th: string; name_en: string; name_zh?: string; desc_th?: string; desc_en?: string; price_mode: string; base_price?: number | null;
-  fee_pct: number; deposit_pct: number; progress_pct: number; handover_pct: number; retention_pct: number; warranty_days: number; min_photos: number; requires_license: boolean;
+  fee_pct: number; deposit_pct: number; progress_pct: number; handover_pct: number; retention_pct: number; warranty_days: number; min_photos: number; requires_license: boolean; visits: number; visit_every_days: number;
 };
 export async function saveServiceTypeAction(code: string, p: TypePatch): Promise<Result> {
   try {
@@ -175,7 +175,15 @@ export async function saveServiceTypeAction(code: string, p: TypePatch): Promise
     if (!Number.isFinite(wd) || wd < 0 || wd > 1825 || !Number.isFinite(mp) || mp < 0 || mp > 20) return { ok: false, code: "err_svc_numbers" };
     const base = p.base_price == null || Number.isNaN(Number(p.base_price)) ? null : Math.round(Number(p.base_price) * 100) / 100;
     if (base != null && (base < 0 || base > 1e9)) return { ok: false, code: "err_svc_numbers" };
+    const visits = Math.round(Number(p.visits)), every = Math.round(Number(p.visit_every_days));
+    if (!Number.isFinite(visits) || visits < 1 || visits > 52 || !Number.isFinite(every) || every < 1 || every > 90) return { ok: false, code: "err_svc_numbers" };
+    // เปิดบริการนัดเข้าทำได้ต่อเมื่อตั้งราคา (ไม่ตั้งราคาแทนแอดมิน) — ราคาตายตัวต้องมีค่า; บริการ referral ยังเปิดไม่ได้
+    const { data: cur } = await supabaseAdmin().from("service_types").select("flow").eq("code", code).maybeSingle();
+    if (!cur) return { ok: false, code: "err_svc_notfound" };
+    if (p.active && cur.flow === "referral") return { ok: false, code: "err_svc_activate_flow" };
+    if (p.active && isVisitFlow(cur.flow) && (!["fixed", "per_sqm"].includes(p.price_mode) || !(base != null && base > 0))) return { ok: false, code: "err_svc_activate_price" };
     const up = await supabaseAdmin().from("service_types").update({
+      visits, visit_every_days: every,
       active: Boolean(p.active), name_th: th, name_en: en, name_zh: zh, desc_th: dth, desc_en: den, price_mode: p.price_mode, base_price: base,
       fee_pct: nums[0], deposit_pct: nums[1], progress_pct: nums[2], handover_pct: nums[3], retention_pct: nums[4], warranty_days: wd, min_photos: mp, requires_license: Boolean(p.requires_license),
       updated_at: new Date().toISOString(), updated_by: me.id,
@@ -183,6 +191,34 @@ export async function saveServiceTypeAction(code: string, p: TypePatch): Promise
     if (up.error || up.data?.length !== 1) throw up.error ?? new Error("type_update_failed");
     await audit({ by: me.id, role: "admin", action: "settings.service_type", entity: "service_types", entityId: null, detail: { code, active: Boolean(p.active) } });
     revalidatePath("/services"); revalidatePath("/admin/services/catalog");
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+// ───────────────────────── จ่ายผู้ให้บริการ (12-E) ─────────────────────────
+/** บันทึกว่าโอนให้ผู้ให้บริการแล้ว — ต้องรับมอบแล้ว + เก็บเงินจากลูกค้าครบยอดสุทธิ + ใส่เลขอ้างอิงการโอน; จ่ายแล้วแก้ไม่ได้ (ล็อกที่ DB) */
+export async function markPayoutPaidAction(payoutId: string, reference: string, note?: string): Promise<Result> {
+  try {
+    const staff = await needStaff();
+    if (!isUuid(payoutId)) return { ok: false, code: "err_unknown" };
+    const ref = cleanText(reference, 120), nt = note ? cleanText(note, 300) : null;
+    if (!ref || ref.length < 3 || (note && !nt)) return { ok: false, code: "err_payout_ref" };
+    const admin = supabaseAdmin();
+    const { data: p } = await admin.from("service_payouts").select("id, order_id, provider_id, net_thb, status").eq("id", payoutId).maybeSingle();
+    if (!p) return { ok: false, code: "err_svc_notfound" };
+    if (p.status !== "pending") return { ok: false, code: "err_svc_state" };
+    const { data: o } = await admin.from("service_orders").select("id, title, status, provider_id").eq("id", p.order_id).maybeSingle();
+    if (!o || !["accepted", "awaiting_retention", "warranty", "closed"].includes(o.status)) return { ok: false, code: "err_svc_state" };
+    const { data: ms } = await admin.from("service_milestones").select("amount_thb").eq("order_id", o.id).eq("status", "paid");
+    const collected = (ms ?? []).reduce((s, m) => s + Number(m.amount_thb), 0);
+    if (!payoutReady(collected, Number(p.net_thb))) return { ok: false, code: "err_payout_uncollected" };
+    const { data: prov } = await admin.from("service_providers").select("owner_user").eq("id", p.provider_id).maybeSingle();
+    if (prov?.owner_user === staff.id) return { ok: false, code: "err_self_review" };
+    const up = await admin.from("service_payouts").update({ status: "paid", reference: ref, note: nt, paid_by: staff.id, paid_at: new Date().toISOString() }).eq("id", p.id).eq("status", "pending").select("id");
+    if (up.error || up.data?.length !== 1) return { ok: false, code: "err_svc_state" };
+    if (prov?.owner_user) await notifyUser(prov.owner_user, { kind: "svc_payout_paid", href: "/provider", dedupeKey: `svcpo:${p.id}`, data: { title: o.title } });
+    await audit({ by: staff.id, role: "staff", action: "service.payout_paid", entity: "service_payouts", entityId: p.id, detail: { net: Number(p.net_thb), ref } });
+    revalidatePath("/admin/services/payouts"); revalidatePath("/provider");
     return { ok: true };
   } catch (e) { return fail(e); }
 }

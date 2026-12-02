@@ -11,7 +11,7 @@ const MEDIA_COLS = "id, order_id, kind, log_id, ref_id, stage, storage_path, cap
 export async function loadBundle(order: OrderRow, viewer: Viewer, userId: string, opts: { reminderHour?: number } = {}) {
   const admin = supabaseAdmin();
   const id = order.id;
-  const [type, prov, quotes, ms, phases, logs, media, comments, changes, insp, defects, claims, review, disputes] = await Promise.all([
+  const [type, prov, quotes, ms, phases, logs, media, comments, changes, insp, defects, claims, review, disputes, findingsQ, reportQ] = await Promise.all([
     getType(order.service_code),
     order.provider_id ? admin.from("service_providers").select("id, name, kind, is_house, rating_avg, rating_count, status, owner_user").eq("id", order.provider_id).maybeSingle() : Promise.resolve({ data: null }),
     admin.from("service_quotes").select("id, version, items, subtotal, duration_days, proposed_start, deposit_pct, progress_pct, handover_pct, retention_pct, phases, note, status, created_at").eq("order_id", id).order("version", { ascending: false }),
@@ -26,7 +26,11 @@ export async function loadBundle(order: OrderRow, viewer: Viewer, userId: string
     admin.from("service_warranty_claims").select("id, title, detail, status, resolution, created_at, resolved_at").eq("order_id", id).order("created_at", { ascending: false }),
     admin.from("service_reviews").select("id, ratings, rating, comment, created_at").eq("order_id", id).maybeSingle(),
     admin.from("service_disputes").select("id, reason, from_status, status, resolution, created_at, resolved_at, opened_by").eq("order_id", id).order("created_at", { ascending: false }),
+    admin.from("service_findings").select("id, seq, section, severity, title, detail, cost_min, cost_max").eq("order_id", id).order("seq"),
+    admin.from("service_reports").select("order_id, summary, score, repair_min, repair_max, updated_at").eq("order_id", id).maybeSingle(),
   ]);
+  // ลูกค้าเห็นรายงานตรวจหลังส่งมอบเท่านั้น (ฉบับร่างของผู้ตรวจยังไม่เห็น) — ตรงกับนโยบาย RLS can_see_service_report
+  const reportVisible = viewer !== "customer" || ["ready_for_inspection", "accepted", "awaiting_retention", "warranty", "closed", "disputed"].includes(order.status);
   const payIds = ((ms.data ?? []) as { payment_id: string | null }[]).map((m) => m.payment_id).filter((x): x is string => !!x);
   const payRows = payIds.length ? ((await admin.from("payments").select("id, status, ref_code").in("id", payIds)).data ?? []) : [];
   const payments: Record<string, { status: string; ref_code: string }> = Object.fromEntries(payRows.map((p) => [p.id as string, { status: p.status as string, ref_code: p.ref_code as string }]));
@@ -35,7 +39,7 @@ export async function loadBundle(order: OrderRow, viewer: Viewer, userId: string
   const items = latestInsp ? ((await admin.from("service_inspection_items").select("id, seq, title, status, note, custom").eq("inspection_id", latestInsp.id).order("seq")).data ?? []) : [];
 
   const allMedia = (media.data ?? []) as MediaRow[];
-  const visible = allMedia.filter((m) => viewer === "staff" || m.log_id !== null || m.kind !== "log" || m.uploaded_by === userId);
+  const visible = allMedia.filter((m) => (viewer === "staff" || m.log_id !== null || m.kind !== "log" || m.uploaded_by === userId) && (reportVisible || m.kind !== "finding"));
   const signed: SignedMedia[] = await signMedia(visible);
   const byLog = new Map<string, SignedMedia[]>();
   const byRef = new Map<string, SignedMedia[]>();
@@ -54,7 +58,7 @@ export async function loadBundle(order: OrderRow, viewer: Viewer, userId: string
   const phaseRows = (phases.data ?? []) as { id: string; seq: number; title: string; weight: number; planned_start: string | null; planned_end: string | null; status: string; done_at: string | null }[];
   const hasPlan = !!order.start_date && !!order.end_date && phaseRows.length > 0;
   const series = hasPlan ? progressSeries({ phases: phaseRows, logs: logRows, start: order.start_date!, end: order.end_date!, today }) : [];
-  const live = ["in_progress", "rework"].includes(order.status);
+  const live = ["in_progress", "rework"].includes(order.status) && (type as ServiceType | null)?.flow === "project"; // เตือน/แสดงวันขาดรายงานเฉพาะโปรเจกต์ — งานนัดเข้าทำรายงานตามรอบ
   const missing = live && order.started_at ? missingLogDates({ start: order.started_at.slice(0, 10) > (order.start_date ?? "") ? order.started_at.slice(0, 10) : order.start_date, today, hourNow: bangkokHourOf(), reminderHour: opts.reminderHour ?? 17, logDates: logRows.map((l) => l.log_date) }) : [];
 
   return {
@@ -76,6 +80,8 @@ export async function loadBundle(order: OrderRow, viewer: Viewer, userId: string
     claims: (claims.data ?? []) as { id: string; title: string; detail: string | null; status: string; resolution: string | null; created_at: string; resolved_at: string | null }[],
     review: review.data as { id: string; ratings: Record<string, number>; rating: number; comment: string | null; created_at: string } | null,
     disputes: (disputes.data ?? []) as { id: string; reason: string; from_status: string | null; status: string; resolution: string | null; created_at: string; resolved_at: string | null; opened_by: string }[],
+    findings: (reportVisible ? ((findingsQ.data ?? []) as { id: string; seq: number; section: string; severity: string; title: string; detail: string | null; cost_min: number | null; cost_max: number | null }[]).map((f) => ({ ...f, cost_min: f.cost_min == null ? null : Number(f.cost_min), cost_max: f.cost_max == null ? null : Number(f.cost_max) })) : []),
+    report: (reportVisible ? (reportQ.data as { order_id: string; summary: string; score: number; repair_min: number; repair_max: number; updated_at: string } | null) : null),
     payments, series, today, missingDates: missing,
   };
 }

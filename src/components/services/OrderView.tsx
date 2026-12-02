@@ -3,13 +3,15 @@ import type { ReactNode } from "react";
 import type { Dict } from "@/lib/i18n/dict";
 import { fmt } from "@/lib/i18n/dict";
 import { PROVINCES } from "@/lib/geo/provinces";
-import { canLog, contactsHidden, isFinal, STEPPER, stepIndex } from "@/lib/services/rules";
-import { buildContractBody } from "@/lib/services/contract";
+import { canLog, contactsHidden, hasReport, isFinal, isVisitFlow, parseChecklist, reportCoverage, STEPPER, stepIndex, VISIT_STEPPER, visitStepIndex } from "@/lib/services/rules";
+import { buildContractBody, buildVisitContractBody } from "@/lib/services/contract";
 import type { Bundle } from "@/lib/services/bundle";
 import { typeName, type OrderRow, type SignedMedia, type Viewer } from "@/lib/services/server";
 import { CommentForm } from "./CommentForm";
 import { PhotoUploader } from "./PhotoUploader";
 import { CancelOrder, ChangeDecision, DisputeForm, InspectionChecklist, QuoteDecision, ReviewForm, SignOff, WarrantyForm } from "./CustomerPanels";
+import { ReportDashboard } from "./ReportDashboard";
+import { ConfirmDelivery, DeliverVisit, FindingForm, FindingTools, VisitAccept, VisitBooking } from "./VisitPanels";
 import { ChangeForm, CancelChange, ClaimResolve, DefectFix, LogForm, QuoteForm, ReadyButton, ResubmitButton, StartWork, SurveyForm } from "./ProviderPanels";
 
 const baht = (n: number, lang: "th" | "en") => `฿${Number(n).toLocaleString(lang === "th" ? "th-TH" : "en-US", { maximumFractionDigits: 2 })}`;
@@ -35,18 +37,19 @@ export function Ring({ pct, size = 72, label }: { pct: number; size?: number; la
   );
 }
 
-function Stepper({ t, status }: { t: Dict; status: string }) {
-  const cur = stepIndex(status);
+function Stepper({ t, status, visit }: { t: Dict; status: string; visit?: boolean }) {
+  const cur = visit ? visitStepIndex(status) : stepIndex(status);
+  const STEPS: readonly string[] = visit ? VISIT_STEPPER : STEPPER;
   return (
     <ol className="flex items-start gap-0 overflow-x-auto pb-1" tabIndex={0} aria-label={t.s12_stepper} data-testid="svc-stepper" data-step={cur}>
-      {STEPPER.map((s, i) => (
+      {STEPS.map((s, i) => (
         <li key={s} className="flex min-w-[4.5rem] flex-1 flex-col items-center text-center" aria-current={i === cur ? "step" : undefined}>
           <div className="flex w-full items-center">
             <span className={`h-0.5 flex-1 ${i === 0 ? "bg-transparent" : i <= cur ? "bg-primary" : "bg-line"}`} />
             <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${i < cur ? "bg-primary text-on-primary" : i === cur ? "bg-gold text-navy-deep ring-4 ring-gold-light/60" : "bg-line text-muted"}`}>{i < cur ? "✓" : i + 1}</span>
-            <span className={`h-0.5 flex-1 ${i === STEPPER.length - 1 ? "bg-transparent" : i < cur ? "bg-primary" : "bg-line"}`} />
+            <span className={`h-0.5 flex-1 ${i === STEPS.length - 1 ? "bg-transparent" : i < cur ? "bg-primary" : "bg-line"}`} />
           </div>
-          <span className={`mt-1 text-[11px] leading-tight ${i === cur ? "font-semibold" : "text-muted"}`}>{T(t, `s12_step_${s}`)}</span>
+          <span className={`mt-1 text-[11px] leading-tight ${i === cur ? "font-semibold" : "text-muted"}`}>{T(t, `${visit ? "s12_vstep" : "s12_step"}_${s}`)}</span>
         </li>
       ))}
     </ol>
@@ -97,9 +100,9 @@ function Photos({ items, label }: { items: SignedMedia[]; label?: string }) {
 
 const pill = (cls: string, text: string, testId?: string) => <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`} data-testid={testId}>{text}</span>;
 
-export type ViewProps = { t: Dict; lang: "th" | "en"; ui: string; order: OrderRow; viewer: Viewer; b: Bundle; userId: string; customerName: string | null };
+export type ViewProps = { t: Dict; lang: "th" | "en"; ui: string; order: OrderRow; viewer: Viewer; b: Bundle; userId: string; customerName: string | null; repairHref?: string | null };
 
-export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName }: ViewProps) {
+export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName, repairHref = null }: ViewProps) {
   const final = isFinal(order.status);
   const hide = contactsHidden(order.status);
   const provPath = `/provider/${order.id}`;
@@ -112,7 +115,17 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName 
   const paid = b.milestones.filter((m) => m.status === "paid").reduce((s, m) => s + Number(m.amount_thb), 0);
   const prov = b.provider;
 
-  const next = T(t, `s12_next_${viewer}_${order.status}`);
+  const visit = !!b.type && isVisitFlow(b.type.flow);
+  const withReport = !!b.type && hasReport(b.type);
+  const tplRows = b.type ? parseChecklist(b.type.checklist) : [];
+  const secLabel = (sec: string) => { const r = tplRows.find((x) => x.th === sec); return r ? (ui === "th" ? r.th : r.en) : sec; };
+  const vKey = `s12_vnext_${viewer}_${order.status}`;
+  const next = visit && (t as Record<string, string>)[vKey] ? T(t, vKey) : T(t, `s12_next_${viewer}_${order.status}`);
+  const cancellable = ["requested", "matched", "survey", "quoted"].includes(order.status) || (visit && order.status === "awaiting_deposit" && !order.signed_at);
+  const startMin = b.today;
+  const bookingPreview = viewer === "customer" && visit && order.status === "awaiting_deposit" && !order.signed_at && b.type && order.start_date && order.end_date
+    ? buildVisitContractBody(t, { orderTitle: order.title, typeName: typeName(b.type, ui), address: order.address, total: total, startDate: order.start_date, endDate: order.end_date, warrantyDays: Number(order.warranty_days ?? 0), phases: b.phases.map((p) => ({ title: p.title, weight: p.weight })), baht: (n) => baht(n, lang), reportBased: withReport })
+    : "";
   return (
     <div className="space-y-5" data-testid="svc-order" data-status={order.status} data-viewer={viewer} data-progress={order.progress}>
       {/* ───── หัวใบงาน ───── */}
@@ -129,7 +142,7 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName 
           </div>
           {["in_progress", "rework", "ready_for_inspection", "accepted", "awaiting_retention", "warranty", "closed"].includes(order.status) && <Ring pct={order.progress} size={84} label={t.s12_progress} />}
         </div>
-        <div className="mt-4"><Stepper t={t} status={order.status} /></div>
+        <div className="mt-4"><Stepper t={t} status={order.status} visit={visit} /></div>
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {viewer !== "customer" && customerName && <Fact k={t.s12_f_customer} v={customerName} />}
           {viewer === "customer" && <Fact k={t.s12_f_provider} v={prov ? `${prov.name}${prov.is_house ? ` · ${t.s12_house}` : ""}${prov.rating_count ? ` · ★ ${Number(prov.rating_avg).toFixed(1)} (${prov.rating_count})` : ""}` : t.s12_f_pending_match} testId="svc-provider" />}
@@ -160,7 +173,13 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName 
       )}
 
       {/* ───── ผู้ให้บริการ: ขั้นรับงาน / ประเมิน ───── */}
-      {viewer === "provider" && ["matched", "survey"].includes(order.status) && (
+      {viewer === "provider" && visit && order.status === "matched" && (
+        <Section id="svc-visit-accept" title={t.s12_visit_accept_title} testId="svc-visit-accept-section"><p className="mb-3 text-sm">{fmt(t.s12_visit_accept_hint, { total: baht(total, lang) })}</p><VisitAccept t={t} orderId={order.id} minDate={startMin} /></Section>
+      )}
+      {viewer === "customer" && bookingPreview && (
+        <Section id="svc-visit-book" title={t.s12_visit_book_title} testId="svc-visit-book-section" tone="gold"><p className="mb-3 text-sm">{fmt(t.s12_visit_book_hint, { total: baht(total, lang) })}</p><VisitBooking t={t} orderId={order.id} preview={bookingPreview} /></Section>
+      )}
+      {viewer === "provider" && !visit && ["matched", "survey"].includes(order.status) && (
         <Section id="svc-survey" title={t.s12_survey_title} testId="svc-survey-section"><SurveyForm t={t} orderId={order.id} current={order.survey_at} /></Section>
       )}
       {viewer === "provider" && order.status === "survey" && b.type && (
@@ -256,7 +275,7 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName 
       )}
 
       {/* ───── งานเพิ่ม-ลด ───── */}
-      {(b.changes.length > 0 || (viewer === "provider" && ["in_progress", "rework", "paused"].includes(order.status))) && (
+      {(b.changes.length > 0 || (viewer === "provider" && !visit && ["in_progress", "rework", "paused"].includes(order.status))) && (
         <Section id="svc-changes" title={t.s12_changes_title} testId="svc-changes">
           <ul className="space-y-3">
             {b.changes.map((c) => (
@@ -269,14 +288,37 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName 
               </li>
             ))}
           </ul>
-          {viewer === "provider" && ["in_progress", "rework", "paused"].includes(order.status) && <details className="mt-4 rounded-xl border border-line p-3"><summary className="min-h-11 cursor-pointer py-2 font-medium" data-testid="svc-chg-open">{t.s12_chg_open}</summary><div className="mt-3"><ChangeForm t={t} orderId={order.id} /></div></details>}
+          {viewer === "provider" && !visit && ["in_progress", "rework", "paused"].includes(order.status) && <details className="mt-4 rounded-xl border border-line p-3"><summary className="min-h-11 cursor-pointer py-2 font-medium" data-testid="svc-chg-open">{t.s12_chg_open}</summary><div className="mt-3"><ChangeForm t={t} orderId={order.id} /></div></details>}
         </Section>
       )}
 
       {/* ───── ส่งงาน / ตรวจรับ / งานแก้ ───── */}
-      {viewer === "provider" && order.status === "in_progress" && (
-        <Section id="svc-ready" title={t.s12_ready_title} testId="svc-ready-section"><ReadyButton t={t} orderId={order.id} ready={order.progress >= 100 && b.phases.length > 0 && b.phases.every((p) => p.status === "done")} /></Section>
+      {viewer === "provider" && order.status === "in_progress" && withReport && (
+        <Section id="svc-findings" title={t.s12_fnd_title_sec} testId="svc-findings-section">
+          <p className="mb-3 text-sm text-muted">{t.s12_fnd_hint}</p>
+          <ul className="mb-4 space-y-3">
+            {b.findings.map((f) => <li key={f.id} className="rounded-xl border border-line p-3 text-sm" data-testid="svc-finding" data-severity={f.severity}><div className="flex flex-wrap items-center justify-between gap-2"><b>{f.title}</b><span className="text-xs font-semibold">{T(t, `s12_sev_${f.severity}`)} · {secLabel(f.section)}</span></div>{f.detail && <p className="mt-1 text-muted">{f.detail}</p>}<FindingTools t={t} orderId={order.id} findingId={f.id} photos={(b.photosByRef.get(f.id) ?? []).map((m) => ({ id: m.id, url: m.url }))} /></li>)}
+            {b.findings.length === 0 && <li className="text-sm text-muted">{t.s12_fnd_none}</li>}
+          </ul>
+          <FindingForm t={t} orderId={order.id} sections={tplRows.map((r) => ({ value: r.th, label: ui === "th" ? r.th : r.en }))} />
+        </Section>
       )}
+      {viewer === "provider" && order.status === "in_progress" && (
+        <Section id="svc-ready" title={visit ? t.s12_visit_deliver_title : t.s12_ready_title} testId="svc-ready-section">
+          {visit
+            ? <DeliverVisit t={t} orderId={order.id} ready={order.progress >= 100 && b.phases.length > 0 && b.phases.every((p) => p.status === "done")} needsReport={withReport} missing={reportCoverage(tplRows.map((r) => r.th), b.findings).map(secLabel)} />
+            : <ReadyButton t={t} orderId={order.id} ready={order.progress >= 100 && b.phases.length > 0 && b.phases.every((p) => p.status === "done")} />}
+        </Section>
+      )}
+      {withReport && b.report && (
+        <Section id="svc-report" title={t.s12_rep_title} testId="svc-report-section" tone="gold">
+          <ReportDashboard t={t} lang={lang} findings={b.findings} report={b.report} photos={b.photosByRef} sectionLabel={secLabel} repairHref={viewer === "customer" ? repairHref : null} />
+        </Section>
+      )}
+      {visit && viewer === "customer" && order.status === "ready_for_inspection" && (
+        <Section id="svc-receive" title={t.s12_visit_receive_title} testId="svc-receive-section" tone="gold"><ConfirmDelivery t={t} orderId={order.id} /></Section>
+      )}
+      {visit && viewer === "provider" && order.status === "ready_for_inspection" && <p className="rounded-2xl border border-line p-3 text-sm text-muted" data-testid="svc-visit-waiting">{t.s12_waiting_customer}</p>}
       {b.inspection && ["ready_for_inspection", "rework", "accepted", "awaiting_retention", "warranty", "closed", "disputed"].includes(order.status) && (
         <Section id="svc-inspect" title={`${t.s12_inspect_title} · ${fmt(t.s12_round, { n: b.inspection.round })}`} testId="svc-inspect-section">
           {viewer === "customer" && order.status === "ready_for_inspection" && b.inspection.status === "open" ? (
@@ -309,7 +351,7 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName 
       )}
 
       {/* ───── ประกัน · รีวิว ───── */}
-      {["warranty", "closed"].includes(order.status) && (
+      {["warranty", "closed"].includes(order.status) && (!visit || !!order.warranty_until) && (
         <Section id="svc-warranty" title={t.s12_warranty_title} testId="svc-warranty">
           <p className="text-sm">{t.s12_f_warranty_until}: <b>{day(order.warranty_until, lang)}</b></p>
           <ul className="mt-3 space-y-3">
@@ -355,7 +397,7 @@ export function OrderView({ t, lang, ui, order, viewer, b, userId, customerName 
       {/* ───── ยกเลิก/ข้อพิพาท ───── */}
       {!final && (
         <div className="flex flex-wrap items-start gap-4">
-          {viewer === "customer" && ["requested", "matched", "survey", "quoted"].includes(order.status) && <CancelOrder t={t} orderId={order.id} />}
+          {viewer === "customer" && cancellable && <CancelOrder t={t} orderId={order.id} />}
           {viewer !== "staff" && ["in_progress", "ready_for_inspection", "rework", "warranty"].includes(order.status) && <DisputeForm t={t} orderId={order.id} />}
         </div>
       )}

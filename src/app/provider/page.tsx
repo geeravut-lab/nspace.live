@@ -59,9 +59,10 @@ export default async function ProviderHome() {
     );
   }
   const admin = supabaseAdmin();
-  const [res, types] = await Promise.all([
+  const [res, types, pay] = await Promise.all([
     admin.from("service_orders").select("id, title, service_code, status, progress, start_date, end_date, updated_at, address").eq("provider_id", prov.id).order("updated_at", { ascending: false }).limit(100),
     loadTypes(),
+    admin.from("service_payouts").select("id, order_id, gross_thb, fee_thb, net_thb, status, reference, paid_at, created_at").eq("provider_id", prov.id).order("created_at", { ascending: false }).limit(50),
   ]);
   if (res.error) return <LoadError t={t} href="/provider" />;
   const orders = res.data ?? [];
@@ -69,6 +70,9 @@ export default async function ProviderHome() {
   const todo = orders.filter((o) => ["matched", "survey", "scheduled", "in_progress", "rework"].includes(o.status));
   const waiting = orders.filter((o) => ["quoted", "awaiting_deposit", "ready_for_inspection", "awaiting_retention"].includes(o.status));
   const rest = orders.filter((o) => !todo.includes(o) && !waiting.includes(o));
+  const titleOf = new Map(orders.map((o) => [o.id as string, o.title as string]));
+  const payouts = (pay.data ?? []).filter((p) => titleOf.has(p.order_id as string) && ["accepted", "awaiting_retention", "warranty", "closed"].includes(String(orders.find((o) => o.id === p.order_id)?.status)));
+  const baht = (n: number) => `฿${Number(n).toLocaleString(ui === "th" ? "th-TH" : "en-US", { maximumFractionDigits: 2 })}`;
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 md:px-8 md:py-10" data-testid="provider-home" data-state="approved">
       <PageHeader title={prov.name} desc={`${t.s12_prov_home_title} · ★ ${Number(prov.rating_avg).toFixed(1)} (${prov.rating_count})`} />
@@ -77,6 +81,22 @@ export default async function ProviderHome() {
       <JobList t={t} ui={ui} byCode={byCode} id="pj-todo" title={t.s12_pj_todo} items={todo} />
       <JobList t={t} ui={ui} byCode={byCode} id="pj-wait" title={t.s12_pj_waiting} items={waiting} />
       <JobList t={t} ui={ui} byCode={byCode} id="pj-rest" title={t.s12_pj_rest} items={rest} />
+      {payouts.length > 0 && (
+        <section className="mb-6" aria-labelledby="pj-pay" data-testid="provider-payouts">
+          <h2 id="pj-pay" className="font-display text-xl font-semibold">{t.s12_pj_payouts}</h2>
+          <p className="mt-1 text-xs text-muted">{t.s12_pj_payouts_note}</p>
+          <ul className="card mt-3 divide-y divide-line">
+            {payouts.map((p) => (
+              <li key={p.id as string} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm" data-testid="provider-payout" data-status={p.status as string}>
+                <span className="min-w-0 flex-1 truncate">{titleOf.get(p.order_id as string)}</span>
+                <span className="text-xs text-muted">{t.s12_po_gross} {baht(Number(p.gross_thb))} − {t.s12_po_fee} {baht(Number(p.fee_thb))}</span>
+                <b className="tabular-nums">{baht(Number(p.net_thb))}</b>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p.status === "paid" ? "bg-primary-soft text-primary" : "bg-gold-light/60 text-navy"}`}>{p.status === "paid" ? `${t.s12_po_paid_s}${p.reference ? ` · ${p.reference}` : ""}` : t.s12_po_pending_s}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

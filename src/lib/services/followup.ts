@@ -12,9 +12,11 @@ export async function runServiceFollowup(o: { now: number; reminderHour: number;
   let n = 0;
 
   // 1) รายงานรายวัน: ถึงเวลาเตือน (เช่น 17:00) แล้วยังไม่มีของวันนี้ → เตือนผู้ให้บริการ; เมื่อวานและก่อนหน้ายังขาด → แจ้งผู้ประสานงาน
-  const { data: live } = await admin.from("service_orders").select("id, provider_id, title, start_date, status").eq("status", "in_progress").limit(300);
+  const { data: live } = await admin.from("service_orders").select("id, provider_id, title, start_date, status, service_code").eq("status", "in_progress").limit(300);
+  const { data: flows } = await admin.from("service_types").select("code, flow");
+  const projectCodes = new Set((flows ?? []).filter((f) => f.flow === "project").map((f) => f.code as string));
   for (const ord of live ?? []) {
-    if (!ord.start_date) continue;
+    if (!ord.start_date || !projectCodes.has(ord.service_code as string)) continue; // งานนัดเข้าทำ: รายงานตามรอบเข้าทำ ไม่ใช่รายวัน
     const { data: logs } = await admin.from("service_logs").select("log_date").eq("order_id", ord.id).gte("log_date", ord.start_date);
     const have = (logs ?? []).map((l) => l.log_date as string);
     const miss = missingLogDates({ start: ord.start_date as string, today, hourNow: hour, reminderHour: o.reminderHour, logDates: have });

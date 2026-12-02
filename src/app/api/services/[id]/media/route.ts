@@ -48,6 +48,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     } else if (kind === "inspection") {
       if (viewer === "customer" && order.status === "ready_for_inspection" && refId) { const { data } = await admin.from("service_inspection_items").select("id").eq("id", refId).eq("order_id", order.id).maybeSingle(); ok = !!data; }
     } else if (kind === "claim") ok = viewer === "customer" && order.status === "warranty";
+    else if (kind === "finding") {
+      if (viewer === "provider" && order.status === "in_progress" && refId) { const { data } = await admin.from("service_findings").select("id").eq("id", refId).eq("order_id", order.id).maybeSingle(); ok = !!data; }
+    }
     if (!ok) return json({ error: "err_forbidden" }, 403);
     if (caption === null && form?.get("caption")) return json({ error: "err_message_invalid" }, 400);
 

@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import { featureEnabled } from "@/lib/flags/server";
+import { fmt } from "@/lib/i18n/dict";
 import { PageHeader } from "@/components/PageHeader";
 import { loadTypes, typeDesc, typeName } from "@/lib/services/server";
 import { notFound } from "next/navigation";
+import { isRequestable, isVisitFlow } from "@/lib/services/rules";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -29,13 +31,13 @@ export default async function ServicesPage() {
             {items.map((x) => {
               const body = (
                 <>
-                  <div className="flex items-start justify-between gap-2"><span className="text-xs text-muted">{x.num}</span>{x.active ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">{t.s12_open}</span> : <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t.s12_coming_soon}</span>}</div>
+                  <div className="flex items-start justify-between gap-2"><span className="text-xs text-muted">{x.num}</span>{isRequestable(x) ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">{t.s12_open}</span> : <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t.s12_coming_soon}</span>}</div>
                   <p className="mt-1 font-semibold">{typeName(x, ui)}</p>
                   {typeDesc(x, ui) && <p className="mt-1 line-clamp-3 text-sm text-muted">{typeDesc(x, ui)}</p>}
-                  <p className="mt-2 text-xs text-muted">{flowLabel(x.flow)}</p>
+                  <p className="mt-2 text-xs text-muted">{flowLabel(x.flow)}{isRequestable(x) && isVisitFlow(x.flow) && x.base_price ? <> · <b className="text-ink" data-testid="svc-card-price">{x.price_mode === "per_sqm" ? fmt(t.s12_price_per_sqm_short, { rate: `฿${x.base_price.toLocaleString("en-US")}` }) : `฿${x.base_price.toLocaleString("en-US")}`}</b></> : null}</p>
                 </>
               );
-              return x.active ? (
+              return isRequestable(x) ? (
                 <li key={x.code}><Link href={`/services/${x.code}`} className="card block h-full p-4 transition hover:border-primary" data-testid="svc-card" data-code={x.code}>{body}</Link></li>
               ) : (
                 <li key={x.code}><div className="card h-full p-4" data-testid="svc-card-soon" data-code={x.code}>{body}</div></li>

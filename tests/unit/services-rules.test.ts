@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   applyCredit, canTransition, endDateOf, inspectionOutcome, isFinal, maskContacts, contactsHidden, milestonePlan, missingLogDates, ORDER_STATUSES, parsePhases, parseQuoteItems, parseRatings,
@@ -7,7 +7,9 @@ import {
 
 describe("service order transitions", () => {
   it("TypeScript table equals the database function (migration)", () => {
-    const sql = readFileSync("scripts/services-schema.sql", "utf8");
+    // นิยามล่าสุดของฟังก์ชัน = ไฟล์ migration ท้ายสุดที่ประกาศมัน
+    const files = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort().reverse();
+    const sql = readFileSync(`supabase/migrations/${files.find((f) => readFileSync(`supabase/migrations/${f}`, "utf8").includes("function public.service_order_transition_ok"))!}`, "utf8");
     const body = sql.slice(sql.indexOf("service_order_transition_ok"), sql.indexOf("as t(x, y)"));
     const pairs = [...body.matchAll(/\('([a-z_]+)','([a-z_]+)'\)/g)].map((m) => `${m[1]}>${m[2]}`).sort();
     const ts = Object.entries(TRANSITIONS).flatMap(([a, bs]) => bs.map((b) => `${a}>${b}`)).sort();
