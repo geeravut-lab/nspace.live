@@ -959,6 +959,8 @@ export const thP12 = {
   h_prov_s3: "รับงานและรับเงิน",
   h_prov_s3d: "เมื่ออนุมัติแล้วรับงานตามราคาที่ตั้ง อัปเดตความคืบหน้าในแอป และรับเงินตามงวดที่ตรวจรับแล้ว",
   h_prov_cta: "สมัครเป็นผู้ให้บริการ",
+  ai_login_note: "ฟีเจอร์ AI (ผู้ช่วย AI, ค้นหาด้วยภาษาธรรมดา, วิเคราะห์ทรัพย์) ใช้ได้เมื่อเข้าสู่ระบบ — สมัครฟรี ส่วนการค้นหา ดูทรัพย์ และดูข้อมูลทั่วไปใช้ได้โดยไม่ต้องล็อกอิน",
+  ai_login_cta: "เข้าสู่ระบบ / สมัครฟรี",
 } as const;
 
 export const enP12 = {
@@ -1921,4 +1923,6 @@ export const enP12 = {
   h_prov_s3: "Get jobs and get paid",
   h_prov_s3d: "Once approved, take jobs at your set prices, post progress in the app and be paid per milestone after sign-off",
   h_prov_cta: "Apply as a provider",
+  ai_login_note: "AI features (AI assistant, plain-language search, property analysis) are available after you sign in — it's free to sign up. Searching, browsing listings and general information work without an account.",
+  ai_login_cta: "Sign in / Sign up free",
 } as const;

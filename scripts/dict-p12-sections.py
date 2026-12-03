@@ -62,3 +62,9 @@ S2([
  ("h_prov_s3d", "เมื่ออนุมัติแล้วรับงานตามราคาที่ตั้ง อัปเดตความคืบหน้าในแอป และรับเงินตามงวดที่ตรวจรับแล้ว", "Once approved, take jobs at your set prices, post progress in the app and be paid per milestone after sign-off", "审核通过后按设定价格接单，在应用内更新进度，验收后按期收款"),
  ("h_prov_cta", "สมัครเป็นผู้ให้บริการ", "Apply as a provider", "申请成为服务商"),
 ])
+
+# ───────── โน้ตสำหรับผู้ที่ยังไม่ล็อกอิน: ฟีเจอร์ AI ต้องเข้าสู่ระบบ ─────────
+S2([
+ ("ai_login_note", "ฟีเจอร์ AI (ผู้ช่วย AI, ค้นหาด้วยภาษาธรรมดา, วิเคราะห์ทรัพย์) ใช้ได้เมื่อเข้าสู่ระบบ — สมัครฟรี ส่วนการค้นหา ดูทรัพย์ และดูข้อมูลทั่วไปใช้ได้โดยไม่ต้องล็อกอิน", "AI features (AI assistant, plain-language search, property analysis) are available after you sign in — it's free to sign up. Searching, browsing listings and general information work without an account.", "AI 功能（AI 助手、自然语言搜索、房源分析）登录后即可使用，注册免费。搜索、浏览房源和一般信息无需登录。"),
+ ("ai_login_cta", "เข้าสู่ระบบ / สมัครฟรี", "Sign in / Sign up free", "登录 / 免费注册"),
+])

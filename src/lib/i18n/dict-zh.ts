@@ -3005,5 +3005,7 @@ export const zhDict: Record<string, string> = {
  "h_prov_s2d": "上传证件、执照与作品，团队逐项审核（未审核显示为“待审核”）",
  "h_prov_s3": "接单并收款",
  "h_prov_s3d": "审核通过后按设定价格接单，在应用内更新进度，验收后按期收款",
- "h_prov_cta": "申请成为服务商"
+ "h_prov_cta": "申请成为服务商",
+ "ai_login_note": "AI 功能（AI 助手、自然语言搜索、房源分析）登录后即可使用，注册免费。搜索、浏览房源和一般信息无需登录。",
+ "ai_login_cta": "登录 / 免费注册"
 };

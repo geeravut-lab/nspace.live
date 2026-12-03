@@ -1,5 +1,7 @@
 import { ProviderInvite } from "@/components/services/ProviderInvite";
 import Link from "next/link";
+import { AiLoginNote } from "@/components/AiLoginNote";
+import { getUser } from "@/lib/auth/server";
 import { ArrowRight, BadgeCheck, Bot, Building2, Camera, Compass, Crown, Hammer, Landmark, RefreshCcw, Scale, ScanSearch, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { brandImageUrl } from "@/lib/brand/brand";
@@ -81,6 +83,7 @@ async function HomeServices({ t }: { t: Dict }) {
 
 export default async function HomePage() {
   const { t, lang, ui, brand } = await getT();
+  const showAiNote = (await featureEnabled("ai_chat")) && !(await getUser());
   const collections = [
     { icon: RefreshCcw, title: t.colSecondHand, desc: t.colSecondHandDesc, href: "/search?type=resale" },
     { icon: Landmark, title: t.colBank, desc: t.colBankDesc, href: "/search?type=npa" },
@@ -140,6 +143,7 @@ export default async function HomePage() {
             <button className="btn gold-bg btn-gold shrink-0 px-6">{t.searchButton}</button>
           </div>
         </form>
+        {showAiNote && <div className="mt-5 px-1"><AiLoginNote t={t} next="/" tone="navy" /></div>}
       </section>
 
       <div className="mx-auto max-w-6xl px-4 md:px-8">

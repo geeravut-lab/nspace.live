@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { noHorizontalScroll } from "./helpers";
+import { createTempUser, noHorizontalScroll, signIn } from "./helpers";
 
 test("หน้าแรก: หัวเรื่องไม่ใช้คำว่า \"ดวง\" + ส่วนบริการแสดงกลุ่มและประโยชน์ + ปุ่มไปหน้าบริการทั้งหมด", async ({ page }) => {
   await page.goto("/");
@@ -63,4 +63,37 @@ test("ลิงก์ + ขั้นตอนสมัครเป็นผู�
   await page.goto("/services");
   await page.getByTestId("provider-invite-cta").click();
   await expect(page).toHaveURL(/\/login\?next=%2Fprovider%2Fapply|\/login\?next=\/provider\/apply/);
+});
+
+test("โน้ต \"ฟีเจอร์ AI ต้องเข้าสู่ระบบ\": ผู้เยี่ยมชมเห็นที่หน้าแรกและหน้าค้นหา · ผู้ล็อกอินไม่เห็น · th/en/zh", async ({ page, context, baseURL }) => {
+  for (const [lang, word] of [["th", "ฟีเจอร์ AI"], ["en", "AI features"], ["zh", "AI 功能"]] as const) {
+    await context.addCookies([{ name: "ns_lang", value: lang, url: baseURL! }]);
+    for (const path of ["/", "/search"]) {
+      await page.goto(path);
+      const note = page.getByTestId("ai-login-note");
+      await expect(note).toBeVisible();
+      await expect(note).toContainText(word);
+      if (lang !== "th") expect(await note.innerText()).not.toMatch(/[\u0E00-\u0E7F]/);
+      expect(await note.innerText()).not.toMatch(/ai_login_/);
+      await expect(page.getByTestId("ai-login-cta")).toHaveAttribute("href", new RegExp(`^/login\\?next=${encodeURIComponent(path).replace("/", "%2F")}$`));
+      expect(await noHorizontalScroll(page)).toBe(true);
+    }
+  }
+  await context.addCookies([{ name: "ns_lang", value: "th", url: baseURL! }]);
+  await page.goto("/");
+  await page.getByTestId("ai-login-cta").click();
+  await expect(page).toHaveURL(/\/login/);
+
+  const u = await createTempUser({ admin: false });
+  try {
+    await signIn(page, u.email, u.password);
+    for (const path of ["/", "/search"]) {
+      await page.goto(path);
+      await expect(page.locator("h1").first()).toBeVisible();
+      await expect(page.getByTestId("ai-login-note")).toHaveCount(0);
+    }
+    await expect(page.getByTestId("nl-search")).toBeVisible();
+  } finally {
+    await u.cleanup();
+  }
 });
