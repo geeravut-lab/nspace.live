@@ -42,3 +42,25 @@ test("หน้าแรก: ส่วนบริการมีครบทั
     await ctx.close();
   }
 });
+
+test("ลิงก์ + ขั้นตอนสมัครเป็นผู้ให้บริการ (หน้าแรก + หน้าบริการ) · th/en/zh", async ({ page, context, baseURL }) => {
+  for (const [lang, cta, thai] of [["th", "สมัครเป็นผู้ให้บริการ", true], ["en", "Apply as a provider", false], ["zh", "申请成为服务商", false]] as const) {
+    await context.addCookies([{ name: "ns_lang", value: lang, url: baseURL! }]);
+    for (const path of ["/", "/services"]) {
+      await page.goto(path);
+      const box = page.getByTestId("provider-invite");
+      await expect(box).toBeVisible();
+      await expect(box.getByTestId("provider-invite-step")).toHaveCount(3);
+      const link = box.getByTestId("provider-invite-cta");
+      await expect(link).toHaveAttribute("href", "/provider/apply");
+      await expect(link).toContainText(cta);
+      const txt = (await box.innerText());
+      if (!thai) expect(txt).not.toMatch(/[฀-๿]/);
+      expect(txt).not.toMatch(/h_prov_/);
+      expect(await noHorizontalScroll(page)).toBe(true);
+    }
+  }
+  await page.goto("/services");
+  await page.getByTestId("provider-invite-cta").click();
+  await expect(page).toHaveURL(/\/login\?next=%2Fprovider%2Fapply|\/login\?next=\/provider\/apply/);
+});

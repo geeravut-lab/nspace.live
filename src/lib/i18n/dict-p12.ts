@@ -950,6 +950,15 @@ export const thP12 = {
   h_svc_g6: "ทำให้ประกาศน่าสนใจขึ้น ตั้งแต่ถ่ายภาพ จัดบ้าน ไปถึงบริหารทรัพย์เช่าและตรวจสอบผู้เช่า",
   h_svc_foot: "ผู้ให้บริการต้องผ่านการตรวจเอกสาร (ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”) · ติดตามงานและตรวจรับในระบบ",
   h_svc_cta: "ดูบริการทั้งหมด",
+  h_prov_title: "เป็นผู้ให้บริการกับ NSpace",
+  h_prov_desc: "ช่าง ผู้ตรวจบ้าน ทนาย ช่างภาพ หรือทีมบริการ รับงานจากลูกค้าที่กำลังซื้อ-ขาย-เช่าอสังหาริมทรัพย์ได้ในที่เดียว",
+  h_prov_s1: "สมัครและเลือกบริการ",
+  h_prov_s1d: "เข้าสู่ระบบ แล้วกรอกใบสมัคร เลือกบริการที่ทำได้",
+  h_prov_s2: "ส่งเอกสารให้ตรวจ",
+  h_prov_s2d: "อัปโหลดบัตร ใบอนุญาต และผลงาน ทีมงานตรวจรายใบ (ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”)",
+  h_prov_s3: "รับงานและรับเงิน",
+  h_prov_s3d: "เมื่ออนุมัติแล้วรับงานตามราคาที่ตั้ง อัปเดตความคืบหน้าในแอป และรับเงินตามงวดที่ตรวจรับแล้ว",
+  h_prov_cta: "สมัครเป็นผู้ให้บริการ",
 } as const;
 
 export const enP12 = {
@@ -1903,4 +1912,13 @@ export const enP12 = {
   h_svc_g6: "Make your listing more appealing, from photography and staging to rental management and tenant screening",
   h_svc_foot: "Providers go through document checks (anything unchecked shows as “pending review”) · track and sign off the work in the app",
   h_svc_cta: "See all services",
+  h_prov_title: "Become a service provider on NSpace",
+  h_prov_desc: "Inspectors, contractors, lawyers, photographers and service teams can receive jobs from people buying, selling or renting property, all in one place",
+  h_prov_s1: "Apply and choose services",
+  h_prov_s1d: "Sign in, fill in the application and pick the services you offer",
+  h_prov_s2: "Submit documents for review",
+  h_prov_s2d: "Upload ID, licences and past work; our team reviews each one (anything unchecked shows as “pending review”)",
+  h_prov_s3: "Get jobs and get paid",
+  h_prov_s3d: "Once approved, take jobs at your set prices, post progress in the app and be paid per milestone after sign-off",
+  h_prov_cta: "Apply as a provider",
 } as const;

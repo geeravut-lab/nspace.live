@@ -49,3 +49,16 @@ S2([
  ("h_svc_foot", "ผู้ให้บริการต้องผ่านการตรวจเอกสาร (ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”) · ติดตามงานและตรวจรับในระบบ", "Providers go through document checks (anything unchecked shows as “pending review”) · track and sign off the work in the app", "服务商需通过文件审核（未审核的显示为“待审核”）· 在应用内跟进并验收"),
  ("h_svc_cta", "ดูบริการทั้งหมด", "See all services", "查看全部服务"),
 ])
+
+# ───────── คำเชิญสมัครเป็นผู้ให้บริการ (หน้าแรก + หน้าบริการทั้งหมด) ─────────
+S2([
+ ("h_prov_title", "เป็นผู้ให้บริการกับ NSpace", "Become a service provider on NSpace", "成为 NSpace 服务商"),
+ ("h_prov_desc", "ช่าง ผู้ตรวจบ้าน ทนาย ช่างภาพ หรือทีมบริการ รับงานจากลูกค้าที่กำลังซื้อ-ขาย-เช่าอสังหาริมทรัพย์ได้ในที่เดียว", "Inspectors, contractors, lawyers, photographers and service teams can receive jobs from people buying, selling or renting property, all in one place", "验房师、施工方、律师、摄影师或服务团队，可在同一平台承接买卖租房客户的订单"),
+ ("h_prov_s1", "สมัครและเลือกบริการ", "Apply and choose services", "申请并选择服务"),
+ ("h_prov_s1d", "เข้าสู่ระบบ แล้วกรอกใบสมัคร เลือกบริการที่ทำได้", "Sign in, fill in the application and pick the services you offer", "登录后填写申请并选择可提供的服务"),
+ ("h_prov_s2", "ส่งเอกสารให้ตรวจ", "Submit documents for review", "提交文件审核"),
+ ("h_prov_s2d", "อัปโหลดบัตร ใบอนุญาต และผลงาน ทีมงานตรวจรายใบ (ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”)", "Upload ID, licences and past work; our team reviews each one (anything unchecked shows as “pending review”)", "上传证件、执照与作品，团队逐项审核（未审核显示为“待审核”）"),
+ ("h_prov_s3", "รับงานและรับเงิน", "Get jobs and get paid", "接单并收款"),
+ ("h_prov_s3d", "เมื่ออนุมัติแล้วรับงานตามราคาที่ตั้ง อัปเดตความคืบหน้าในแอป และรับเงินตามงวดที่ตรวจรับแล้ว", "Once approved, take jobs at your set prices, post progress in the app and be paid per milestone after sign-off", "审核通过后按设定价格接单，在应用内更新进度，验收后按期收款"),
+ ("h_prov_cta", "สมัครเป็นผู้ให้บริการ", "Apply as a provider", "申请成为服务商"),
+])

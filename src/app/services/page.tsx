@@ -1,3 +1,4 @@
+import { ProviderInvite } from "@/components/services/ProviderInvite";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
@@ -49,6 +50,7 @@ export default async function ServicesPage() {
         </section>
       ))}
       <p className="text-xs text-muted">{t.s12_catalog_note}</p>
+      <ProviderInvite t={t} where="services" />
     </div>
   );
 }

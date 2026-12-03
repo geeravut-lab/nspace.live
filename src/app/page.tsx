@@ -1,3 +1,4 @@
+import { ProviderInvite } from "@/components/services/ProviderInvite";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Bot, Building2, Camera, Compass, Crown, Hammer, Landmark, RefreshCcw, Scale, ScanSearch, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
@@ -73,6 +74,7 @@ async function HomeServices({ t }: { t: Dict }) {
         })}
       </ul>
       <p className="mt-4 text-xs text-muted">{t.h_svc_foot}</p>
+      <ProviderInvite t={t} where="home" />
     </section>
   );
 }
