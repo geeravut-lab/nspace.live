@@ -34,3 +34,18 @@ KINDS = {
 }
 for k, v in KINDS.items():
     S2([(f"fck_{k}_title", v[0], v[6]), (f"fck_{k}_listed", v[1], v[7]), (f"fck_{k}_how", v[2], v[8]), (f"fck_{k}_close", v[3], v[9]), (f"fck_{k}_fact", v[4], v[10]), (f"fck_{k}_gold", v[5], v[11])])
+
+# ───────── หน้าแรก: ส่วน "บริการ" (ประโยชน์ที่ลูกค้าได้ต่อกลุ่ม + ปุ่มไปหน้าบริการทั้งหมด) ─────────
+S2([
+ ("h_svc_title", "บริการครบ จบในที่เดียว", "Every property service, in one place", "房产服务，一站搞定"),
+ ("h_svc_sub", "ตั้งแต่ตรวจก่อนซื้อ ปรับปรุง ย้ายเข้า ไปจนถึงดูแลต่อเนื่อง — เลือกบริการ ดูราคาและขั้นตอนก่อนตัดสินใจ แล้วติดตามงานในแอปเดียว", "From pre-purchase checks and renovation to moving in and ongoing care — pick a service, see the price and steps first, then follow the work in one app", "从购房前检查、翻新、入住到持续维护 — 先看价格与流程再选择服务，并在同一个应用中跟进进度"),
+ ("h_svc_n", "{n} บริการ", "{n} services", "{n} 项服务"),
+ ("h_svc_g1", "รู้สภาพจริงและค่าซ่อมโดยประมาณก่อนจ่ายเงิน ได้รายงานพร้อมรูปหลักฐาน", "Know the real condition and estimated repair cost before you pay, with a photo-backed report", "付款前了解真实状况与预估维修费，附带照片证据的报告"),
+ ("h_svc_g2", "มีผู้เชี่ยวชาญช่วยเรื่องสัญญา การโอน เอกสารและแปล ลดความเสี่ยงที่จะพลาดรายละเอียด", "Specialists help with contracts, transfers, documents and translation, so fewer details slip through", "专业人士协助合同、过户、文件与翻译，减少疏漏"),
+ ("h_svc_g3", "เห็นราคา แผนงาน และความคืบหน้ารายวันพร้อมรูป ตรวจรับเป็นข้อ ๆ ก่อนจ่ายงวดสุดท้าย", "See the price, plan and daily progress with photos, and inspect item by item before the final payment", "价格、计划与每日进度（含照片）一目了然，付尾款前逐项验收"),
+ ("h_svc_g4", "เข้าอยู่ได้สบายใจ ตั้งแต่ทำความสะอาด ย้ายของ ไปถึงฤกษ์ขึ้นบ้านใหม่", "Move in with ease, from deep cleaning and moving to an auspicious housewarming date", "从深度清洁、搬家到吉日乔迁，轻松入住"),
+ ("h_svc_g5", "บ้าน สระ สวน และแอร์ได้รับการดูแลสม่ำเสมอ พร้อมรายงานทุกครั้งที่ช่างเข้าทำ", "Home, pool, garden and A/C kept in shape, with a report after every visit", "房屋、泳池、花园与空调定期维护，每次上门都有报告"),
+ ("h_svc_g6", "ทำให้ประกาศน่าสนใจขึ้น ตั้งแต่ถ่ายภาพ จัดบ้าน ไปถึงบริหารทรัพย์เช่าและตรวจสอบผู้เช่า", "Make your listing more appealing, from photography and staging to rental management and tenant screening", "让房源更具吸引力：从摄影、布置到租赁管理与租客审核"),
+ ("h_svc_foot", "ผู้ให้บริการต้องผ่านการตรวจเอกสาร (ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”) · ติดตามงานและตรวจรับในระบบ", "Providers go through document checks (anything unchecked shows as “pending review”) · track and sign off the work in the app", "服务商需通过文件审核（未审核的显示为“待审核”）· 在应用内跟进并验收"),
+ ("h_svc_cta", "ดูบริการทั้งหมด", "See all services", "查看全部服务"),
+])

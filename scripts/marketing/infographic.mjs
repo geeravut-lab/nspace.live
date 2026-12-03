@@ -18,11 +18,11 @@ const p1 = `<section class="page">
 <header class="hero" style="height:404px;padding:30px 44px 0;background:linear-gradient(100deg,#0b1f2f 48%,rgba(11,31,47,.78)),url('${img("hero")}') center/cover">
   <div class="dots"></div>
   <div style="position:relative;width:400px">
-    <img src="${img("logo-full-transparent")}" style="height:92px;margin-left:-6px">
+    <img src="${img("logo-full-transparent")}" style="height:86px;margin-left:-6px">
     <div style="margin-top:8px;font-size:12px;letter-spacing:.14em;color:var(--gold-l)">อสังหาริมทรัพย์มือสอง × AI ฮวงจุ้ย</div>
-    <h1 class="serif" style="margin-top:8px;font-size:31px;line-height:1.3;font-weight:700;white-space:nowrap">ค้นหาบ้านที่ใช่<br>และ<span class="gold">สอดคล้องกับดวงของคุณ</span></h1>
-    <p style="margin-top:12px;font-size:13.2px;line-height:1.65;color:#dfe6ea">ซื้อ เช่า ลงทุน อสังหาริมทรัพย์ทุกประเภท พร้อมคะแนนฮวงจุ้ยเฉพาะบุคคล ข้อมูลที่ตรวจสอบได้ และผู้ช่วย AI ที่คุยได้ทั้งพิมพ์และพูด</p>
-    <div style="margin-top:14px"><span class="pill em">${I("Sparkles", 17, "#f3de9c")} เริ่มใช้งานฟรี · nspace.live</span></div>
+    <h1 class="serif" style="margin-top:6px;font-size:27px;line-height:1.22;font-weight:700;white-space:nowrap">ค้นหาบ้านที่ใช่<br>และ<span class="gold">สอดคล้องกับ<br>เส้นทางชีวิตของคุณ</span></h1>
+    <p style="margin-top:8px;font-size:13.2px;line-height:1.6;color:#dfe6ea">ซื้อ เช่า ลงทุน อสังหาริมทรัพย์ทุกประเภท พร้อมคะแนนฮวงจุ้ยเฉพาะบุคคล ข้อมูลที่ตรวจสอบได้ และผู้ช่วย AI ที่คุยได้ทั้งพิมพ์และพูด</p>
+    <div style="margin-top:10px"><span class="pill em">${I("Sparkles", 17, "#f3de9c")} เริ่มใช้งานฟรี · nspace.live</span></div>
   </div>
   <div style="position:absolute;right:34px;top:36px;width:290px;height:380px">
     <div style="position:absolute;left:0;top:34px">${phone(A.search, 150, { h: 320, rot: -5 })}</div>

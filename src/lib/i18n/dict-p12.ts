@@ -939,6 +939,17 @@ export const thP12 = {
   fck_other_close: "ใกล้เคียง — ลองวัดซ้ำที่ทางเข้าหลักอีกครั้ง",
   fck_other_fact: "ทิศด้านหน้า",
   fck_other_gold: "จุดทอง = ทิศด้านหน้าที่ประกาศ (เมื่อหันไปทางนั้น จุดทองจะอยู่ใต้ลูกศร)",
+  h_svc_title: "บริการครบ จบในที่เดียว",
+  h_svc_sub: "ตั้งแต่ตรวจก่อนซื้อ ปรับปรุง ย้ายเข้า ไปจนถึงดูแลต่อเนื่อง — เลือกบริการ ดูราคาและขั้นตอนก่อนตัดสินใจ แล้วติดตามงานในแอปเดียว",
+  h_svc_n: "{n} บริการ",
+  h_svc_g1: "รู้สภาพจริงและค่าซ่อมโดยประมาณก่อนจ่ายเงิน ได้รายงานพร้อมรูปหลักฐาน",
+  h_svc_g2: "มีผู้เชี่ยวชาญช่วยเรื่องสัญญา การโอน เอกสารและแปล ลดความเสี่ยงที่จะพลาดรายละเอียด",
+  h_svc_g3: "เห็นราคา แผนงาน และความคืบหน้ารายวันพร้อมรูป ตรวจรับเป็นข้อ ๆ ก่อนจ่ายงวดสุดท้าย",
+  h_svc_g4: "เข้าอยู่ได้สบายใจ ตั้งแต่ทำความสะอาด ย้ายของ ไปถึงฤกษ์ขึ้นบ้านใหม่",
+  h_svc_g5: "บ้าน สระ สวน และแอร์ได้รับการดูแลสม่ำเสมอ พร้อมรายงานทุกครั้งที่ช่างเข้าทำ",
+  h_svc_g6: "ทำให้ประกาศน่าสนใจขึ้น ตั้งแต่ถ่ายภาพ จัดบ้าน ไปถึงบริหารทรัพย์เช่าและตรวจสอบผู้เช่า",
+  h_svc_foot: "ผู้ให้บริการต้องผ่านการตรวจเอกสาร (ที่ยังไม่ตรวจแสดงว่า “รอตรวจ”) · ติดตามงานและตรวจรับในระบบ",
+  h_svc_cta: "ดูบริการทั้งหมด",
 } as const;
 
 export const enP12 = {
@@ -1881,4 +1892,15 @@ export const enP12 = {
   fck_other_close: "Close — measure again at the main entrance",
   fck_other_fact: "Front facing direction",
   fck_other_gold: "Gold dot = the front direction in the listing (when you face it, the dot sits under the arrow)",
+  h_svc_title: "Every property service, in one place",
+  h_svc_sub: "From pre-purchase checks and renovation to moving in and ongoing care — pick a service, see the price and steps first, then follow the work in one app",
+  h_svc_n: "{n} services",
+  h_svc_g1: "Know the real condition and estimated repair cost before you pay, with a photo-backed report",
+  h_svc_g2: "Specialists help with contracts, transfers, documents and translation, so fewer details slip through",
+  h_svc_g3: "See the price, plan and daily progress with photos, and inspect item by item before the final payment",
+  h_svc_g4: "Move in with ease, from deep cleaning and moving to an auspicious housewarming date",
+  h_svc_g5: "Home, pool, garden and A/C kept in shape, with a report after every visit",
+  h_svc_g6: "Make your listing more appealing, from photography and staging to rental management and tenant screening",
+  h_svc_foot: "Providers go through document checks (anything unchecked shows as “pending review”) · track and sign off the work in the app",
+  h_svc_cta: "See all services",
 } as const;

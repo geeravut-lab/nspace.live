@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Bot, Building2, Compass, Crown, Landmark, RefreshCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bot, Building2, Camera, Compass, Crown, Hammer, Landmark, RefreshCcw, Scale, ScanSearch, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { brandImageUrl } from "@/lib/brand/brand";
 import type { Dict, UiLang } from "@/lib/i18n/dict";
 import { parseSearchParams, searchListings } from "@/lib/listings/search";
 import { ListingCard } from "@/components/listings/ListingCard";
+import { featureEnabled } from "@/lib/flags/server";
+import { loadTypes, visibleTypes } from "@/lib/services/server";
+import { isRequestable } from "@/lib/services/rules";
+import { fmt } from "@/lib/i18n/dict";
 
 /** ประกาศแนะนำ: ข้อมูลจริงจากฐานข้อมูล (Boost ขึ้นก่อน แล้วเรียงตามล่าสุด) — ไม่มีประกาศ = ไม่แสดงส่วนนี้ */
 async function FeaturedReal({ t, lang, ui }: { t: Dict; lang: "th" | "en"; ui: UiLang }) {
@@ -26,6 +30,49 @@ async function FeaturedReal({ t, lang, ui }: { t: Dict; lang: "th" | "en"; ui: U
         {cards.map((c) => <ListingCard key={c.id} c={c} t={t} lang={lang} signedIn={false} favorite={false} returnTo="/" />)}
       </div>
       <p className="mt-4 text-xs text-muted">{t.disclaimerFengShui}</p>
+    </section>
+  );
+}
+
+const SERVICE_GROUP_ICONS = [ScanSearch, Scale, Hammer, Truck, Sparkles, Camera];
+
+/** บริการที่เปิดให้ทุกคนใช้ได้จริง แยก 6 กลุ่ม + ประโยชน์ที่ลูกค้าได้ — ปิดฟีเจอร์ services หรือไม่มีบริการที่เปิด = ไม่แสดงส่วนนี้ */
+async function HomeServices({ t }: { t: Dict }) {
+  if (!(await featureEnabled("services"))) return null;
+  let types: Awaited<ReturnType<typeof loadTypes>> = [];
+  try { types = (await visibleTypes(await loadTypes(), null)).filter(isRequestable); } catch { return null; }
+  if (types.length === 0) return null;
+  const tt = t as Record<string, string>;
+  const groups = [1, 2, 3, 4, 5, 6].map((g) => ({ g, n: types.filter((x) => x.group_no === g).length })).filter((x) => x.n > 0);
+  return (
+    <section className="pb-12 md:pb-16" data-testid="home-services" aria-labelledby="home-svc-h">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl">
+          <h2 id="home-svc-h" className="gold-rule font-display text-3xl font-semibold md:text-4xl">{t.h_svc_title}</h2>
+          <p className="mt-3 text-muted">{t.h_svc_sub}</p>
+        </div>
+        <Link href="/services" className="btn btn-primary min-h-11 px-6" data-testid="home-services-cta">
+          {t.h_svc_cta} <span className="text-xs opacity-80">({fmt(t.h_svc_n, { n: types.length })})</span> <ArrowRight aria-hidden className="size-4" />
+        </Link>
+      </div>
+      <ul className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {groups.map(({ g, n }) => {
+          const Icon = SERVICE_GROUP_ICONS[g - 1];
+          return (
+            <li key={g}>
+              <Link href={`/services#g${g}`} className="card group flex h-full flex-col p-5 transition-colors hover:border-gold" data-testid="home-service-group" data-group={g}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="grid size-11 place-items-center rounded-2xl bg-primary-soft text-primary"><Icon aria-hidden className="size-6" strokeWidth={1.6} /></span>
+                  <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-muted">{fmt(t.h_svc_n, { n })}</span>
+                </div>
+                <h3 className="mt-4 font-semibold leading-snug">{tt[`s12_group_${g}`]}</h3>
+                <p className="mt-1.5 text-sm text-muted">{tt[`h_svc_g${g}`]}</p>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-4 text-xs text-muted">{t.h_svc_foot}</p>
     </section>
   );
 }
@@ -112,6 +159,9 @@ export default async function HomePage() {
         </section>
 
         <FeaturedReal t={t} lang={lang} ui={ui} />
+
+        {/* ───────── Services ───────── */}
+        <HomeServices t={t} />
       </div>
 
       {/* ───────── How matching works ───────── */}
