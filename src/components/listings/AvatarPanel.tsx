@@ -1,5 +1,6 @@
 "use client";
 
+import { AiLoginNote } from "@/components/AiLoginNote";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -36,7 +37,12 @@ export function AvatarPanel({ t, ui, title, embedUrl, assistant, signedIn, slug 
             <textarea id="av-q" value={q} onChange={(e) => setQ(e.target.value)} rows={2} maxLength={400} placeholder={t.av_ask_placeholder} className="field min-h-12 min-w-0 flex-1 basis-0 resize-none" data-testid="avatar-q" />
             <button type="submit" className="btn btn-primary min-h-11 w-full sm:w-auto sm:shrink-0" disabled={pending || !q.trim()} data-testid="avatar-send">{pending ? <span className="ns-spinner size-4" aria-hidden /> : <MessageCircle aria-hidden className="size-4" />}{t.av_ask_send}</button>
           </form>
-        ) : <Link href={`/login?next=/p/${slug}`} className="btn btn-outline min-h-11" data-testid="avatar-login">{t.av_ask_login}</Link>}
+        ) : (
+          <div className="space-y-3">
+            <AiLoginNote t={t} next={`/p/${slug}`} tone="light" />
+            <Link href={`/login?next=/p/${slug}`} className="btn btn-outline min-h-11" data-testid="avatar-login">{t.av_ask_login}</Link>
+          </div>
+        )}
         <p className="mt-3 text-xs text-muted">{t.vc_note}</p>
       </div>
     </section>

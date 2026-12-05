@@ -97,3 +97,23 @@ test("โน้ต \"ฟีเจอร์ AI ต้องเข้าสู่�
     await u.cleanup();
   }
 });
+
+test("หน้าทรัพย์: ผู้เยี่ยมชมเห็นโน้ต AI ต้องเข้าสู่ระบบ ในกล่อง AI วิเคราะห์ (และใกล้ผู้ช่วย AI ถ้ามี) · ไม่เลื่อนซ้ายขวา", async ({ page }) => {
+  await page.goto("/search");
+  const hrefs = await page.locator('a[href^="/p/"]').evaluateAll((els) => [...new Set(els.map((e) => (e as HTMLAnchorElement).getAttribute("href")!))].slice(0, 6));
+  expect(hrefs.length).toBeGreaterThan(0);
+  let checked = 0;
+  for (const h of hrefs) {
+    await page.goto(h);
+    const box = page.getByTestId("ai-analysis");
+    if ((await box.count()) === 0) continue; // ผู้ลงประกาศปิดส่วน AI ของทรัพย์นี้
+    checked++;
+    await expect(box.getByTestId("ai-login-note")).toBeVisible();
+    await expect(box.getByTestId("ai-run")).toHaveCount(0);
+    await expect(box.getByTestId("ai-login-cta")).toHaveAttribute("href", `/login?next=${encodeURIComponent(h)}`);
+    if ((await page.getByTestId("avatar-login").count()) > 0) await expect(page.getByTestId("avatar-panel").getByTestId("ai-login-note")).toBeVisible();
+    expect(await noHorizontalScroll(page)).toBe(true);
+    break;
+  }
+  expect(checked, "ไม่พบทรัพย์ที่เปิดส่วน AI วิเคราะห์").toBeGreaterThan(0);
+});

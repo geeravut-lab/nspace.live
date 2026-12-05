@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Sparkles } from "lucide-react";
 import { errorText, type Dict } from "@/lib/i18n/dict";
+import { AiLoginNote } from "@/components/AiLoginNote";
 import { aiAnalysisAction } from "@/app/actions/ai";
 
 /** กล่อง AI Analysis: ผู้ใช้กดเองเมื่ออยากอ่าน (ไม่เรียกโมเดลอัตโนมัติ — คุมต้นทุน); ผลเรียบเรียงจากข้อเท็จจริงที่โค้ดคำนวณ */
@@ -19,7 +20,7 @@ export function AiAnalysis({ t, slug, signedIn }: { t: Dict; slug: string; signe
             <button type="button" className="btn btn-outline min-h-11" disabled={pending} data-testid="ai-run" onClick={() => start(async () => { const r = await aiAnalysisAction(slug); if (!r.ok) return setError(errorText(r.code, t)); setError(null); setText(r.text); })}>
               {pending ? <span className="ns-spinner size-4" aria-hidden /> : <Sparkles aria-hidden className="size-4" />}{t.aa_run}
             </button>
-          ) : <p className="text-sm text-muted">{t.ct_signin}</p>
+          ) : <AiLoginNote t={t} next={`/p/${slug}`} tone="light" />
         )}
         {error && <p role="note" className="mt-3 text-sm text-danger" data-testid="ai-error">{error}</p>}
         <p className="mt-3 text-xs text-muted">{t.aa_note}</p>
