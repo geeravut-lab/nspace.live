@@ -79,6 +79,11 @@ export async function fulfilPayment(p: PaymentRow): Promise<void> {
       await fulfilServicePayment(p);
       break;
     }
+    case "commission": {
+      const { fulfilCommissionPayment } = await import("@/lib/deals/server");
+      await fulfilCommissionPayment(p);
+      break;
+    }
     case "rent": {
       if (!p.ref_id) throw new Error("rent_bad_ref");
       const up = await admin.from("rent_invoices").update({ status: "paid", paid_at: new Date(now).toISOString(), payment_id: p.id }).eq("id", p.ref_id).in("status", ["issued", "awaiting_review"]).select("id, contract_id");

@@ -22,6 +22,7 @@ import { FengShuiPanel } from "@/components/listings/FengShuiPanel";
 import { FacingCheck } from "@/components/compass/FacingCheck";
 import { facingKind, sectionOn } from "@/lib/listings/facing";
 import { attachMatch, matchReport } from "@/lib/fengshui/match";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { AiAnalysis } from "@/components/listings/AiAnalysis";
 import { featureEnabled } from "@/lib/flags/server";
 import { ContactPanel } from "@/components/listings/ContactPanel";
@@ -103,6 +104,14 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   }
   const similar = await attachMatch(similarRaw, user?.id ?? null);
   const servicesOn = isLive && (await featureEnabled("services"));
+  // ค่านายหน้าสำเร็จรูป (13-F): เปิดเผยแก่ผู้เข้าชมว่าประกาศนี้มีข้อตกลงค่านายหน้ากับ NSpace (ไม่แสดงตัวเลข) — ทนช่วง migration
+  let dealNote = false;
+  if (isLive && (await featureEnabled("deals"))) {
+    try {
+      const { data: cm } = await supabaseAdmin().from("listing_commissions").select("listing_id").eq("listing_id", l.id).eq("status", "active").maybeSingle();
+      dealNote = Boolean(cm);
+    } catch { dealNote = false; }
+  }
   const serviceTypes = servicesOn ? await visibleTypes(await loadTypes(), user?.id ?? null) : [];
   const aiFlag = isLive && (await featureEnabled("ai_chat"));
   const aiOn = aiFlag && sectionOn(l, "show_ai_analysis");   // บทวิเคราะห์ AI: ผู้ลงประกาศเปิด/ปิดต่อทรัพย์ได้
@@ -169,6 +178,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           <TrustBadgesView t={t} lang={lang} b={badges} />
 
           <OfferTabs offers={d.offers} t={t} lang={lang} hiddenNote={!isLive || user?.id === l.owner_id} />
+          {dealNote && <p role="note" className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-ink" data-testid="deal-public-note">{t.dl_public_note}</p>}
 
           {facts.length > 0 && (
             <section aria-label={t.d_facts}>

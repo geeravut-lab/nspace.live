@@ -75,7 +75,7 @@ test("settings end clean after admin flows (no stale-cache writes)", async ({}, 
   const sb = adminClient();
   const { data } = await sb.from("platform_settings").select("brand, flags").eq("id", 1).single();
   expect(data?.brand).toEqual({});
-  expect(data?.flags).toEqual({});
+  expect(data?.flags).toEqual({ deals: false });   // ค่าเริ่มต้น: ฟีเจอร์ค่านายหน้า (13-F) ปิดอยู่จนกว่าเจ้าของสั่งเปิด
   const files = await sb.storage.from("brand-assets").list();
   expect(files.data ?? []).toEqual([]);
 });

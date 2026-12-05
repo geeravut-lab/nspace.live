@@ -231,6 +231,9 @@ export async function deleteMyAccountAction(confirmText: string): Promise<Action
       const { count } = await admin.from("admins").select("user_id", { count: "exact", head: true });
       if ((user.email && owners.includes(user.email.toLowerCase())) || (count ?? 0) <= 1) return { ok: false, code: "err_delete_protected" };
     }
+    // ดีล/ค่านายหน้า (13-F) เป็นหลักฐานทางบัญชี-กฎหมาย: มีดีลค้างอยู่ = ลบบัญชีเองไม่ได้ (ติดต่อแอดมิน)
+    const { count: dealCount } = await admin.from("deals").select("id", { count: "exact", head: true }).or(`owner_id.eq.${user.id},buyer_id.eq.${user.id}`);
+    if ((dealCount ?? 0) > 0) return { ok: false, code: "err_delete_deals" };
     await audit({ by: user.id, action: "auth.account_delete", entity: "auth", entityId: user.id });
     const del = await admin.auth.admin.deleteUser(user.id);
     if (del.error) throw del.error;

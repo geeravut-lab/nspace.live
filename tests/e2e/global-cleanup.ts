@@ -33,6 +33,15 @@ export default async function cleanup() {
     }
   }
   for (const u of qa) {
+    const { data: dls } = await sb.from("deals").select("id, payment_id").or(`owner_id.eq.${u.id},buyer_id.eq.${u.id}`);
+    for (const d of dls ?? []) {
+      const { data: files } = await sb.storage.from("deal-evidence").list(d.id, { limit: 100 });
+      if (files?.length) await sb.storage.from("deal-evidence").remove(files.map((f) => `${d.id}/${f.name}`));
+      await sb.from("deals").delete().eq("id", d.id);
+      if (d.payment_id) await sb.from("payments").delete().eq("id", d.payment_id);
+    }
+  }
+  for (const u of qa) {
     await sb.from("contracts").delete().or(`owner_id.eq.${u.id},tenant_id.eq.${u.id}`);
     await sb.from("consultations").delete().or(`expert_id.eq.${u.id},client_id.eq.${u.id}`);
   }

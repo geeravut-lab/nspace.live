@@ -87,8 +87,25 @@ export async function purgeServices(userId: string) {
   }
   if (prov?.length) await sb.from("service_providers").delete().in("id", prov.map((p) => p.id));
 }
+/** ลบดีล (13-F) ของผู้ใช้ + ไฟล์หลักฐาน + ใบแจ้งค่านายหน้า — ต้องทำก่อนลบผู้ใช้/ประกาศ (FK restrict) */
+export async function purgeDeals(where: { userId?: string; listingIds?: string[] }) {
+  const sb = adminClient();
+  let q = sb.from("deals").select("id, payment_id");
+  if (where.userId) q = q.or(`owner_id.eq.${where.userId},buyer_id.eq.${where.userId}`);
+  else if (where.listingIds?.length) q = q.in("listing_id", where.listingIds);
+  else return;
+  const { data } = await q;
+  for (const d of data ?? []) {
+    const { data: files } = await sb.storage.from("deal-evidence").list(d.id, { limit: 100 });
+    if (files?.length) await sb.storage.from("deal-evidence").remove(files.map((f) => `${d.id}/${f.name}`));
+    await sb.from("deals").delete().eq("id", d.id);
+    if (d.payment_id) await sb.from("payments").delete().eq("id", d.payment_id);
+  }
+  if (where.userId) await sb.from("listing_commissions").delete().eq("owner_id", where.userId);
+}
 export async function purgeRevenue(userId: string) {
   const sb = adminClient();
+  await purgeDeals({ userId });
   await purgeServices(userId);
   await sb.from("contracts").delete().or(`owner_id.eq.${userId},tenant_id.eq.${userId}`);
   await sb.from("consultations").delete().or(`expert_id.eq.${userId},client_id.eq.${userId}`);
@@ -139,6 +156,7 @@ export async function seedListing(o: {
 export async function deleteListings(ids: string[]) {
   if (!ids.length) return;
   const sb = adminClient();
+  await purgeDeals({ listingIds: ids });
   await sb.from("contracts").delete().in("listing_id", ids);
   for (const id of ids) {
     const { data: files } = await sb.storage.from("listing-media").list(id);

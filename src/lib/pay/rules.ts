@@ -1,6 +1,6 @@
 // กติการาคา/แพ็กเกจ/Boost — ฟังก์ชันบริสุทธิ์ (ตัวเลขเงินมาจาก price_list ในฐานข้อมูล ไม่ hard-code)
 
-export const PAY_KINDS = ["boost", "plan", "fs_report", "fs_pack", "expert", "rent", "service"] as const;
+export const PAY_KINDS = ["boost", "plan", "fs_report", "fs_pack", "expert", "rent", "service", "commission"] as const;
 export type PayKind = (typeof PAY_KINDS)[number];
 
 export const BOOST_CODES = { boost_7d: 7, boost_30d: 30 } as const;
